@@ -31,6 +31,8 @@ class QuestionStore(
     private val questionFile = JsonFile(dataDir.resolve("questions.json"), "questions", Question::class.java)
     private val privateFile = JsonFile(dataDir.resolve("private-questions.json"), "questions", Question::class.java)
     private val historyFile = JsonFile(dataDir.resolve("play-history.json"), "played", Played::class.java)
+    private val hiddenFile = JsonFile(dataDir.resolve("hidden-categories.json"), "categories", String::class.java)
+    private val hiddenCategories = mutableSetOf<String>()
 
     init {
         Files.createDirectories(dataDir)
@@ -39,6 +41,7 @@ class QuestionStore(
             .filter { find(it.id) == null }.forEach(::insert)
         if (privateFile.exists()) privateFile.read().forEach(::insert)
         if (historyFile.exists()) historyFile.read().forEach(::insert)
+        if (hiddenFile.exists()) hiddenCategories += hiddenFile.read()
     }
 
     fun find(id: String): Question? =
@@ -48,8 +51,21 @@ class QuestionStore(
     fun findUsable(ids: List<String>): List<Question> =
         ids.mapNotNull(::find).filter { it.audit.status != Audit.Status.REJECTED }
 
+    @Synchronized
     fun categories(): List<String> =
-        db.sql("select distinct category from question where not personal order by category").query { rs, _ -> rs.getString(1) }.list()
+        db.sql("select distinct category from question where not personal order by category")
+            .query { rs, _ -> rs.getString(1) }.list() - hiddenCategories
+
+    /** Takes a category off the list. Its questions are kept, because saved quizzes may use them. */
+    @Synchronized
+    fun hideCategory(category: String) {
+        if (hiddenCategories.add(category)) hiddenFile.write(hiddenCategories.sorted())
+    }
+
+    @Synchronized
+    fun showCategories(categories: Collection<String>) {
+        if (hiddenCategories.removeAll(categories.toSet())) hiddenFile.write(hiddenCategories.sorted())
+    }
 
     /** Newest first, rejected ones included and personal ones left out. */
     fun inCategories(categories: List<String>, limit: Int): List<Question> =
@@ -89,7 +105,7 @@ class QuestionStore(
     @Synchronized
     fun addNew(questions: List<Question>): List<Question> {
         val added = questions.filter { q ->
-            val isNew = q.personal || !isDuplicate(q)
+            val isNew = q.personal || duplicateOf(q) == null
             if (isNew) insert(q)
             isNew
         }
@@ -111,6 +127,14 @@ class QuestionStore(
         return changed
     }
 
+    /**
+     * Stores a new version of a question. If the text is the same, the stored question is changed, so there are never
+     * two alike. Otherwise the old one is kept for other quizzes. Returns null if yet another question is the same.
+     */
+    @Synchronized
+    fun addRevision(oldId: String, new: Question): Question? =
+        if (duplicateOf(new)?.id == oldId) update(oldId) { new.copy(id = oldId) } else addNew(listOf(new)).firstOrNull()
+
     @Synchronized
     fun markPlayed(ids: List<String>) {
         val now = clock.instant()
@@ -122,9 +146,10 @@ class QuestionStore(
         historyFile.write(history("order by question_id"))
     }
 
-    private fun isDuplicate(q: Question): Boolean =
-        db.sql("select count(*) from question where language = :language and dedupe_key = :key and not personal")
-            .param("language", q.language).param("key", dedupeKey(q)).query(Int::class.java).single() > 0
+    /** The stored question that asks the same, if there is one. Personal ones do not count. */
+    fun duplicateOf(q: Question): Question? =
+        db.sql("select body from question where language = :language and dedupe_key = :key and not personal")
+            .param("language", q.language).param("key", dedupeKey(q)).query(::toQuestion).list().firstOrNull()
 
     private fun insert(q: Question) {
         db.sql(

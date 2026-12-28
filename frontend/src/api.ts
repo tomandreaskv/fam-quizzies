@@ -53,11 +53,26 @@ export interface QuizSummary {
   questions: Pick<Question, 'id' | 'type' | 'category' | 'music'>[]
 }
 
+/** What the quizmaster wants changed, and the new version that the AI suggests. */
+export interface Note {
+  questionId: string
+  comment: string
+  proposal: Question | null
+  failed: boolean
+}
+
+interface AiJob {
+  running: boolean
+  problem: Problem | null
+}
+
 export interface Quiz {
   id: string
   brief: Brief
   questions: { question: Question; hasAudioFile: boolean }[]
-  filling: { running: boolean; problem: Problem | null } | null
+  filling: AiJob | null
+  notes: Note[]
+  revising: AiJob | null
 }
 
 export interface OwnQuestion {
@@ -110,6 +125,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 
 export const api = {
   categories: () => call<string[]>('GET', '/categories'),
+  hideCategory: (name: string) => call<void>('DELETE', `/categories?name=${encodeURIComponent(name)}`),
   quizzes: () => call<QuizSummary[]>('GET', '/quizzes'),
   quiz: (id: string) => call<Quiz>('GET', `/quizzes/${id}`),
   followUps: (brief: Brief) => call<FollowUp[]>('POST', '/follow-ups', brief),
@@ -124,6 +140,10 @@ export const api = {
   addOwn: (id: string, question: OwnQuestion) => call<Quiz>('POST', `/quizzes/${id}/questions`, question),
   edit: (id: string, questionId: string, question: OwnQuestion) =>
     call<Quiz>('PUT', `/quizzes/${id}/questions/${questionId}`, question),
+  comment: (id: string, questionId: string, comment: string) =>
+    call<Quiz>('PUT', `/quizzes/${id}/comments/${questionId}`, { comment }),
+  revise: (id: string) => call<Quiz>('POST', `/quizzes/${id}/revise`),
+  acceptProposal: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/comments/${questionId}/accept`),
   reject: (questionId: string) => call<void>('POST', `/questions/${questionId}/reject`),
   templates: (language: Language) => call<FamilyTemplate[]>('GET', `/family-templates?language=${language}`),
   newTemplates: (language: Language, audience: Audience) =>

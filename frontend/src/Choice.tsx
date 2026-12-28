@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { Icon } from './kind'
+import { useTexts } from './texts'
 
 interface Shared<T extends string> {
   label: string
@@ -27,17 +29,20 @@ export function Choice<T extends string>({ label, value, options, onChange, chil
   )
 }
 
-export function MultiChoice<T extends string>({ label, values, options, onChange, children }: Shared<T> & {
+export function MultiChoice<T extends string>({ label, values, options, onChange, children }: Omit<Shared<T>, 'options'> & {
   values: T[]
+  /** An option with `onRemove` gets a button that takes it off the list. */
+  options: { value: T; text: string; onRemove?: () => void }[]
   onChange: (values: T[]) => void
 }) {
+  const t = useTexts()
   return (
     <fieldset>
       <legend>{label}</legend>
       <div className="pills">
         {options.map((o) => {
           const on = values.includes(o.value)
-          return (
+          const pill = (
             <label key={o.value} className="pill">
               <input
                 type="checkbox"
@@ -46,6 +51,15 @@ export function MultiChoice<T extends string>({ label, values, options, onChange
               />
               {o.text}
             </label>
+          )
+          if (!o.onRemove) return pill
+          return (
+            <span key={o.value} className="removable">
+              {pill}
+              <button type="button" aria-label={t.removeCategory(o.text)} title={t.removeCategory(o.text)} onClick={o.onRemove}>
+                <Icon name="cross" />
+              </button>
+            </span>
           )
         })}
         {children}

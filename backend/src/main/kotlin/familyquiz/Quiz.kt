@@ -24,6 +24,16 @@ data class Brief(
 
 data class Answer(val question: String, val answer: String)
 
+/** What the quizmaster wants changed in a question, and what the AI suggests. */
+data class Note(
+    val questionId: String,
+    val comment: String,
+    /** Checked, but not in use until the quizmaster accepts it. */
+    val proposal: Question? = null,
+    /** The AI tried, and nothing it wrote passed the check. */
+    val failed: Boolean = false,
+)
+
 /** One entry in quizzes.json. It points to questions by id. */
 data class Quiz(
     val id: String,
@@ -32,5 +42,6 @@ data class Quiz(
     val questionIds: List<String> = emptyList(),
     /** Questions the quizmaster took out, so they are not suggested again for this quiz. */
     val removedIds: List<String> = emptyList(),
+    val notes: List<Note> = emptyList(),
     val createdAt: Instant,
 )

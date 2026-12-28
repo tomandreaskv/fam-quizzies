@@ -56,6 +56,10 @@ class QuestionWriter(
 
     data class Drafts(val questions: List<Draft>)
 
+    data class Revision(val questionNumber: Int, val question: Draft)
+
+    data class Revisions(val revisions: List<Revision>)
+
     private val log = LoggerFactory.getLogger(javaClass)
 
     fun followUps(brief: Brief): List<FollowUp> {
@@ -100,23 +104,8 @@ class QuestionWriter(
             |Write this many new questions:
             |${needed.asList()}
             |
-            |Mix these types: ${brief.types.joinToString()}.
-            |- MULTIPLE_CHOICE has one correct and three wrong answers.
-            |- TRUE_FALSE is a statement, not a question. Make about half of them false.
-            |- CLOSEST_NUMBER asks for a number that can be looked up, does not change over time and is hard to know
-            |  exactly. Everyone guesses, and the closest guess wins. Say the unit in the question.
-            |
-            |Rules:
-            |- Make them fun for exactly these people. Prefer surprising facts that start a conversation.
-            |- Only use facts about the world that can be confirmed on the web. Never ask about the guests themselves.
-            |- Only use facts you are certain of. Each question has exactly one correct answer.
-            |- Write the question, the answers and the explanation in natural ${languageName(brief.language)}.
-            |- Use the titles and names that are common in that language. Keep tags in lower case English.
-            |- Do not give the answer away in the question.
-            |- In the category "music", every question is about one well-known song that the guests hear while they
-            |  think. The music player can show the title, artist and album, so never ask for those, and do not name
-            |  the song in the question. In other categories, leave the song fields empty.
-            |- Today is ${LocalDate.now(clock.withZone(ZoneOffset.UTC))}.
+            |Mix the types.
+            |${rules(brief)}
             |
             |These are already stored, in use or rejected, so do not repeat them:
             |${existing.ifEmpty { "- none" }}
@@ -125,6 +114,73 @@ class QuestionWriter(
         return drafts.mapNotNull { toQuestion(it, brief) }
             .also { log.info("AI wrote {} questions, {} of them usable", drafts.size, it.size) }
     }
+
+    /**
+     * Changes questions the way the quizmaster asked for. Returns the new versions by the id of the old question.
+     * They are neither checked nor stored yet, and a question is missing if the AI gave nothing usable.
+     */
+    fun revise(brief: Brief, answers: List<Answer>, comments: List<Pair<Question, String>>): Map<String, Question> {
+        val questions = comments.map { it.first }
+        // A question may keep a type or category that the brief no longer asks for.
+        val allowed = brief.copy(
+            categories = questions.map { it.category }.distinct(),
+            types = (brief.types + questions.map { it.type }).distinct(),
+        )
+        val prompt = """
+            |You improve quiz questions that were written for a specific group of people.
+            |${describe(allowed, answers)}
+            |
+            |The quizmaster has rehearsed the quiz and commented on the questions at the end. Give one new version of
+            |each question that does what its comment asks for. Keep what the comment does not mention, and keep the
+            |category. If the comment asks for something else entirely, or the question can't be saved, write a
+            |new question in the same category.
+            |
+            |${rules(allowed)}
+            |
+            |${comments.withIndex().joinToString("\n\n") { (i, c) -> describe(i + 1, c.first, c.second) }}
+        """.trimMargin()
+        return claude.ask(model, prompt, Revisions::class.java, Effort.HIGH).value.revisions.mapNotNull { revision ->
+            val old = questions.getOrNull(revision.questionNumber - 1)
+            val new = toQuestion(revision.question, allowed)
+            if (old == null || new == null) null else old.id to new
+        }.toMap()
+    }
+
+    private fun describe(number: Int, q: Question, comment: String): String {
+        val correct = q.number?.let { "${it.value.toPlainString()} ${it.unit}".trim() }
+            ?: q.options.find { it.id == q.correctOptionId }?.text
+        val wrong = q.options.filter { it.id != q.correctOptionId }.joinToString { it.text }
+        return """
+            |Question $number: ${q.text}
+            |Category: ${q.category}
+            |Type: ${q.type}
+            |Correct answer: $correct
+            |Wrong answers: ${wrong.ifEmpty { "none" }}
+            |Explanation: ${q.explanation}
+            |Song: ${q.music?.let { "\"${it.title}\" by ${it.artist}, from second ${it.startSeconds}" } ?: "none"}
+            |Comment from the quizmaster: $comment
+        """.trimMargin()
+    }
+
+    private fun rules(brief: Brief) = """
+        |Use only these types: ${brief.types.joinToString()}.
+        |- MULTIPLE_CHOICE has one correct and three wrong answers.
+        |- TRUE_FALSE is a statement, not a question. Make about half of them false.
+        |- CLOSEST_NUMBER asks for a number that can be looked up, does not change over time and is hard to know
+        |  exactly. Everyone guesses, and the closest guess wins. Say the unit in the question.
+        |
+        |Rules:
+        |- Make them fun for exactly these people. Prefer surprising facts that start a conversation.
+        |- Only use facts about the world that can be confirmed on the web. Never ask about the guests themselves.
+        |- Only use facts you are certain of. Each question has exactly one correct answer.
+        |- Write the question, the answers and the explanation in natural ${languageName(brief.language)}.
+        |- Use the titles and names that are common in that language. Keep tags in lower case English.
+        |- Do not give the answer away in the question.
+        |- In the category "music", every question is about one well-known song that the guests hear while they
+        |  think. The music player can show the title, artist and album, so never ask for those, and do not name
+        |  the song in the question. In other categories, leave the song fields empty.
+        |- Today is ${LocalDate.now(clock.withZone(ZoneOffset.UTC))}.
+    """.trimMargin()
 
     /** Returns null when the draft can't be used. */
     private fun toQuestion(draft: Draft, brief: Brief): Question? {

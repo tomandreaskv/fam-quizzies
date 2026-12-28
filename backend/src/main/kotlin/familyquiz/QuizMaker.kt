@@ -15,30 +15,37 @@ class QuizMaker(
     private val checker: QuestionChecker,
     private val clock: Clock,
 ) {
-    /** How it goes with the AI filling a quiz. A [problem] means that it stopped early. */
-    data class Filling(val running: Boolean, val problem: AiProblem? = null)
+    /** How it goes with a longer AI job. A [problem] means that it stopped early. */
+    data class AiJob(val running: Boolean, val problem: AiProblem? = null)
 
     private val log = LoggerFactory.getLogger(javaClass)
-    private val fillings = ConcurrentHashMap<String, Filling>()
+    private val fillings = ConcurrentHashMap<String, AiJob>()
+    private val revisions = ConcurrentHashMap<String, AiJob>()
 
-    fun filling(id: String): Filling? = fillings[id]
+    fun filling(id: String): AiJob? = fillings[id]
 
-    /** Runs [fillWithAi] in the background, because it can take longer than a browser waits for an answer. */
-    fun startFillWithAi(id: String): Quiz? {
+    fun revising(id: String): AiJob? = revisions[id]
+
+    fun startFillWithAi(id: String): Quiz? = start(fillings, id, ::fillWithAi)
+
+    fun startRevise(id: String): Quiz? = start(revisions, id, ::revise)
+
+    /** Runs the job in the background, because it can take longer than a browser waits for an answer. */
+    private fun start(jobs: ConcurrentHashMap<String, AiJob>, id: String, job: (String) -> Quiz?): Quiz? {
         val quiz = quizzes.find(id) ?: return null
-        val before = fillings.put(id, Filling(running = true))
+        val before = jobs.put(id, AiJob(running = true))
         if (before?.running == true) return quiz
         Thread.startVirtualThread {
             val problem = try {
-                fillWithAi(id)
+                job(id)
                 null
             } catch (e: AiUnavailableException) {
                 e.problem
             } catch (e: Exception) {
-                log.error("Filling quiz {} failed", id, e)
+                log.error("The AI job for quiz {} failed", id, e)
                 AiProblem.NO_ANSWER
             }
-            fillings[id] = Filling(running = false, problem)
+            jobs[id] = AiJob(running = false, problem)
         }
         return quiz
     }
@@ -46,6 +53,7 @@ class QuizMaker(
     /** Saves an empty quiz. It is filled in a second step, so nothing the quizmaster typed is lost if the AI fails. */
     fun create(brief: Brief, answers: List<Answer>): Quiz {
         val categories = brief.categories.map { it.trim().lowercase() }.distinct()
+        questions.showCategories(categories)
         return quizzes.add(
             Quiz(UUID.randomUUID().toString(), brief.copy(categories = categories), answers, createdAt = clock.instant()),
         )
@@ -109,7 +117,7 @@ class QuizMaker(
         val old = questions.find(questionId) ?: return null
         if (old.personal) {
             questions.update(questionId, change)
-            return quiz
+            return comment(id, questionId, "")
         }
         val copy = change(old).copy(
             id = UUID.randomUUID().toString(), translationOf = null, personal = true, source = Source.OWN,
@@ -119,10 +127,55 @@ class QuizMaker(
         return replace(id, questionId, added.id)
     }
 
+    /** Saves what the quizmaster wants changed. An empty comment removes it, with any proposal from the AI. */
+    fun comment(id: String, questionId: String, comment: String): Quiz? = quizzes.update(id) { q ->
+        val before = q.notes.find { it.questionId == questionId }
+        when {
+            comment == before?.comment || questionId !in q.questionIds -> q
+            comment.isBlank() -> q.withoutNote(questionId)
+            else -> q.withoutNote(questionId).let { it.copy(notes = it.notes + Note(questionId, comment)) }
+        }
+    }
+
+    /**
+     * Lets the AI change the questions that have a comment, and checks the new versions like any other question. The
+     * quiz stays as it is until the quizmaster accepts them. Comments on personal questions are never sent.
+     */
+    fun revise(id: String): Quiz? {
+        val quiz = quizzes.find(id) ?: return null
+        val comments = quiz.notes.filter { it.proposal == null && it.questionId in quiz.questionIds }
+            .mapNotNull { note -> questions.find(note.questionId)?.takeIf { !it.personal }?.let { it to note.comment } }
+        for (batch in comments.chunked(WRITE_AT_ONCE)) {
+            val written = writer.revise(quiz.brief, quiz.answers, batch)
+            val passed = checker.check(written.values.toList()).associateBy { it.id }
+            val results = batch.associate { (old, comment) ->
+                val proposal = written[old.id]?.let { passed[it.id] }
+                    ?.takeIf { new -> questions.duplicateOf(new).let { it == null || it.id == old.id } }
+                Note(old.id, comment) to Note(old.id, comment, proposal, failed = proposal == null)
+            }
+            log.info("{} comments sent, {} new versions passed the check", batch.size, results.values.count { !it.failed })
+            // A comment that was changed in the meantime no longer matches, and waits for the next time.
+            quizzes.update(id) { q -> q.copy(notes = q.notes.map { results[it.copy(failed = false)] ?: it }) }
+        }
+        return quizzes.find(id)
+    }
+
+    fun acceptProposal(id: String, questionId: String): Quiz? {
+        val quiz = quizzes.find(id) ?: return null
+        val proposal = quiz.notes.find { it.questionId == questionId }?.proposal ?: return quiz
+        val stored = questions.addRevision(questionId, proposal) ?: return quiz
+        return if (stored.id == questionId) comment(id, questionId, "") else replace(id, questionId, stored.id)
+    }
+
     private fun replace(id: String, oldId: String, newId: String): Quiz? =
         quizzes.update(id) { q ->
-            q.copy(questionIds = q.questionIds.map { if (it == oldId) newId else it }, removedIds = q.removedIds + oldId)
+            q.withoutNote(oldId).copy(
+                questionIds = q.questionIds.map { if (it == oldId) newId else it },
+                removedIds = q.removedIds + oldId,
+            )
         }
+
+    private fun Quiz.withoutNote(questionId: String) = copy(notes = notes.filter { it.questionId != questionId })
 
     private fun writeForSwap(brief: Brief, answers: List<Answer>, old: Question): Question {
         val written = writer.write(brief, answers, mapOf(old.category to SWAP_CHOICES), listOf(old))
@@ -137,6 +190,7 @@ class QuizMaker(
                 brief = q.brief.copy(title = title, clipSeconds = clipSeconds),
                 questionIds = questionIds.distinct(),
                 removedIds = (q.removedIds + q.questionIds).distinct() - questionIds.toSet(),
+                notes = q.notes.filter { it.questionId in questionIds },
             )
         }
 

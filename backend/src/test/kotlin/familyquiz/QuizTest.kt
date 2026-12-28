@@ -105,6 +105,55 @@ class QuizTest {
     }
 
     @Test
+    fun `a comment gives a checked proposal, and the quiz changes only when it is accepted`() {
+        val quiz = app.withAi(brief(listOf("football"), count = 3))
+        val (first, second, third) = quiz.questionIds
+        app.maker.comment(quiz.id, first, "Too easy")
+        app.maker.comment(quiz.id, second, "Same text, please")
+        app.maker.comment(quiz.id, third, "Make it a bad one")
+        ai.accept = { !it.contains("bad") }
+
+        val revised = app.maker.revise(quiz.id)!!
+        assertThat(revised.questionIds).isEqualTo(quiz.questionIds)
+        assertThat(revised.notes.map { it.failed }).containsExactly(false, false, true)
+        assertThat(revised.notes[0].proposal!!.audit.status).isEqualTo(Audit.Status.VERIFIED)
+
+        app.maker.acceptProposal(quiz.id, first)
+        val accepted = app.maker.acceptProposal(quiz.id, second)!!
+        assertThat(accepted.questionIds).hasSize(3).doesNotContain(first).endsWith(second, third)
+        assertThat(accepted.notes.map { it.questionId }).containsExactly(third)
+        assertThat(app.questions.find(first)).isNotNull()
+        assertThat(app.questions.find(second)!!.explanation).isEqualTo("Checked.")
+    }
+
+    @Test
+    fun `comments on personal questions are never sent to the AI`() {
+        val quiz = app.maker.create(brief(listOf("norway"), count = 1), emptyList())
+        app.maker.addPersonal(quiz.id) { ownQuestion("Who lost Solveig's ring?") }
+        val shared = app.maker.fillFromStore(quiz.id)!!.questionIds.last()
+        app.maker.comment(quiz.id, "own-Who lost Solveig's ring?", "It was Birger")
+        app.maker.comment(quiz.id, shared, "Too hard")
+
+        val revised = app.maker.revise(quiz.id)!!
+
+        assertThat(ai.prompts).isNotEmpty().noneMatch { it.contains("Solveig") || it.contains("Birger") }
+        assertThat(revised.notes.map { it.proposal != null }).containsExactly(false, true)
+    }
+
+    @Test
+    fun `a removed category leaves saved quizzes alone, and comes back when it is used again`() {
+        val quiz = app.withAi(brief(listOf("lofoten"), count = 2))
+        app.questions.hideCategory("lofoten")
+
+        val restarted = App(NOW)
+        assertThat(restarted.questions.categories()).isNotEmpty().doesNotContain("lofoten")
+        assertThat(restarted.questions.findUsable(quiz.questionIds)).hasSize(2)
+
+        restarted.maker.create(brief(listOf("Lofoten")), emptyList())
+        assertThat(restarted.questions.categories()).contains("lofoten")
+    }
+
+    @Test
     fun `everything is still there after a restart`() {
         val quiz = app.fromStore(brief())
         val withOwn = app.maker.addPersonal(quiz.id) { ownQuestion("Mine?") }!!
@@ -171,6 +220,15 @@ class QuizTest {
                         },
                     )
                 }
+                QuestionWriter.Revisions::class.java -> QuestionWriter.Revisions(
+                    Regex("^Question (\\d+): (.+)\\n(?:.+\\n)+?Comment from the quizmaster: (.+)$", RegexOption.MULTILINE)
+                        .findAll(prompt).map {
+                            val (number, text, comment) = it.destructured
+                            val new = draft(Regex("Category: (.+)").find(it.value)!!.groupValues[1])
+                            val newText = if (comment.startsWith("Same text")) text else "$comment ${new.text}"
+                            QuestionWriter.Revision(number.toInt(), new.copy(text = newText))
+                        }.toList(),
+                )
                 else -> QuestionChecker.Findings(
                     Regex("^Question (\\d+): (.+)$", RegexOption.MULTILINE).findAll(prompt).map {
                         QuestionChecker.Finding(

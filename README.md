@@ -7,7 +7,9 @@ are in Norwegian by default, and also available in English.
 2. The AI asks a few follow-up questions, picks stored questions that fit, and writes new ones.
 3. A second AI checks every new question against web sources.
 4. You reorder, swap, edit or remove questions, and add your own about the family.
-5. Play the saved quiz. This needs no AI.
+5. Rehearse it alone and comment on questions. The AI suggests new versions, which go through the same check, and you
+   accept or refuse each one.
+6. Play the saved quiz. This needs no AI.
 
 The backend is Kotlin with Spring Boot, built with Gradle, and the frontend is React with TypeScript.
 
@@ -49,7 +51,8 @@ check is perfect.
 Choose a template such as "Hvem i familien har en gang ___?" and fill in the blanks. What you write is kept on your
 computer, never sent to the AI, and never used in another quiz. The same goes for a stored question that you edit.
 
-The description of the evening and your follow-up answers are sent to the AI, so leave names and private details out.
+The description of the evening, your follow-up answers and your comments on shared questions are sent to the AI, so leave
+names and private details out. Comments on your own questions are never sent.
 
 ## Files
 
@@ -63,6 +66,7 @@ Git ignores the whole folder.
 | `quizzes.json` | Saved quizzes, which point to questions by id |
 | `play-history.json` | When each question was played. It is not suggested again for 30 days |
 | `family-templates.json` | Templates the AI has added |
+| `hidden-categories.json` | Categories you removed. Their questions are kept, and using the name again brings it back |
 
 `questions.json` can be used in other apps. Each file has a `schemaVersion`, and a question looks like this:
 
@@ -103,8 +107,8 @@ Git ignores the whole folder.
 Put your own files in `backend/data/audio`, named `Artist - Title.mp3` (m4a, ogg, wav and flac work too). The quiz stops
 them by itself after the number of seconds you choose.
 
-For other songs, play them from your own phone, because Spotify on the TV would show everyone the title. The editor lists the
-songs with links that search in Spotify. Copy the list and send it to yourself. The quiz then only counts down. It does not
+For other songs, play them from your own phone, because Spotify on the TV would show everyone the title. You can hear each song
+while you prepare. The editor lists the songs with links that search in Spotify. Copy the list and send it to yourself. The quiz then only counts down. It does not
 control Spotify, because the [Spotify Developer Policy](https://developer.spotify.com/policy) says "Do not create a game,
 including trivia quizzes".
 

@@ -1,18 +1,28 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { answerText } from './answer'
 import { api, type Question, type Quiz } from './api'
+import { CommentBox, useComments } from './Comments'
 import { Blocks, Icon, KindLabel, kindOf } from './kind'
+import { Listen } from './Listen'
 import { Sofa } from './Sofa'
 import { Status } from './Status'
 import { useTexts } from './texts'
 import { useClip } from './useClip'
 import { useTask } from './useTask'
 
+interface Props {
+  id: string
+  index: number
+  /** Shows the same screens to the quizmaster alone, with room for comments beside them. */
+  rehearsal: boolean
+}
+
 /** Shows a saved quiz on the TV, one question at a time. It never uses the AI. */
-export function Play({ id, index }: { id: string; index: number }) {
+export function Play({ id, index, rehearsal }: Props) {
   const t = useTexts()
   const { busy, problem, run } = useTask()
   const [quiz, setQuiz] = useState<Quiz | null>(null)
+  const comments = useComments(id, setQuiz)
 
   useEffect(() => {
     run(t.loading, async () => setQuiz(await api.quiz(id)))
@@ -37,8 +47,14 @@ export function Play({ id, index }: { id: string; index: number }) {
     )
   }
 
-  const to = (i: number) => `#/quiz/${id}/play/${i}`
-  return (
+  const to = (i: number) => `#/quiz/${id}/${rehearsal ? 'rehearse' : 'play'}/${i}`
+  const last = index === questions.length - 1
+  const toReview = () =>
+    run(t.working, async () => {
+      await comments.saved()
+      location.hash = `#/quiz/${id}/review`
+    })
+  const stage = (
     <main className={`stage kind-${kindOf(current.question)}`}>
       <div className="stage-top">
         <span>{t.progress(index + 1, questions.length)}</span>
@@ -50,9 +66,36 @@ export function Play({ id, index }: { id: string; index: number }) {
         hasAudioFile={current.hasAudioFile}
         clipSeconds={quiz.brief.clipSeconds}
         previous={index > 0 && <a className="previous" href={to(index - 1)}>{t.previous}</a>}
-        next={<a className="next" href={to(index + 1)}>{index === questions.length - 1 ? t.finish : t.next}</a>}
+        next={rehearsal && last
+          ? <button className="next" onClick={toReview}>{t.toComments}</button>
+          : <a className="next" href={to(index + 1)}>{last ? t.finish : t.next}</a>}
       />
     </main>
+  )
+  if (!rehearsal) return stage
+
+  const note = quiz.notes.find((n) => n.questionId === current.question.id)
+  return (
+    <div className="rehearsal">
+      {stage}
+      <aside>
+        <h2>{t.rehearse}</h2>
+        <CommentBox
+          key={current.question.id}
+          question={current.question}
+          comment={note?.comment ?? ''}
+          onSave={(comment) => comments.save(current.question.id, comment)}
+        />
+        {!current.hasAudioFile && (
+          <Listen key={`song-${current.question.id}`} question={current.question} hasAudioFile={false} clipSeconds={quiz.brief.clipSeconds} />
+        )}
+        <Status busy={busy} problem={problem ?? comments.problem} />
+        <div className="leave">
+          <p role="status">{t.commented(quiz.notes.length)}</p>
+          <button className="dark" disabled={!!busy} onClick={toReview}>{t.stopRehearsal}</button>
+        </div>
+      </aside>
+    </div>
   )
 }
 

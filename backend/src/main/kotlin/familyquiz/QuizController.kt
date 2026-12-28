@@ -49,7 +49,9 @@ class QuizController(
         val id: String,
         val brief: Brief,
         val questions: List<QuestionView>,
-        val filling: QuizMaker.Filling?,
+        val filling: QuizMaker.AiJob?,
+        val notes: List<Note>,
+        val revising: QuizMaker.AiJob?,
     )
 
     /** The answer is included, since the first version trusts players not to look. */
@@ -62,6 +64,8 @@ class QuizController(
         @field:Min(5) @field:Max(120) val clipSeconds: Int,
         @field:Size(max = 60) val questionIds: List<String>,
     )
+
+    data class CommentRequest(@field:Size(max = 500) val comment: String)
 
     /** What the quizmaster writes, for a new question or a changed one. */
     data class OwnQuestion(
@@ -80,6 +84,14 @@ class QuizController(
 
     @GetMapping("/categories")
     fun categories(): List<String> = (DEFAULT_CATEGORIES + questions.categories()).distinct()
+
+    /** The name is a parameter, because it may contain a slash. */
+    @DeleteMapping("/categories")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun hideCategory(@RequestParam name: String) {
+        if (name in DEFAULT_CATEGORIES) throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+        questions.hideCategory(name)
+    }
 
     @GetMapping("/quizzes")
     fun list() = quizzes.all().map {
@@ -139,6 +151,18 @@ class QuizController(
     fun edit(@PathVariable id: String, @PathVariable questionId: String, @Valid @RequestBody body: OwnQuestion) =
         view(maker.edit(id, questionId) { apply(body, it) })
 
+    @PutMapping("/quizzes/{id}/comments/{questionId}")
+    fun comment(@PathVariable id: String, @PathVariable questionId: String, @Valid @RequestBody body: CommentRequest) =
+        view(maker.comment(id, questionId, body.comment.trim()))
+
+    /** Returns at once, like filling with AI. */
+    @PostMapping("/quizzes/{id}/revise")
+    fun revise(@PathVariable id: String) = view(maker.startRevise(id))
+
+    @PostMapping("/quizzes/{id}/comments/{questionId}/accept")
+    fun acceptProposal(@PathVariable id: String, @PathVariable questionId: String) =
+        view(maker.acceptProposal(id, questionId))
+
     @GetMapping("/family-templates")
     fun templates(@RequestParam language: String) = templates.all(language)
 
@@ -181,8 +205,11 @@ class QuizController(
         )
     }
 
-    private fun view(quiz: Quiz?): QuizView =
-        found(quiz).let { QuizView(it.id, it.brief, questions.findUsable(it.questionIds).map(::view), maker.filling(it.id)) }
+    private fun view(quiz: Quiz?): QuizView = found(quiz).let {
+        val usable = questions.findUsable(it.questionIds)
+        val notes = it.notes.filter { note -> usable.any { q -> q.id == note.questionId } }
+        QuizView(it.id, it.brief, usable.map(::view), maker.filling(it.id), notes, maker.revising(it.id))
+    }
 
     private fun view(q: Question) = QuestionView(q, hasAudioFile = q.music?.let(audio::find) != null)
 

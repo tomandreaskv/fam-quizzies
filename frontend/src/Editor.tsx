@@ -3,6 +3,7 @@ import { answerText, Sources } from './answer'
 import { api, type OwnQuestion, type Question, type Quiz } from './api'
 import { startPlaying } from './Home'
 import { Blocks, Icon, kindName, kindOf } from './kind'
+import { Listen } from './Listen'
 import { QuestionForm } from './QuestionForm'
 import { Songs } from './Songs'
 import { Status } from './Status'
@@ -86,9 +87,13 @@ export function Editor({ id }: { id: string }) {
               />
               <p>{t.questionCount(questions.length)}. {t.saved}</p>
             </div>
-            <button className="primary big" disabled={locked || ids.length === 0} onClick={() => run(t.working, () => startPlaying(id))}>
-              {t.play}
-            </button>
+            <div className="row">
+              {ids.length > 0 && <a className="button big" href={`#/quiz/${id}/rehearse/0`}>{t.rehearse}</a>}
+              {quiz.notes.length > 0 && <a className="button big" href={`#/quiz/${id}/review`}>{t.comments(quiz.notes.length)}</a>}
+              <button className="primary big" disabled={locked || ids.length === 0} onClick={() => run(t.working, () => startPlaying(id))}>
+                {t.play}
+              </button>
+            </div>
           </div>
           <Blocks questions={questions} icons />
           <Status busy={busy} problem={problem} />
@@ -114,7 +119,7 @@ export function Editor({ id }: { id: string }) {
           </div>
         )}
         <ol className="questions">
-          {questions.map((q, i) => (
+          {quiz.questions.map(({ question: q, hasAudioFile }, i) => (
             <li key={q.id}>
               <div className={`position kind-${kindOf(q)}`}>{i + 1}</div>
               {editing === q.id ? (
@@ -129,6 +134,7 @@ export function Editor({ id }: { id: string }) {
                 <>
                   <Summary question={q} />
                   <div className="tools">
+                    <Listen question={q} hasAudioFile={hasAudioFile} clipSeconds={brief.clipSeconds} />
                     <button disabled={locked} onClick={() => setEditing(q.id)}>{t.edit}</button>
                     {!q.personal && <button disabled={locked} onClick={() => change(t.swapping, () => api.swap(id, q.id))}>{t.swap}</button>}
                     <button disabled={locked} onClick={() => arrange(ids.filter((other) => other !== q.id))}>{t.takeOut}</button>

@@ -42,6 +42,13 @@ export function Create() {
     setOwnCategory(null)
   }
 
+  const removeCategory = (name: string) =>
+    run(t.working, async () => {
+      await api.hideCategory(name)
+      setKnown((k) => k.filter((c) => c !== name))
+      setBrief((b) => ({ ...b, categories: b.categories.filter((c) => c !== name) }))
+    })
+
   const makeWithAi = (answers: Answer[]) =>
     run(t.working, async () => {
       const quiz = await api.create(brief, answers)
@@ -110,7 +117,11 @@ export function Create() {
             <MultiChoice
               label={t.categories}
               values={brief.categories}
-              options={known.map((value) => ({ value, text: categoryName(t, value) }))}
+              options={known.map((value) => ({
+                value,
+                text: categoryName(t, value),
+                onRemove: DEFAULT_CATEGORIES.includes(value) ? undefined : () => removeCategory(value),
+              }))}
               onChange={(categories) => change({ categories })}
             >
               {ownCategory === null ? (

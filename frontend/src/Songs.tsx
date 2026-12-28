@@ -1,9 +1,7 @@
 import { useState } from 'react'
-import type { Music, Quiz } from './api'
+import type { Quiz } from './api'
+import { spotifyLink } from './Listen'
 import { useTexts } from './texts'
-
-const spotifyLink = (song: Music) =>
-  `https://open.spotify.com/search/${encodeURIComponent(`${song.artist} ${song.title}`)}`
 
 interface Props {
   quiz: Quiz

@@ -5,6 +5,7 @@ import { Editor } from './Editor'
 import { FamilyQuestion } from './FamilyQuestion'
 import { Home } from './Home'
 import { Play } from './Play'
+import { Review } from './Review'
 import { LanguageContext, TEXTS } from './texts'
 
 /** The screen is in the address, so a reload in the middle of a quiz comes back to the same question. */
@@ -37,10 +38,10 @@ export function App() {
   }, [language, t])
 
   // The play screens fill the whole TV, without the menu.
-  if (screen === 'quiz' && action === 'play') {
+  if (screen === 'quiz' && (action === 'play' || action === 'rehearse')) {
     return (
       <LanguageContext value={language}>
-        <Play key={id} id={id} index={Number(position) || 0} />
+        <Play key={id + action} id={id} index={Number(position) || 0} rehearsal={action === 'rehearse'} />
       </LanguageContext>
     )
   }
@@ -53,6 +54,7 @@ export function App() {
       </header>
       {screen === 'new' ? <Create />
         : screen === 'quiz' && action === 'family' ? <FamilyQuestion key={id} id={id} />
+        : screen === 'quiz' && action === 'review' ? <Review key={id} id={id} />
         : screen === 'quiz' && id ? <Editor key={id} id={id} />
         : <Home />}
     </LanguageContext>
