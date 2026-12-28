@@ -154,6 +154,34 @@ class QuizTest {
     }
 
     @Test
+    fun `a song is linked only to a page that was found and is about that song, and personal songs are not looked up`() {
+        ai.pages = mapOf(
+            "https://open.spotify.com/track/${"a".repeat(22)}" to "Song 1 - song and lyrics by Artist",
+            "https://open.spotify.com/track/${"b".repeat(22)}" to "Something else - song and lyrics by Artist",
+        )
+        fun song(n: Int) = Music("Song $n", "Artist")
+        app.tracks.findMissing(listOf(song(1), song(2), song(3)))
+        assertThat(listOf(song(1), song(2), song(3)).map { App(NOW).tracks.find(it) }).containsExactly("a".repeat(22), null, null)
+
+        val quiz = app.maker.create(brief(), emptyList())
+        app.maker.addPersonal(quiz.id) { ownQuestion("Our song?").copy(music = Music("Solveig's waltz", "Birger")) }
+        app.maker.startFindSongs(quiz.id)
+        while (app.maker.findingSongs(quiz.id)!!.running) Thread.sleep(5)
+        assertThat(ai.prompts).hasSize(1).noneMatch { it.contains("Solveig") }
+    }
+
+    @Test
+    fun `only links to a Spotify track are accepted`() {
+        val id = "0GjEhVFGZW8afUYGChu3Rr"
+        for (link in listOf("https://open.spotify.com/track/$id?si=abc", " https://open.spotify.com/intl-no/track/$id", "spotify:track:$id")) {
+            assertThat(SpotifyTracks.trackIdOf(link)).`as`(link).isEqualTo(id)
+        }
+        for (link in listOf("", "https://open.spotify.com/album/$id", "https://evil.example/track/$id", "spotify:track:$id\"; quit", "$id")) {
+            assertThat(SpotifyTracks.trackIdOf(link)).`as`(link).isNull()
+        }
+    }
+
+    @Test
     fun `everything is still there after a restart`() {
         val quiz = app.fromStore(brief())
         val withOwn = app.maker.addPersonal(quiz.id) { ownQuestion("Mine?") }!!
@@ -184,7 +212,12 @@ class QuizTest {
         )
         val questions = QuestionStore(db, clock, dir, repeatAfterDays = 30)
         val quizzes = QuizStore(db, dir)
-        val maker = QuizMaker(quizzes, questions, QuestionWriter(questions, ai, clock, "w"), QuestionChecker(ai, clock, SourceRules(listOf("example.org"), emptyList()), "c"), clock)
+        val tracks = SpotifyTracks(ai, "w", dir)
+        val maker = QuizMaker(
+            quizzes, questions, QuestionWriter(questions, ai, clock, "w"),
+            QuestionChecker(ai, clock, SourceRules(listOf("example.org"), emptyList()), "c"),
+            tracks, SpotifyPlayer(Path.of("no-osascript")), clock,
+        )
 
         fun fromStore(brief: Brief) = maker.fillFromStore(maker.create(brief, emptyList()).id)!!
 
@@ -204,10 +237,11 @@ class QuizTest {
         val prompts = mutableListOf<String>()
         var accept: (String) -> Boolean = { true }
         var failAfterChecks = Int.MAX_VALUE
+        var pages = mapOf(PAGE to "Page")
         private var written = 0
 
         override fun <T : Any> ask(
-            model: String, prompt: String, answerType: Class<T>, effort: BetaOutputConfig.Effort, maxSearches: Int,
+            model: String, prompt: String, answerType: Class<T>, effort: BetaOutputConfig.Effort, maxSearches: Int, onlySite: String?,
         ): Reply<T> = synchronized(this) {
             prompts += prompt
             val value: Any = when (answerType) {
@@ -220,6 +254,10 @@ class QuizTest {
                         },
                     )
                 }
+                SpotifyTracks.Links::class.java -> SpotifyTracks.Links(
+                    pages.keys.mapIndexed { i, url -> SpotifyTracks.Link(i + 1, url) } +
+                        SpotifyTracks.Link(3, "https://open.spotify.com/track/${"c".repeat(22)}"),
+                )
                 QuestionWriter.Revisions::class.java -> QuestionWriter.Revisions(
                     Regex("^Question (\\d+): (.+)\\n(?:.+\\n)+?Comment from the quizmaster: (.+)$", RegexOption.MULTILINE)
                         .findAll(prompt).map {
@@ -237,7 +275,7 @@ class QuizTest {
                     }.toList(),
                 )
             }
-            Reply(answerType.cast(value), setOf(PAGE))
+            Reply(answerType.cast(value), pages)
         }
 
         private fun draft(category: String) = QuestionWriter.Draft(

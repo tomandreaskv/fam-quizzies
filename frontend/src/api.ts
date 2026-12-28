@@ -61,6 +61,8 @@ export interface Note {
   failed: boolean
 }
 
+export type Player = 'FILE' | 'SPOTIFY'
+
 interface AiJob {
   running: boolean
   problem: Problem | null
@@ -69,10 +71,14 @@ interface AiJob {
 export interface Quiz {
   id: string
   brief: Brief
-  questions: { question: Question; hasAudioFile: boolean }[]
+  /** `player` is how the quiz can play the song by itself, if it can. */
+  questions: { question: Question; player: Player | null; spotifyTrackId: string | null }[]
   filling: AiJob | null
   notes: Note[]
   revising: AiJob | null
+  findingSongs: AiJob | null
+  /** Whether the computer the quiz runs on can play songs in Spotify. */
+  spotifyAvailable: boolean
 }
 
 export interface OwnQuestion {
@@ -94,7 +100,8 @@ export interface FamilyTemplate {
 }
 
 export const PROBLEMS = [
-  'KEY_REJECTED', 'BUSY', 'UNREACHABLE', 'NO_ANSWER', 'NONE_PASSED', 'NOT_FOUND', 'SERVER_DOWN', 'OTHER',
+  'KEY_REJECTED', 'BUSY', 'UNREACHABLE', 'NO_ANSWER', 'NONE_PASSED', 'SPOTIFY_MISSING', 'SPOTIFY_DENIED',
+  'SPOTIFY_FAILED', 'NOT_FOUND', 'SERVER_DOWN', 'OTHER',
 ] as const
 export type Problem = (typeof PROBLEMS)[number]
 
@@ -145,6 +152,11 @@ export const api = {
   revise: (id: string) => call<Quiz>('POST', `/quizzes/${id}/revise`),
   acceptProposal: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/comments/${questionId}/accept`),
   reject: (questionId: string) => call<void>('POST', `/questions/${questionId}/reject`),
+  findSongs: (id: string) => call<Quiz>('POST', `/quizzes/${id}/find-songs`),
+  linkSong: (questionId: string, link: string) => call<void>('PUT', `/questions/${questionId}/spotify-track`, { link }),
+  playInSpotify: (questionId: string) =>
+    call<{ artist: string; title: string }>('POST', `/questions/${questionId}/spotify-play`),
+  pauseSpotify: () => call<void>('POST', '/spotify-pause'),
   templates: (language: Language) => call<FamilyTemplate[]>('GET', `/family-templates?language=${language}`),
   newTemplates: (language: Language, audience: Audience) =>
     call<FamilyTemplate[]>('POST', '/family-templates', { language, audience }),

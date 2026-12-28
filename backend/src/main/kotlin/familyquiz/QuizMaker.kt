@@ -13,6 +13,8 @@ class QuizMaker(
     private val questions: QuestionStore,
     private val writer: QuestionWriter,
     private val checker: QuestionChecker,
+    private val tracks: SpotifyTracks,
+    private val spotify: SpotifyPlayer,
     private val clock: Clock,
 ) {
     /** How it goes with a longer AI job. A [problem] means that it stopped early. */
@@ -21,12 +23,25 @@ class QuizMaker(
     private val log = LoggerFactory.getLogger(javaClass)
     private val fillings = ConcurrentHashMap<String, AiJob>()
     private val revisions = ConcurrentHashMap<String, AiJob>()
+    private val songSearches = ConcurrentHashMap<String, AiJob>()
 
     fun filling(id: String): AiJob? = fillings[id]
 
     fun revising(id: String): AiJob? = revisions[id]
 
-    fun startFillWithAi(id: String): Quiz? = start(fillings, id, ::fillWithAi)
+    fun findingSongs(id: String): AiJob? = songSearches[id]
+
+    /** Finds the songs too when they can be played here, so the quizmaster does not have to ask for it. */
+    fun startFillWithAi(id: String): Quiz? = start(fillings, id) {
+        fillWithAi(id).also { if (spotify.available) startFindSongs(id) }
+    }
+
+    /** Leaves out the songs of personal questions, since nothing from those is sent to the AI. */
+    fun startFindSongs(id: String): Quiz? = start(songSearches, id) {
+        quizzes.find(id)?.also { quiz ->
+            tracks.findMissing(questions.findUsable(quiz.questionIds).filter { !it.personal }.mapNotNull { it.music })
+        }
+    }
 
     fun startRevise(id: String): Quiz? = start(revisions, id, ::revise)
 

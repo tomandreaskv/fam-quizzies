@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { answerText } from './answer'
-import { api, type Question, type Quiz } from './api'
+import { api, type Player, type Question, type Quiz } from './api'
 import { CommentBox, useComments } from './Comments'
 import { Blocks, Icon, KindLabel, kindOf } from './kind'
 import { Listen } from './Listen'
 import { Sofa } from './Sofa'
 import { Status } from './Status'
-import { useTexts } from './texts'
+import { clipProblem, useTexts } from './texts'
 import { useClip } from './useClip'
 import { useTask } from './useTask'
 
@@ -63,7 +63,7 @@ export function Play({ id, index, rehearsal }: Props) {
       <Round
         key={current.question.id}
         question={current.question}
-        hasAudioFile={current.hasAudioFile}
+        player={current.player}
         clipSeconds={quiz.brief.clipSeconds}
         previous={index > 0 && <a className="previous" href={to(index - 1)}>{t.previous}</a>}
         next={rehearsal && last
@@ -86,8 +86,8 @@ export function Play({ id, index, rehearsal }: Props) {
           comment={note?.comment ?? ''}
           onSave={(comment) => comments.save(current.question.id, comment)}
         />
-        {!current.hasAudioFile && (
-          <Listen key={`song-${current.question.id}`} question={current.question} hasAudioFile={false} clipSeconds={quiz.brief.clipSeconds} />
+        {!current.player && (
+          <Listen key={`song-${current.question.id}`} question={current.question} player={null} spotifyTrackId={current.spotifyTrackId} clipSeconds={quiz.brief.clipSeconds} />
         )}
         <Status busy={busy} problem={problem ?? comments.problem} />
         <div className="leave">
@@ -101,17 +101,17 @@ export function Play({ id, index, rehearsal }: Props) {
 
 interface RoundProps {
   question: Question
-  hasAudioFile: boolean
+  player: Player | null
   clipSeconds: number
   previous: ReactNode
   next: ReactNode
 }
 
-function Round({ question: q, hasAudioFile, clipSeconds, previous, next }: RoundProps) {
+function Round({ question: q, player, clipSeconds, previous, next }: RoundProps) {
   const t = useTexts()
   const [revealed, setRevealed] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
-  const clip = useClip(q.music, hasAudioFile, clipSeconds)
+  const clip = useClip(q, player, clipSeconds)
 
   const answer = (
     <>
@@ -124,10 +124,11 @@ function Round({ question: q, hasAudioFile, clipSeconds, previous, next }: Round
     </>
   )
   const message =
-    clip.failed ? t.fileFailed
+    clip.problem ? clipProblem(t, clip.problem)
+    : clip.starting ? t.startingSong
     : clip.running ? t.listen
-    : clip.left === 0 ? (hasAudioFile ? t.timeUp : t.stopPhone)
-    : hasAudioFile ? t.readyFile : t.readyPhone
+    : clip.left === 0 ? (player ? t.timeUp : t.stopPhone)
+    : player ? t.readyFile : t.readyPhone
 
   return (
     <div className="round">
@@ -141,14 +142,15 @@ function Round({ question: q, hasAudioFile, clipSeconds, previous, next }: Round
               <p className="song-name">{q.music.artist}, «{q.music.title}»</p>
             ) : (
               <div className="clip-controls">
-                <button className="clip" onClick={clip.toggle}>
-                  {clip.running ? t.cancel : clip.left === 0 ? t.startAgain : hasAudioFile ? t.startSong : t.startCountdown}
+                <button className="clip" disabled={clip.starting} onClick={clip.toggle}>
+                  {clip.running ? t.cancel : clip.left === 0 ? t.startAgain : player ? t.startSong : t.startCountdown}
                 </button>
+                {clip.problem && player && <button className="clip" onClick={clip.countOnly}>{t.countOnly}</button>}
                 <p role="status">{message}</p>
               </div>
             )}
           </div>
-          {hasAudioFile && <audio ref={clip.audio} src={`/api/questions/${q.id}/audio`} preload="metadata" />}
+          {player === 'FILE' && <audio ref={clip.audio} src={`/api/questions/${q.id}/audio`} preload="metadata" />}
         </div>
       ) : (
         <>

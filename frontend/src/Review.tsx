@@ -34,9 +34,9 @@ export function Review({ id }: { id: string }) {
 
   if (!quiz) return <main className="page"><Status busy={busy} problem={problem} /></main>
 
-  const items = quiz.questions.flatMap(({ question, hasAudioFile }, i) => {
+  const items = quiz.questions.flatMap(({ question, player, spotifyTrackId }, i) => {
     const note = quiz.notes.find((n) => n.questionId === question.id)
-    return note ? [{ question, hasAudioFile, note, position: i + 1 }] : []
+    return note ? [{ question, player, spotifyTrackId, note, position: i + 1 }] : []
   })
   const toSend = items.filter((i) => !i.question.personal && !i.note.proposal).length
   const locked = !!busy || revising
@@ -75,7 +75,7 @@ export function Review({ id }: { id: string }) {
         )}
         {!revising && quiz.revising?.problem && <p className="error" role="alert">{t.problem[quiz.revising.problem]}</p>}
         <ol className="reviews">
-          {items.map(({ question: q, hasAudioFile, note, position }) => (
+          {items.map(({ question: q, player, spotifyTrackId, note, position }) => (
             <li key={q.id}>
               <div className={`position kind-${kindOf(q)}`}>{position}</div>
               <div className="review">
@@ -108,7 +108,7 @@ export function Review({ id }: { id: string }) {
                       {!note.proposal && (
                         <button disabled={locked} onClick={() => change(() => api.comment(id, q.id, ''))}>{t.removeComment}</button>
                       )}
-                      <Listen question={q} hasAudioFile={hasAudioFile} clipSeconds={quiz.brief.clipSeconds} />
+                      <Listen question={q} player={player} spotifyTrackId={spotifyTrackId} clipSeconds={quiz.brief.clipSeconds} />
                     </div>
                   </>
                 )}

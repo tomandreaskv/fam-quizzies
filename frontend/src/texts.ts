@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Audience, Difficulty, Language, Problem, QuestionType } from './api'
+import type { ClipProblem } from './useClip'
 
 const nb = {
   appName: 'Familiequiz',
@@ -84,6 +85,18 @@ const nb = {
 
   hearSong: 'Hør sangen',
   hearInSpotify: 'Hør i Spotify',
+  startingSong: 'Starter …',
+  nowPlaying: (song: string) => `Spotify spiller ${song}`,
+  songsTitleMac: 'Sangene spilles i Spotify',
+  songsHelpMac: 'Quizen starter og stopper Spotify på denne Mac-en og holder vinduet skjult, så ingen ser tittelen. Hør på hver sang på forhånd for å sjekke at den er riktig.',
+  songsMissing: (n: number) => (n === 1 ? '1 sang mangler lenke til Spotify.' : `${n} sanger mangler lenke til Spotify.`),
+  findSongs: 'Finn sangene for meg',
+  findingSongs: 'AI-en leter …',
+  wrongSong: 'Bytt lenke',
+  songLink: 'Lim inn lenken til sangen',
+  songLinkHelp: 'I Spotify: velg Del og Kopier sanglenke',
+  saveLink: 'Lagre',
+  countOnly: 'Bare tell ned',
   stopSong: (seconds: number) => `Stopp (${seconds})`,
 
   rehearse: 'Generalprøve',
@@ -156,6 +169,9 @@ const nb = {
     UNREACHABLE: 'Fikk ikke kontakt med AI-en. Sjekk nettet og API-nøkkelen. Lagrede spørsmål virker uten.',
     NO_ANSWER: 'AI-en ga ikke et brukbart svar. Prøv igjen.',
     NONE_PASSED: 'Ingen av de nye spørsmålene besto sjekken. Prøv igjen, eller velg en bredere kategori.',
+    SPOTIFY_MISSING: 'Fant ikke Spotify på denne maskinen. Installer Spotify-appen, eller spill sangen fra mobilen.',
+    SPOTIFY_DENIED: 'Mac-en lar ikke quizen styre Spotify. Åpne Systeminnstillinger, Personvern og sikkerhet, Automatisering, og slå på Spotify for programmet du startet quizen fra, for eksempel Terminal.',
+    SPOTIFY_FAILED: 'Spotify svarte ikke som ventet. Sjekk at du er logget inn i Spotify, og prøv igjen.',
     NOT_FOUND: 'Denne quizen finnes ikke lenger.',
     SERVER_DOWN: 'Appen svarer ikke. Sjekk at den kjører.',
     OTHER: 'Noe gikk galt. Se over det du skrev, og prøv igjen.',
@@ -247,6 +263,18 @@ const en: Texts = {
 
   hearSong: 'Hear the song',
   hearInSpotify: 'Hear it in Spotify',
+  startingSong: 'Starting …',
+  nowPlaying: (song) => `Spotify is playing ${song}`,
+  songsTitleMac: 'The songs play in Spotify',
+  songsHelpMac: 'The quiz starts and stops Spotify on this Mac and keeps its window hidden, so nobody sees the title. Listen to each song in advance to check that it is the right one.',
+  songsMissing: (n) => (n === 1 ? '1 song has no Spotify link.' : `${n} songs have no Spotify link.`),
+  findSongs: 'Find the songs for me',
+  findingSongs: 'The AI is searching …',
+  wrongSong: 'Change the link',
+  songLink: 'Paste the link to the song',
+  songLinkHelp: 'In Spotify: choose Share and Copy Song Link',
+  saveLink: 'Save',
+  countOnly: 'Just count down',
   stopSong: (seconds) => `Stop (${seconds})`,
 
   rehearse: 'Rehearsal',
@@ -319,6 +347,9 @@ const en: Texts = {
     UNREACHABLE: 'Could not reach the AI. Check the network and the API key. Stored questions work without it.',
     NO_ANSWER: 'The AI did not give a usable answer. Try again.',
     NONE_PASSED: 'None of the new questions passed the check. Try again, or choose a broader category.',
+    SPOTIFY_MISSING: 'Spotify was not found on this computer. Install the Spotify app, or play the song on your phone.',
+    SPOTIFY_DENIED: 'The Mac does not let the quiz control Spotify. Open System Settings, Privacy & Security, Automation, and turn on Spotify for the program you started the quiz from, such as Terminal.',
+    SPOTIFY_FAILED: 'Spotify did not answer as expected. Check that you are signed in to Spotify, and try again.',
     NOT_FOUND: 'This quiz no longer exists.',
     SERVER_DOWN: 'The app is not answering. Check that it is running.',
     OTHER: 'Something went wrong. Look over what you wrote and try again.',
@@ -329,6 +360,8 @@ const en: Texts = {
 export const TEXTS: Record<Language, Texts> = { nb, en }
 
 export const LanguageContext = createContext<Language>('nb')
+
+export const clipProblem = (t: Texts, problem: ClipProblem) => (problem === 'FILE_FAILED' ? t.fileFailed : t.problem[problem])
 
 export const useLanguage = () => useContext(LanguageContext)
 export const useTexts = () => TEXTS[useLanguage()]

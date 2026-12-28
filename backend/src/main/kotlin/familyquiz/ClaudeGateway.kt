@@ -29,8 +29,8 @@ class AiUnavailableException(val problem: AiProblem, cause: Throwable? = null) :
 /** Sends one prompt to Claude and returns the answer as a typed value. */
 @Component
 class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
-    /** [foundUrls] holds every page the web search returned, whatever the model says it used. */
-    data class Reply<T>(val value: T, val foundUrls: Set<String>)
+    /** [foundPages] holds the URL and title of every page the web search returned, whatever the model says it used. */
+    data class Reply<T>(val value: T, val foundPages: Map<String, String>)
 
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -44,13 +44,14 @@ class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
         builder.build()
     }
 
-    /** Lets the AI search the web when [maxSearches] is above zero. */
+    /** Lets the AI search the web, or only one site, when [maxSearches] is above zero. */
     fun <T : Any> ask(
         model: String,
         prompt: String,
         answerType: Class<T>,
         effort: Effort,
         maxSearches: Int = 0,
+        onlySite: String? = null,
     ): Reply<T> {
         val request = MessageCreateParams.builder()
             .model(model)
@@ -61,13 +62,12 @@ class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
             .outputConfig(BetaOutputConfig.builder().effort(effort).build())
             .addUserMessage(prompt)
         if (maxSearches > 0) {
-            request.addTool(
-                BetaWebSearchTool20260318.builder()
-                    .maxUses(maxSearches.toLong())
-                    // Direct calls put every search result in the response, so the sources can be verified.
-                    .allowedCallers(listOf(BetaWebSearchTool20260318.AllowedCaller.DIRECT))
-                    .build(),
-            )
+            val search = BetaWebSearchTool20260318.builder()
+                .maxUses(maxSearches.toLong())
+                // Direct calls put every search result in the response, so the sources can be verified.
+                .allowedCallers(listOf(BetaWebSearchTool20260318.AllowedCaller.DIRECT))
+            if (onlySite != null) search.allowedDomains(listOf(onlySite))
+            request.addTool(search.build())
         }
         return try {
             send(request.outputConfig(answerType).build(), answerType)
@@ -85,15 +85,15 @@ class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
 
     private fun <T : Any> send(first: StructuredMessageCreateParams<T>, answerType: Class<T>): Reply<T> {
         var params = first
-        val urls = mutableSetOf<String>()
+        val pages = mutableMapOf<String, String>()
         repeat(MAX_PARTS) {
             // Streamed, because a silent connection can be cut while the AI thinks and searches for minutes.
             val accumulator = BetaMessageAccumulator.create()
             client.beta().messages().createStreaming(params).use { it.stream().forEach(accumulator::accumulate) }
             val response = accumulator.message(answerType)
-            urls += searchResultUrls(response)
+            pages += searchResults(response)
             when (val stop = response.stopReason().getOrNull()) {
-                BetaStopReason.END_TURN -> return Reply(lastText(response), urls)
+                BetaStopReason.END_TURN -> return Reply(lastText(response), pages)
                 BetaStopReason.PAUSE_TURN ->
                     params = params.toBuilder().addMessage(response.rawMessage).build()
                 else -> {
@@ -105,11 +105,11 @@ class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
         throw AiUnavailableException(AiProblem.NO_ANSWER)
     }
 
-    private fun searchResultUrls(response: StructuredMessage<*>): List<String> =
+    private fun searchResults(response: StructuredMessage<*>): List<Pair<String, String>> =
         response.rawMessage.content()
             .mapNotNull { it.webSearchToolResult().getOrNull() }
             .flatMap { it.content().resultBlocks().getOrNull().orEmpty() }
-            .map { it.url() }
+            .map { it.url() to it.title() }
 
     private fun <T : Any> lastText(response: StructuredMessage<T>): T =
         response.content().mapNotNull { it.text().getOrNull() }.lastOrNull()?.text()

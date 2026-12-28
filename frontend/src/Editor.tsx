@@ -21,6 +21,7 @@ export function Editor({ id }: { id: string }) {
   const [editing, setEditing] = useState<string | null>(null)
   const [nothingStored, setNothingStored] = useState(false)
   const filling = quiz?.filling?.running ?? false
+  const working = filling || (quiz?.findingSongs?.running ?? false)
 
   useEffect(() => {
     run(t.loading, async () => setQuiz(await api.quiz(id)))
@@ -29,10 +30,10 @@ export function Editor({ id }: { id: string }) {
   }, [id])
 
   useEffect(() => {
-    if (!filling) return
+    if (!working) return
     const timer = setInterval(() => api.quiz(id).then(setQuiz, () => {}), POLL_MS)
     return () => clearInterval(timer)
-  }, [filling, id])
+  }, [working, id])
 
   if (!quiz) return <main className="page"><Status busy={busy} problem={problem} /></main>
 
@@ -119,7 +120,7 @@ export function Editor({ id }: { id: string }) {
           </div>
         )}
         <ol className="questions">
-          {quiz.questions.map(({ question: q, hasAudioFile }, i) => (
+          {quiz.questions.map(({ question: q, player, spotifyTrackId }, i) => (
             <li key={q.id}>
               <div className={`position kind-${kindOf(q)}`}>{i + 1}</div>
               {editing === q.id ? (
@@ -134,7 +135,7 @@ export function Editor({ id }: { id: string }) {
                 <>
                   <Summary question={q} />
                   <div className="tools">
-                    <Listen question={q} hasAudioFile={hasAudioFile} clipSeconds={brief.clipSeconds} />
+                    <Listen question={q} player={player} spotifyTrackId={spotifyTrackId} clipSeconds={brief.clipSeconds} />
                     <button disabled={locked} onClick={() => setEditing(q.id)}>{t.edit}</button>
                     {!q.personal && <button disabled={locked} onClick={() => change(t.swapping, () => api.swap(id, q.id))}>{t.swap}</button>}
                     <button disabled={locked} onClick={() => arrange(ids.filter((other) => other !== q.id))}>{t.takeOut}</button>
@@ -160,7 +161,7 @@ export function Editor({ id }: { id: string }) {
       </section>
 
       {questions.some((q) => q.music) && (
-        <Songs quiz={quiz} locked={locked} onClipSeconds={(seconds) => arrange(ids, brief.title, seconds)} />
+        <Songs quiz={quiz} locked={locked} onClipSeconds={(seconds) => arrange(ids, brief.title, seconds)} onChange={(work) => change(t.working, work)} />
       )}
     </main>
   )

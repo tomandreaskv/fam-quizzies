@@ -95,7 +95,7 @@ class QuestionChecker(
         )
         return batch.mapIndexedNotNull { i, q ->
             val finding = reply.value.findings.find { it.questionNumber == i + 1 }
-            finding?.let { judge(q, it, reply.foundUrls) }
+            finding?.let { judge(q, it, reply.foundPages.keys) }
                 .also { if (it == null) log.info("Rejected \"{}\": {}", q.text, finding?.problem ?.ifBlank { "different answer or weak sources" } ?: "no finding") }
         }
     }

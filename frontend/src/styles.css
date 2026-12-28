@@ -140,6 +140,12 @@ input.number { width: 130px; font-weight: 700; }
 .songs li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 14px 0; border-bottom: 2px solid #d9628f; }
 .songs li strong { flex: 1 1 200px; font-size: 21px; }
 .songs li a { font-weight: 700; }
+.songs .tools { justify-content: flex-end; align-items: center; }
+.songs .tools button { background: #fff; }
+.tools :is(.error, [role=status]) { order: 1; width: 0; min-width: 100%; }
+.song-link { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.song-link input:not([type=checkbox], [type=radio]) { flex: 1 1 220px; width: auto; min-height: 44px; padding: 8px 14px; font-size: 17px; }
+.song-link button { min-height: 44px; background: #fff; }
 .songs .position { width: 48px; height: 48px; background: #fff; font-size: 22px; }
 
 /* Comments, during the rehearsal and after it */
@@ -220,9 +226,9 @@ input.number { width: 130px; font-weight: 700; }
 .with-song .big-answer { font-size: calc(170 * var(--u)); }
 .with-song p { font-size: calc(40 * var(--u)); }
 .with-song .song-name { font-size: calc(60 * var(--u)); line-height: 1.1; font-weight: 800; }
-.clip-controls { display: flex; align-items: center; gap: calc(32 * var(--u)); }
+.clip-controls { display: flex; flex-wrap: wrap; align-items: center; gap: calc(32 * var(--u)); }
 .clip-controls button { flex: none; }
-.clip-controls p { font-size: calc(34 * var(--u)); }
+.clip-controls p { flex: 1 1 calc(400 * var(--u)); font-size: calc(34 * var(--u)); }
 .disc { flex: none; width: calc(620 * var(--u)); }
 
 .end { flex-direction: row; align-items: center; justify-content: space-between; padding-left: calc(96 * var(--u)); gap: calc(60 * var(--u)); }
