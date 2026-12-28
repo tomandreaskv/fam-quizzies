@@ -15,13 +15,17 @@ The backend is Kotlin with Spring Boot, and the frontend is React with TypeScrip
 
 You need Java 21 and Node 22.
 
+For the AI, copy `backend/.env.example` to `backend/.env` and write your key after `ANTHROPIC_API_KEY=`. Git ignores
+`.env`. You can also sign in with `ant auth login` instead of using a key
+([ant CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)).
+
 ```sh
-ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+cp backend/.env.example backend/.env   # Windows: copy backend\.env.example backend\.env
 cd frontend && npm install && npm run build
-cd ../backend && ./mvnw spring-boot:run
+cd ../backend && ./mvnw spring-boot:run   # Windows: mvnw.cmd spring-boot:run
 ```
 
-Open http://127.0.0.1:8080. Without an AI sign-in you can still make quizzes from the stored questions.
+Open http://127.0.0.1:8080. Without a key you can still make quizzes from the stored questions.
 
 Only the backend talks to the AI, so the key never reaches the browser. Claude Opus 5.6 needs 30-day data retention on
 the Anthropic account. Each new question uses up to three web searches, which cost extra.

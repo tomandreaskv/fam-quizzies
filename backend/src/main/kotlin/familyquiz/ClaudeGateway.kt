@@ -15,6 +15,7 @@ import com.anthropic.models.beta.messages.MessageCreateParams
 import com.anthropic.models.beta.messages.StructuredMessage
 import com.anthropic.models.beta.messages.StructuredMessageCreateParams
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import kotlin.jvm.optionals.getOrNull
 
@@ -27,14 +28,21 @@ class AiUnavailableException(val problem: AiProblem, cause: Throwable? = null) :
 
 /** Sends one prompt to Claude and returns the answer as a typed value. */
 @Component
-class ClaudeGateway {
+class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
     /** [foundUrls] holds every page the web search returned, whatever the model says it used. */
     data class Reply<T>(val value: T, val foundUrls: Set<String>)
 
     private val log = LoggerFactory.getLogger(javaClass)
 
+    // The key may come from .env, where people often put quotes around values.
+    private val apiKey = apiKey.trim().trim('"', '\'')
+
     // Created on first use, so the quiz also starts without an AI key.
-    private val client: AnthropicClient by lazy { AnthropicOkHttpClient.fromEnv() }
+    private val client: AnthropicClient by lazy {
+        val builder = AnthropicOkHttpClient.builder().fromEnv()
+        if (this.apiKey.isNotEmpty()) builder.apiKey(this.apiKey)
+        builder.build()
+    }
 
     /** Lets the AI search the web when [maxSearches] is above zero. */
     fun <T : Any> ask(
