@@ -204,8 +204,10 @@ you want it. The choice is kept for that song in every quiz. Drag to 0:00 to use
 On a Mac, the quiz can also start and stop songs in your own Spotify app. Each song needs a link to its track. The stored
 songs have one, the AI finds the rest with a web search, and you can paste a link yourself. Listen to every song in the
 editor before the evening. The first time, macOS asks whether the quiz may control Spotify. If you say no, turn it on
-under System Settings, Privacy & Security, Automation. The quiz hides the Spotify window, because it shows the title.
-It uses the scripting built into macOS and the Spotify app ([spotify.js](backend/src/main/resources/spotify.js)).
+under System Settings, Privacy & Security, Automation. Spotify comes to the front when a song starts, and its
+window shows the title. The quiz hides it and gives the focus back to the browser, but it can be visible for a moment. So
+extend the desktop to the TV instead of mirroring it, with the quiz on the TV and Spotify on the Mac's own screen. The quiz
+uses the scripting built into macOS and the Spotify app ([spotify.js](backend/src/main/resources/spotify.js)).
 
 On other computers, play the songs from your own phone. The editor lists them with links and start times to copy and send
 to yourself, and the quiz only counts down.

@@ -1,6 +1,9 @@
-// Run by osascript on a Mac: play <track id> <start second>, or pause.
+// Run by osascript on a Mac:
+//   play <track id> <start second>
+//   pause
+//   guard <bundle id>, which gives that app the focus back if Spotify takes it in the next few seconds
 // eslint-disable-next-line no-unused-vars
-function run([action, trackId, startSeconds]) {
+function run([action, value, startSeconds]) {
   ObjC.import('AppKit')
   const bundleId = 'com.spotify.client'
   const NOT_ALLOWED = -1743
@@ -12,10 +15,45 @@ function run([action, trackId, startSeconds]) {
     return ''
   }
 
-  // Spotify comes to the front when a track starts, and would show the title on the TV.
-  const hide = () => {
+  const shell = (command) => {
+    const me = Application.currentApplication()
+    me.includeStandardAdditions = true
+    me.doShellScript(command)
+  }
+  const frontApp = () => {
+    const app = $.NSWorkspace.sharedWorkspace.frontmostApplication
+    return app.isNil() ? '' : ObjC.unwrap(app.bundleIdentifier) || ''
+  }
+  // Asks Spotify itself, because macOS can give a short script an old answer about which app is in front.
+  const spotifyInFront = () => {
+    try {
+      return spotify.frontmost()
+    } catch (e) {
+      return frontApp() === bundleId
+    }
+  }
+
+  // The app the quizmaster clicked in, normally the browser with the quiz.
+  const before = action === 'guard' ? value : frontApp()
+  const canReturn = before !== bundleId && /^[A-Za-z0-9.-]+$/.test(before)
+
+  // Starting a track brings Spotify to the front, which would show the title on the TV and take the keyboard from the
+  // quiz. Hiding it does not always give the focus back, so the app that had it is also asked to come forward.
+  const stayBehind = () => {
     const apps = $.NSRunningApplication.runningApplicationsWithBundleIdentifier(bundleId)
     if (apps.count > 0) apps.objectAtIndex(0).hide
+    if (!spotifyInFront()) return false
+    if (canReturn) shell('/usr/bin/open -b ' + before)
+    return true
+  }
+
+  if (action === 'guard') {
+    let times = 0
+    for (let i = 0; i < 30; i++) {
+      if (stayBehind()) times++
+      delay(0.1)
+    }
+    return `Spotify was in front ${times} times after the song started, and is ${spotifyInFront() ? 'still' : 'not'} in front now`
   }
   const isPlaying = () => {
     try {
@@ -46,16 +84,24 @@ function run([action, trackId, startSeconds]) {
       const position = spotify.playerPosition()
       if (position >= start - 1 && position <= start + 5) return
       spotify.playerPosition = start
-      hide()
+      stayBehind()
       delay(0.1)
     }
   }
   const started = () => {
     const track = spotify.currentTrack
-    return JSON.stringify({ artist: track.artist(), title: track.name(), positionSeconds: spotify.playerPosition(), lengthSeconds: lengthSeconds() })
+    return JSON.stringify({
+      playing: {
+        artist: track.artist(),
+        title: track.name(),
+        positionSeconds: spotify.playerPosition(),
+        lengthSeconds: lengthSeconds(),
+      },
+      appInFront: canReturn ? before : null,
+    })
   }
 
-  const uri = 'spotify:track:' + trackId
+  const uri = 'spotify:track:' + value
   if (spotify.running()) {
     if (isPlaying()) spotify.pause()
     if (isCurrent(uri)) {
@@ -70,9 +116,7 @@ function run([action, trackId, startSeconds]) {
       }
     }
   } else {
-    const me = Application.currentApplication()
-    me.includeStandardAdditions = true
-    me.doShellScript('/usr/bin/open -g -j -b ' + bundleId)
+    shell('/usr/bin/open -g -j -b ' + bundleId)
   }
 
   // A Spotify that is still starting can ignore the first request.
@@ -83,12 +127,12 @@ function run([action, trackId, startSeconds]) {
       if (e.errorNumber === NOT_ALLOWED || attempt === 4) throw e
     }
     for (let i = 0; i < 60; i++) {
-      hide()
+      stayBehind()
       delay(0.05)
       if (!isPlaying()) continue
       goToStart()
       for (let j = 0; j < 8; j++) {
-        hide()
+        stayBehind()
         delay(0.05)
       }
       return started()
