@@ -28,12 +28,14 @@ export function needsDraw(game: Game): boolean {
 
 /**
  * The drawn team chooses first. After that the teams choose in the order they are listed, and the order goes on the
- * next time the board comes up.
+ * next time the board comes up. With `winnerChooses`, whoever got the points of the last square comes before that order.
  */
-export function nextPicker(game: Game): string {
-  const last = game.boardTurns.at(-1)?.pickedBy
-  if (!last && game.teams.some((t) => t.id === game.boardStarter)) return game.boardStarter!
-  return game.teams[(game.teams.findIndex((t) => t.id === last) + 1) % game.teams.length].id
+export function nextPicker(game: Game, winnerChooses: boolean): string {
+  const last = game.boardTurns.at(-1)
+  const playing = (id: string | null | undefined) => game.teams.some((t) => t.id === id)
+  if (!last && playing(game.boardStarter)) return game.boardStarter!
+  if (winnerChooses && last && last.points > 0 && playing(last.scoredBy)) return last.scoredBy!
+  return game.teams[(game.teams.findIndex((t) => t.id === last?.pickedBy) + 1) % game.teams.length].id
 }
 
 /** All the points a team has, or as many as the best square gives if it has fewer, so everyone can take part. */

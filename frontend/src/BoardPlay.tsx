@@ -26,12 +26,12 @@ interface Props {
 }
 
 /**
- * The Jeopardy board on the TV, as a break between two categories. The teams take turns to choose a square. Opened
+ * The Jeopardy board on the TV, as a break between two categories. Opened
  * squares are saved, so the board can come back later. Pressing one again shows its answer, to correct the points.
  */
 export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props) {
   const t = useTexts()
-  const [open, setOpen] = useKept<OpenSquare | null>('open-square', null)
+  const [openId, setOpenId] = useKept<string | null>('open-square', null)
   const [bet, setBet] = useKept<number | null>('open-bet', null)
   /** Set when the quizmaster lets another team choose. */
   const [chosen, setChosen] = useKept<string | null>('chosen-team', null)
@@ -48,12 +48,13 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
   // A category that never got any questions is left out.
   const columns = board.columns.filter((c) => c.squares.some((s) => s.question))
   const rows = rowsOf({ columns })
-  const pickerId = game.teams.some((team) => team.id === chosen) ? chosen! : nextPicker(game)
+  const open = rows.flat().find((square) => square?.question.question.id === openId) ?? null
+  const pickerId = game.teams.some((team) => team.id === chosen) ? chosen! : nextPicker(game, board.winnerChooses)
   const turn = open && turnOf(game, open.question.question.id)
   const nameOf = (id: string) => game.teams.find((team) => team.id === id)?.name ?? ''
   const winnerOf = (used: BoardTurn) => (used.scoredBy && used.points !== 0 ? nameOf(used.scoredBy) : '')
   const close = () => {
-    setOpen(null)
+    setOpenId(null)
     setBet(null)
     setScored(null)
   }
@@ -132,7 +133,8 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
 
   const left = rows.flat().filter((square) => square && !turnOf(game, square.question.question.id)).length
   const first = game.boardTurns.length === 0 && game.teams.length > 1
-  const chooses = left === 0 ? t.board.empty : (first ? t.board.starts : t.board.chooses)(nameOf(pickerId))
+  const again = board.winnerChooses && game.boardTurns.at(-1)?.pickedBy === pickerId
+  const chooses = left === 0 ? t.board.empty : (first ? t.board.starts : again ? t.board.choosesAgain : t.board.chooses)(nameOf(pickerId))
   return (
     <main className="stage scored board kind-choice">
       <OnTv
@@ -163,7 +165,7 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
             const used = turnOf(game, square.question.question.id)
             const label = t.board.square(categoryName(t, category), value)
             return (
-              <button key={key} className={used ? 'used' : ''} aria-label={used ? t.board.seeAgain(label) : label} onClick={() => setOpen(square)}>
+              <button key={key} className={used ? 'used' : ''} aria-label={used ? t.board.seeAgain(label) : label} onClick={() => setOpenId(square.question.question.id)}>
                 {used ? <UsedSquare winner={winnerOf(used)} points={used.points} /> : value}
                 {showsBets && square.bet && !used && <span className="bet-mark">{t.control.betSquare}</span>}
               </button>
@@ -171,7 +173,7 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
           }))}
         </div>
         <div className="stage-bottom">
-          <p>{t.board.help}</p>
+          <p>{board.winnerChooses ? `${t.board.winnerHelp} ` : ''}{t.board.help}</p>
           <div>
             <button className="previous" onClick={onClose}>{t.standings}</button>
             <a className="next" href={next}>{t.goOn}</a>

@@ -205,7 +205,9 @@ another age group. "Closest wins", unchecked questions and those that are like o
 
 - The first time the board opens, the quiz draws which team starts. You can also press the team that goes first yourself. A
   reload does not draw again.
-- The teams take turns to choose a square and answer aloud. The other teams may give another answer before you show the right
+- In the board editor you choose who gets the next square: the teams take turns, or whoever was right chooses, as in
+  Jeopardy. If nobody was right, the turn goes on to the next team in line.
+- The team that chose the square answers aloud first. The other teams may give another answer before you show the right
   one. Then press the first team that was right. A square gives as many points as its row, and a wrong answer costs nothing.
 - Behind a joker, only the team that found it answers. A jester's hat dances across the screen, and the team bets up to all its points, or up to the value of the bottom row
   if it has fewer. A wrong answer takes the bet, but never below zero.

@@ -91,7 +91,7 @@ class QuizController(
     )
 
     /** [held] is what is stored about the categories that lack questions, and why it is not used. */
-    data class BoardView(val columns: List<ColumnView>, val allowed: Set<Board.Obstacle>, val held: List<Board.Held>)
+    data class BoardView(val columns: List<ColumnView>, val allowed: Set<Board.Obstacle>, val held: List<Board.Held>, val winnerChooses: Boolean)
 
     data class ColumnView(val category: String, val squares: List<SquareView>)
 
@@ -169,6 +169,8 @@ class QuizController(
     data class AllowRequest(val obstacles: Set<Board.Obstacle>)
 
     data class BetRequest(val bet: Boolean)
+
+    data class BoardTurnsRequest(val winnerChooses: Boolean)
 
     data class ScoringRequest(val scoring: Scoring)
 
@@ -378,6 +380,10 @@ class QuizController(
     fun setBet(@PathVariable id: String, @PathVariable questionId: String, @RequestBody body: BetRequest) =
         view(boards.setBet(id, questionId, body.bet))
 
+    @PutMapping("/quizzes/{id}/board/turns")
+    fun setBoardTurns(@PathVariable id: String, @RequestBody body: BoardTurnsRequest) =
+        view(boards.setWinnerChooses(id, body.winnerChooses))
+
     @PostMapping("/quizzes/{id}/questions")
     fun addOwn(@PathVariable id: String, @Valid @RequestBody body: OwnQuestion) = view(
         maker.addPersonal(id) { brief ->
@@ -500,7 +506,7 @@ class QuizController(
             board.columns.map { column ->
                 ColumnView(column.category, column.squares.map { SquareView(usable[it.questionId]?.copy(category = column.category)?.let(view), it.bet, clashes[it.questionId]?.text) })
             },
-            board.allowed, held,
+            board.allowed, held, board.winnerChooses,
         )
     }
 

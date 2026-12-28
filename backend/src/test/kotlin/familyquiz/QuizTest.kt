@@ -624,6 +624,10 @@ class QuizTest {
         assertThat(swapped.board!!.columns[0].squares[1].bet).isTrue()
         assertThat(swapped.board!!.questionIds).hasSize(6).doesNotContain(second)
         assertThat(swapped.removedIds).contains(second)
+
+        assertThat(swapped.board!!.winnerChooses).isFalse()
+        app.boards.setWinnerChooses(quiz.id, true)
+        assertThat(app.boards.make(quiz.id, listOf("film", "science"), rows = 3, bets = 0)!!.board!!.winnerChooses).isTrue()
     }
 
     @Test

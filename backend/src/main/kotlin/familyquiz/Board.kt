@@ -8,6 +8,8 @@ data class Board(
     val columns: List<Column>,
     /** What the quizmaster has said is fine, to get more stored questions. */
     val allowed: Set<Obstacle> = emptySet(),
+    /** Whoever was right chooses the next square. Otherwise the teams take turns. */
+    val winnerChooses: Boolean = false,
 ) {
     data class Column(val category: String, val squares: List<Square>)
 
