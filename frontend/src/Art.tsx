@@ -3,11 +3,16 @@ import { isLofoten } from './kind'
 import { Sofa } from './Sofa'
 
 const INK = '#1B1730'
+const GREEN = '#2E9E5B'
+const EDGE = { stroke: INK, strokeWidth: 10, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
 const [BLUE, RED, YELLOW, PINK, TEAL, WHITE] = ['#2340D9', '#BE2E19', '#FFC629', '#FF9EC4', '#006D77', '#FFFFFF']
 
-export type ArtName = 'sofa' | 'record' | 'planet' | 'film' | 'mountains' | 'lofoten' | 'house' | 'cards' | 'sheets' | 'tally' | 'podium'
+export type ArtName = 'sofa' | 'record' | 'planet' | 'film' | 'mountains' | 'lofoten' | 'sport' | 'globe' | 'ship' | 'burger' | 'fox' | 'house' | 'cards' | 'sheets' | 'tally' | 'podium'
 
-const ART_OF: Record<string, ArtName> = { music: 'record', science: 'planet', film: 'film', norway: 'mountains', family: 'house' }
+const ART_OF: Record<string, ArtName> = {
+  music: 'record', science: 'planet', film: 'film', norway: 'mountains', family: 'house',
+  sport: 'sport', geography: 'globe', history: 'ship', food: 'burger', animals: 'fox',
+}
 
 /** The drawing for a category. The quizmaster's own categories share one, except Lofoten. */
 export const artOf = (category: string): ArtName => ART_OF[category] ?? (isLofoten(category) ? 'lofoten' : 'cards')
@@ -154,6 +159,82 @@ const ART: Record<Exclude<ArtName, 'sofa'>, ReactNode> = {
       {fish('translate(385 528) scale(-0.5 0.5)', PINK)}
       <g className="floating-up">{gull('translate(300 70) rotate(-6)')}</g>
       <g className="floating-up" style={{ animationDelay: '-1.6s' }}>{gull('translate(530 60) scale(0.62) rotate(8)')}</g>
+    </>
+  ),
+  sport: (
+    <>
+      <path d="M20 470h560v70a30 30 0 0 1-30 30H50a30 30 0 0 1-30-30z" fill={GREEN} {...EDGE} />
+      <path d="M60 520h480" stroke={WHITE} strokeWidth="12" strokeLinecap="round" />
+      <path d="M392 30h54l44 150-36 24zM548 30h-54l-44 150 36 24z" fill={BLUE} {...EDGE} />
+      <circle cx="470" cy="262" r="82" fill={YELLOW} {...EDGE} />
+      <path d="M452 236l26-18v88" fill="none" stroke={INK} strokeWidth="16" strokeLinejoin="round" strokeLinecap="round" />
+      <g className="bouncing">
+        <circle cx="190" cy="336" r="134" fill={WHITE} {...EDGE} />
+        <path d="M190 282l52 38-20 61h-64l-20-61z" fill={INK} />
+        <path d="M190 282v-46M242 320l44-15M222 381l28 38M158 381l-28 38M138 320l-44-15" stroke={INK} strokeWidth="10" />
+        <path d="M150 208q40-13 80 0l-40 30zM300 262q24 34 23 78l-39-34zM274 440q-34 26-60 28l34-50zM166 468q-32-4-60-28l24-22zM80 262q-24 34-23 78l39-34z" fill={INK} />
+      </g>
+    </>
+  ),
+  globe: (
+    <>
+      <path d="M200 566h200M300 566v-36" stroke={INK} strokeWidth="26" strokeLinecap="round" />
+      <path d="M404 84A230 230 0 1 1 128 440" fill="none" stroke={INK} strokeWidth="26" strokeLinecap="round" />
+      <path d="M404 84A230 230 0 1 1 128 440" fill="none" stroke={YELLOW} strokeWidth="10" strokeLinecap="round" />
+      <circle cx="270" cy="270" r="184" fill="#8AD4FF" {...EDGE} />
+      <path d="M150 134q60-50 130-46l24 40-50 22-10 44-48 14-6 46-46-6-34-44zM196 286l62 8 30 44-36 40-8 60-40-26-18-60zM336 176l52-34q40 36 54 84l-10 86-44 22-28-46-42-10-14-54z" fill={GREEN} stroke={INK} strokeWidth="8" strokeLinejoin="round" />
+      <g className="floating-up">
+        <path d="M430 262C370 180 356 150 356 112a74 74 0 0 1 148 0c0 38-14 68-74 150z" fill={RED} {...EDGE} />
+        <circle cx="430" cy="112" r="28" fill={WHITE} stroke={INK} strokeWidth="8" />
+      </g>
+    </>
+  ),
+  ship: (
+    <>
+      <g className="rocking">
+        <path d="M300 60v360" stroke={INK} strokeWidth="24" strokeLinecap="round" />
+        <path d="M130 100h340q-30 110 0 220H130q30-110 0-220z" fill={WHITE} />
+        <path d="M198 100h68v220h-68q12-110 0-220zM334 100h68q-12 110 0 220h-68z" fill={RED} />
+        <path d="M130 100h340q-30 110 0 220H130q30-110 0-220z" fill="none" {...EDGE} />
+        <path d="M104 100h392" stroke={INK} strokeWidth="18" strokeLinecap="round" />
+        <path d="M58 250q-52-6-46 44 14-20 32-8 10 120 96 224h320q86-104 96-224 18-12 32 8 6-50-46-44-38 6-44 90-8 50-48 52H150q-40-2-48-52-6-84-44-90z" fill="#A8480C" {...EDGE} />
+        {[180, 260, 340, 420].map((x, i) => <g key={x}><circle cx={x} cy="416" r="38" fill={i % 2 ? WHITE : YELLOW} stroke={INK} strokeWidth="9" /><circle cx={x} cy="416" r="9" fill={INK} /></g>)}
+      </g>
+      <path d="M10 490q48-40 97 0t97 0 97 0 97 0 97 0 95 0v54a30 30 0 0 1-30 30H40a30 30 0 0 1-30-30z" fill={TEAL} {...EDGE} />
+      <path d="M90 540h90M330 536h120" stroke={WHITE} strokeWidth="12" strokeLinecap="round" opacity=".7" />
+    </>
+  ),
+  burger: (
+    <>
+      <path d="M500 40l-34 150" stroke={INK} strokeWidth="30" strokeLinecap="round" />
+      <path d="M500 40l-34 150" stroke={PINK} strokeWidth="12" strokeLinecap="round" />
+      <path d="M396 170h180l-24 390H420z" fill={WHITE} {...EDGE} />
+      <path d="M402 260h168l-18 300H420z" fill={RED} {...EDGE} />
+      {[[450, 350, 11], [520, 410, 14], [468, 480, 10]].map(([x, y, r]) => <circle key={x} className="twinkle" cx={x} cy={y} r={r} fill={WHITE} />)}
+      <path d="M30 480h330v30a50 50 0 0 1-50 50H80a50 50 0 0 1-50-50z" fill="#E8A04A" {...EDGE} />
+      <rect x="22" y="420" width="346" height="62" rx="30" fill="#6B2F14" {...EDGE} />
+      <rect x="36" y="372" width="318" height="60" rx="16" fill={RED} {...EDGE} />
+      <path d="M24 396h342l-70 0-46 46-46-46z" fill={YELLOW} {...EDGE} />
+      <path d="M20 384q28-34 58 0t58 0 58 0 58 0 58 0 60 0" fill="none" stroke={INK} strokeWidth="38" strokeLinecap="round" />
+      <path d="M20 384q28-34 58 0t58 0 58 0 58 0 58 0 60 0" fill="none" stroke={GREEN} strokeWidth="20" strokeLinecap="round" />
+      <g className="floating-up">
+        <path d="M30 346q0-146 165-146t165 146z" fill="#E8A04A" {...EDGE} />
+        <path d="M120 272l16-10M186 246h18M262 262l16 10M160 304l16-8M226 298l16 8" stroke={WHITE} strokeWidth="12" strokeLinecap="round" />
+      </g>
+    </>
+  ),
+  fox: (
+    <>
+      <path d="M452 566V470" stroke={INK} strokeWidth="30" strokeLinecap="round" />
+      <path d="M452 60l76 140h-34l66 130h-40l74 156H310l74-156h-40l66-130h-34z" fill={GREEN} {...EDGE} />
+      <path d="M20 566h560" stroke={INK} strokeWidth="14" strokeLinecap="round" />
+      <g className="rocking">
+        <path d="M62 180l110 74h116l110-74q26 110-10 190L230 540 72 370q-36-80-10-190z" fill="#E8651A" {...EDGE} />
+        <path d="M92 226l56 38-48 46zM368 226l-56 38 48 46z" fill={INK} />
+        <path d="M68 366q90-26 142 60l20 40 20-40q52-86 142-60L230 540z" fill={WHITE} {...EDGE} />
+        <circle cx="164" cy="352" r="16" fill={INK} /><circle cx="296" cy="352" r="16" fill={INK} />
+        <path d="M200 506h60l-30 38z" fill={INK} stroke={INK} strokeWidth="14" strokeLinejoin="round" />
+      </g>
     </>
   ),
   house: (

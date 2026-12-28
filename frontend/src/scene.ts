@@ -2,7 +2,7 @@ import type { ClockTime } from './answerTime'
 import type { ArtName } from './Art'
 import type { Game, Question, WheelField } from './api'
 import type { SquareChange } from './board'
-import type { Kind } from './kind'
+import type { CategoryColour } from './kind'
 import type { TeamChange } from './ScoreChange'
 import { guessOf, hasPoint, standings, totalOf } from './score.ts'
 
@@ -18,7 +18,7 @@ export type Scene =
   | { kind: 'joker'; title: string; category: string; text: string }
   | { kind: 'board'; title: string; side: string; categories: string[]; rows: (SceneSquare | null)[][]; teams: SceneTeam[] }
 
-export type Colour = Kind | 'final' | 'sky' | 'orange' | 'mint'
+export type Colour = CategoryColour | 'final'
 
 /** A screen with a drawing and no question. */
 export interface Cover {
