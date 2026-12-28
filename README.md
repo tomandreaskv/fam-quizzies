@@ -1,7 +1,15 @@
-# Family Quiz
+# Familiequiz
 
-Pick a category, answer the questions, and let AI write more when the stored ones run out.
-The backend is Java 21 with Spring Boot, and the frontend is React with TypeScript.
+Make a quiz for a specific evening and group of people, look it over, and play it later. The screens and the questions
+are in Norwegian by default, and also available in English.
+
+1. Describe the evening and choose categories, players and types of question.
+2. The AI asks a few follow-up questions, picks stored questions that fit, and writes new ones.
+3. A second AI checks every new question against web sources.
+4. You reorder, swap, edit or remove questions, and add your own about the family.
+5. Play the saved quiz. This needs no AI.
+
+The backend is Kotlin with Spring Boot, and the frontend is React with TypeScript.
 
 ## Run it
 
@@ -13,50 +21,89 @@ cd frontend && npm install && npm run build
 cd ../backend && ./mvnw spring-boot:run
 ```
 
-Open http://127.0.0.1:8080. The bundled questions work without an AI sign-in.
+Open http://127.0.0.1:8080. Without an AI sign-in you can still make quizzes from the stored questions.
+
+Only the backend talks to the AI, so the key never reaches the browser. Claude Opus 5.6 needs 30-day data retention on
+the Anthropic account. Each new question uses up to three web searches, which cost extra.
 
 While you work on the frontend, keep the backend running and use `npm run dev`. Run the tests with `./mvnw test`.
 
-## Questions
+## How an answer is checked
 
-The first start copies 36 questions into `backend/data/questions.json`. Each one has metadata:
+- The checker sees the question but not which answer the writer marked. It searches the web and answers by itself.
+- Both must arrive at the same single answer.
+- The checker judges who is behind each source, and ignores the unreliable ones.
+- The backend then applies its own rules. A source must be a page the search really returned. One page on a trusted site
+  is enough, and other sites need two different ones that agree. Blocked sites never count.
 
-| Field | Used for |
+The trusted and blocked sites are `quiz.trusted-sites` and `quiz.blocked-sites` in
+[application.properties](backend/src/main/resources/application.properties). The editor links to the sources, because no
+check is perfect.
+
+## Family questions
+
+Choose a template such as "Hvem i familien har en gang ___?" and fill in the blanks. What you write is kept on your
+computer, never sent to the AI, and never used in another quiz. The same goes for a stored question that you edit.
+
+The description of the evening and your follow-up answers are sent to the AI, so leave names and private details out.
+
+## Files
+
+The app searches an in-memory database (H2). It is loaded from `backend/data` at startup, and every change is written back.
+Git ignores the whole folder.
+
+| File | Contents |
 |---|---|
-| `difficulty`, `audience`, `language`, `tags` | Matching what the player asked for |
-| `timesUsed`, `lastUsedAt` | A question played in the last 30 days counts as used up |
-| `validUntil` | Dropping facts that go out of date |
-| `flagged` | Set by "This question is wrong", and never used again |
-| `verifiedAt`, `sources` | When the second AI confirmed the answer, and the pages it used |
-| `source`, `createdAt` | Telling bundled questions (`seed`) from AI ones (`ai`) |
+| `questions.json` | Shared questions, both bundled and from the AI |
+| `private-questions.json` | Your own questions, in the same format |
+| `quizzes.json` | Saved quizzes, which point to questions by id |
+| `play-history.json` | When each question was played. It is not suggested again for 30 days |
+| `family-templates.json` | Templates the AI has added |
 
-If fewer unplayed questions match than the player asked for, the AI asks a few follow-up questions and writes only the
-missing ones, plus a few spares.
+`questions.json` can be used in other apps. Each file has a `schemaVersion`, and a question looks like this:
 
-A second AI then checks every new question before it is saved:
+```json
+{
+  "id": "nb-norway-02",
+  "type": "MULTIPLE_CHOICE",
+  "language": "nb",
+  "translationOf": null,
+  "category": "norway",
+  "difficulty": "EASY",
+  "audience": "FAMILY",
+  "tags": ["geography"],
+  "text": "Hva heter Norges lengste elv?",
+  "options": [{ "id": "a", "text": "Tana" }, { "id": "b", "text": "Glomma" }],
+  "correctOptionId": "b",
+  "number": null,
+  "explanation": "Glomma er 621 kilometer lang.",
+  "music": null,
+  "validUntil": null,
+  "source": "BUNDLED",
+  "createdAt": "2026-12-28T00:00:00Z",
+  "personal": false,
+  "audit": {
+    "status": "VERIFIED",
+    "checkedAt": "2026-12-28T00:00:00Z",
+    "sources": ["https://en.wikipedia.org/wiki/Glomma"],
+    "note": null
+  }
+}
+```
 
-1. It gets the question and the options, but not which one the writer marked as correct.
-2. It searches the web and works out the answer itself.
-3. The question is saved only if both agree on exactly one answer and a page from the search confirms it.
-
-Rejected questions are logged and dropped, and the writer gets one more try if too few pass. The sources are shown after
-each answer. This makes mistakes much less likely, but not impossible. The 36 bundled questions have not been through
-this check.
-
-The writer and the checker are set by `quiz.ai-model` and `quiz.ai-checker-model` in `application.properties`. The
-check uses up to two web searches per question, which cost extra on the Anthropic account. Claude Opus 5.6 needs 30-day data retention on the
-Anthropic account.
+`TRUE_FALSE` questions have the option ids `true` and `false`. `CLOSEST_NUMBER` questions have
+`"number": { "value": 2469, "unit": "meter" }` instead of options.
 
 ## Music
 
-Put your own files in `backend/data/audio`, named `Artist - Title.mp3` (m4a, ogg, wav and flac work too). The quiz starts
-and stops them by itself.
+Put your own files in `backend/data/audio`, named `Artist - Title.mp3` (m4a, ogg, wav and flac work too). The quiz stops
+them by itself after the number of seconds you choose.
 
-For other songs, a button searches for the song in Spotify and the quiz shows a timer. You press play and pause in
-Spotify. The quiz does not control Spotify because the
-[Spotify Developer Policy](https://developer.spotify.com/policy) says "Do not create a game, including trivia quizzes".
+For other songs, a button searches in Spotify and the quiz counts down. You press play and pause in Spotify. The quiz does
+not control Spotify, because the [Spotify Developer Policy](https://developer.spotify.com/policy) says "Do not create a
+game, including trivia quizzes".
 
 ## Limits of this version
 
 - The server only listens on this computer, since there is no login and AI requests cost money.
-- Answers are sent to the browser with the questions, so a player could look them up.
+- The answers are sent to the browser with the questions, so a player could look them up.

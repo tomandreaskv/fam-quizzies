@@ -1,0 +1,114 @@
+package familyquiz
+
+import com.anthropic.client.AnthropicClient
+import com.anthropic.client.okhttp.AnthropicOkHttpClient
+import com.anthropic.errors.AnthropicException
+import com.anthropic.errors.PermissionDeniedException
+import com.anthropic.errors.RateLimitException
+import com.anthropic.errors.UnauthorizedException
+import com.anthropic.helpers.BetaMessageAccumulator
+import com.anthropic.models.beta.AnthropicBeta
+import com.anthropic.models.beta.messages.BetaOutputConfig
+import com.anthropic.models.beta.messages.BetaStopReason
+import com.anthropic.models.beta.messages.BetaWebSearchTool20260318
+import com.anthropic.models.beta.messages.MessageCreateParams
+import com.anthropic.models.beta.messages.StructuredMessage
+import com.anthropic.models.beta.messages.StructuredMessageCreateParams
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Component
+import kotlin.jvm.optionals.getOrNull
+
+typealias Effort = BetaOutputConfig.Effort
+
+/** The screens have a text for each of these, in every language. */
+enum class AiProblem { KEY_REJECTED, BUSY, UNREACHABLE, NO_ANSWER, NONE_PASSED }
+
+class AiUnavailableException(val problem: AiProblem, cause: Throwable? = null) : RuntimeException(problem.name, cause)
+
+/** Sends one prompt to Claude and returns the answer as a typed value. */
+@Component
+class ClaudeGateway {
+    /** [foundUrls] holds every page the web search returned, whatever the model says it used. */
+    data class Reply<T>(val value: T, val foundUrls: Set<String>)
+
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    // Created on first use, so the quiz also starts without an AI key.
+    private val client: AnthropicClient by lazy { AnthropicOkHttpClient.fromEnv() }
+
+    /** Lets the AI search the web when [maxSearches] is above zero. */
+    fun <T : Any> ask(
+        model: String,
+        prompt: String,
+        answerType: Class<T>,
+        effort: Effort,
+        maxSearches: Int = 0,
+    ): Reply<T> {
+        val request = MessageCreateParams.builder()
+            .model(model)
+            .maxTokens(32_000)
+            // If a safety filter wrongly refuses, the API retries on another Claude model.
+            .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
+            .fallbacksDefault()
+            .outputConfig(BetaOutputConfig.builder().effort(effort).build())
+            .addUserMessage(prompt)
+        if (maxSearches > 0) {
+            request.addTool(
+                BetaWebSearchTool20260318.builder()
+                    .maxUses(maxSearches.toLong())
+                    // Direct calls put every search result in the response, so the sources can be verified.
+                    .allowedCallers(listOf(BetaWebSearchTool20260318.AllowedCaller.DIRECT))
+                    .build(),
+            )
+        }
+        return try {
+            send(request.outputConfig(answerType).build(), answerType)
+        } catch (e: UnauthorizedException) {
+            throw AiUnavailableException(AiProblem.KEY_REJECTED, e)
+        } catch (e: PermissionDeniedException) {
+            throw AiUnavailableException(AiProblem.KEY_REJECTED, e)
+        } catch (e: RateLimitException) {
+            throw AiUnavailableException(AiProblem.BUSY, e)
+        } catch (e: AnthropicException) {
+            log.warn("AI request failed", e)
+            throw AiUnavailableException(AiProblem.UNREACHABLE, e)
+        }
+    }
+
+    private fun <T : Any> send(first: StructuredMessageCreateParams<T>, answerType: Class<T>): Reply<T> {
+        var params = first
+        val urls = mutableSetOf<String>()
+        repeat(MAX_PARTS) {
+            // Streamed, because a silent connection can be cut while the AI thinks and searches for minutes.
+            val accumulator = BetaMessageAccumulator.create()
+            client.beta().messages().createStreaming(params).use { it.stream().forEach(accumulator::accumulate) }
+            val response = accumulator.message(answerType)
+            urls += searchResultUrls(response)
+            when (val stop = response.stopReason().getOrNull()) {
+                BetaStopReason.END_TURN -> return Reply(lastText(response), urls)
+                BetaStopReason.PAUSE_TURN ->
+                    params = params.toBuilder().addMessage(response.rawMessage).build()
+                else -> {
+                    log.warn("AI response not usable, stop reason {}", stop)
+                    throw AiUnavailableException(AiProblem.NO_ANSWER)
+                }
+            }
+        }
+        throw AiUnavailableException(AiProblem.NO_ANSWER)
+    }
+
+    private fun searchResultUrls(response: StructuredMessage<*>): List<String> =
+        response.rawMessage.content()
+            .mapNotNull { it.webSearchToolResult().getOrNull() }
+            .flatMap { it.content().resultBlocks().getOrNull().orEmpty() }
+            .map { it.url() }
+
+    private fun <T : Any> lastText(response: StructuredMessage<T>): T =
+        response.content().mapNotNull { it.text().getOrNull() }.lastOrNull()?.text()
+            ?: throw AiUnavailableException(AiProblem.NO_ANSWER)
+
+    private companion object {
+        /** Long web searches come back in parts. This stops a request that never finishes. */
+        const val MAX_PARTS = 6
+    }
+}

@@ -1,7 +1,9 @@
 target/
 node_modules/
 backend/src/main/resources/static/
-backend/data/questions.json
+# The family's own questions and quizzes stay on this computer.
+backend/data/*
+!backend/data/audio/
 backend/data/audio/*
 !backend/data/audio/.gitkeep
 .env

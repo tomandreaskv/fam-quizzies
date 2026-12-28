@@ -1,0 +1,217 @@
+package familyquiz
+
+import com.fasterxml.jackson.annotation.JsonPropertyDescription
+import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.stereotype.Service
+import java.time.Clock
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeParseException
+import java.util.UUID
+
+/** The first AI. It asks the quizmaster for detail, picks stored questions that suit the crowd, and writes new ones. */
+@Service
+class QuestionWriter(
+    private val store: QuestionStore,
+    private val claude: ClaudeGateway,
+    private val clock: Clock,
+    @Value("\${quiz.ai-model}") private val model: String,
+) {
+    data class FollowUp(
+        val question: String,
+        @field:JsonPropertyDescription("3 to 5 short answers to tap") val suggestions: List<String>,
+    )
+
+    data class FollowUps(val followUps: List<FollowUp>)
+
+    data class Selection(
+        @field:JsonPropertyDescription("Numbers of the stored questions to use, best first") val numbers: List<Int>,
+    )
+
+    data class Draft(
+        @field:JsonPropertyDescription("One of the requested categories, spelled exactly as given") val category: String,
+        val type: QuestionType,
+        val text: String,
+        @field:JsonPropertyDescription(
+            "The answer. For TRUE_FALSE it is the word true or false. For CLOSEST_NUMBER it is digits only, with a " +
+                "point for decimals",
+        )
+        val correctAnswer: String,
+        @field:JsonPropertyDescription("Exactly 3 answers that are clearly wrong. Empty unless MULTIPLE_CHOICE")
+        val wrongAnswers: List<String>,
+        @field:JsonPropertyDescription("Unit of a CLOSEST_NUMBER answer, such as metres. Empty for years and others")
+        val unit: String,
+        @field:JsonPropertyDescription("One sentence shown after the answer") val explanation: String,
+        val difficulty: Difficulty,
+        val audience: Audience,
+        @field:JsonPropertyDescription("2 to 4 lower case topic words") val tags: List<String>,
+        @field:JsonPropertyDescription("YYYY-MM-DD when the answer may stop being true, or empty if it never will")
+        val validUntil: String,
+        @field:JsonPropertyDescription("Song to play, or empty if the question has no song") val songTitle: String,
+        @field:JsonPropertyDescription("Artist of the song, or empty") val songArtist: String,
+        @field:JsonPropertyDescription("Second where a recognisable part of the song starts, or 0")
+        val songStartSeconds: Int,
+    )
+
+    data class Drafts(val questions: List<Draft>)
+
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    fun followUps(brief: Brief): List<FollowUp> {
+        val prompt = """
+            |A quizmaster is preparing a quiz for a specific group of people.
+            |${describe(brief, emptyList())}
+            |
+            |Ask the quizmaster 3 or 4 short follow-up questions that would most help you make the quiz fun and
+            |fitting for these people: shared interests, ages, eras, places or traditions, or what to avoid.
+            |Do not ask about anything already given above. Write in ${languageName(brief.language)}.
+        """.trimMargin()
+        return claude.ask(model, prompt, FollowUps::class.java, Effort.LOW).value.followUps
+    }
+
+    /** Picks the stored questions that suit this crowd, at most [needed] in each category. */
+    fun select(brief: Brief, answers: List<Answer>, candidates: List<Question>, needed: Map<String, Int>): List<Question> {
+        val offered = candidates.take(MAX_OFFERED)
+        if (offered.isEmpty()) return emptyList()
+        val prompt = """
+            |A quizmaster is preparing a quiz for a specific group of people.
+            |${describe(brief, answers)}
+            |
+            |Choose the stored questions below that these people would really enjoy. Leave out any that do not suit
+            |them, because new questions will be written for the rest. Choose at most:
+            |${needed.asList()}
+            |
+            |${offered.withIndex().joinToString("\n") { (i, q) -> "${i + 1}. [${q.category}] ${summary(q)}" }}
+        """.trimMargin()
+        return claude.ask(model, prompt, Selection::class.java, Effort.MEDIUM).value.numbers.distinct()
+            .mapNotNull { offered.getOrNull(it - 1) }
+            .upTo(needed)
+    }
+
+    /** Writes new questions, which are neither checked nor stored yet. */
+    fun write(brief: Brief, answers: List<Answer>, needed: Map<String, Int>, avoid: List<Question>): List<Question> {
+        val existing = (avoid + store.inCategories(brief.categories, limit = 300)).distinctBy { it.id }
+            .joinToString("\n") { "- ${summary(it)}" }
+        val prompt = """
+            |You write quiz questions for a specific group of people.
+            |${describe(brief, answers)}
+            |
+            |Write this many new questions:
+            |${needed.asList()}
+            |
+            |Mix these types: ${brief.types.joinToString()}.
+            |- MULTIPLE_CHOICE has one correct and three wrong answers.
+            |- TRUE_FALSE is a statement, not a question. Make about half of them false.
+            |- CLOSEST_NUMBER asks for a number that can be looked up, does not change over time and is hard to know
+            |  exactly. Everyone guesses, and the closest guess wins. Say the unit in the question.
+            |
+            |Rules:
+            |- Make them fun for exactly these people. Prefer surprising facts that start a conversation.
+            |- Only use facts about the world that can be confirmed on the web. Never ask about the guests themselves.
+            |- Only use facts you are certain of. Each question has exactly one correct answer.
+            |- Write the question, the answers and the explanation in natural ${languageName(brief.language)}.
+            |- Use the titles and names that are common in that language. Keep tags in lower case English.
+            |- Do not give the answer away in the question.
+            |- In the category "music", every question is about one well-known song that the guests hear while they
+            |  think. The music player can show the title, artist and album, so never ask for those, and do not name
+            |  the song in the question. In other categories, leave the song fields empty.
+            |- Today is ${LocalDate.now(clock.withZone(ZoneOffset.UTC))}.
+            |
+            |These are already stored, in use or rejected, so do not repeat them:
+            |${existing.ifEmpty { "- none" }}
+        """.trimMargin()
+        val drafts = claude.ask(model, prompt, Drafts::class.java, Effort.HIGH).value.questions
+        return drafts.mapNotNull { toQuestion(it, brief) }
+            .also { log.info("AI wrote {} questions, {} of them usable", drafts.size, it.size) }
+    }
+
+    /** Returns null when the draft can't be used. */
+    private fun toQuestion(draft: Draft, brief: Brief): Question? {
+        val category = brief.categories.find { it.equals(draft.category.trim(), ignoreCase = true) } ?: return null
+        val hasSong = category == "music" && draft.songTitle.isNotBlank() && draft.songArtist.isNotBlank()
+        val answer = answerOf(draft.type, draft.correctAnswer, draft.wrongAnswers, draft.unit, brief.language)
+        if (draft.text.isBlank() || answer == null || draft.type !in brief.types) return null
+        if (draft.type == QuestionType.MULTIPLE_CHOICE && answer.options.size != 4) return null
+        if (category == "music" && !hasSong) return null
+
+        return Question(
+            id = UUID.randomUUID().toString(),
+            type = draft.type,
+            language = brief.language,
+            category = category,
+            difficulty = brief.difficulty ?: draft.difficulty,
+            audience = draft.audience.takeIf { it in brief.audience.suitable } ?: brief.audience,
+            tags = draft.tags.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct(),
+            text = draft.text.trim(),
+            options = answer.options,
+            correctOptionId = answer.correctOptionId,
+            number = answer.number,
+            explanation = draft.explanation.trim(),
+            music = if (hasSong) Music(draft.songTitle, draft.songArtist, maxOf(0, draft.songStartSeconds)) else null,
+            validUntil = parseDate(draft.validUntil),
+            source = Source.AI,
+            createdAt = clock.instant(),
+        )
+    }
+
+    private fun parseDate(s: String): LocalDate? =
+        try {
+            LocalDate.parse(s.trim())
+        } catch (_: DateTimeParseException) {
+            null
+        }
+
+    private fun describe(brief: Brief, answers: List<Answer>): String {
+        val players = when (brief.audience) {
+            Audience.KIDS -> "children aged about 6 to 11 (use audience KIDS)"
+            Audience.FAMILY -> "children and adults together (use audience KIDS or FAMILY)"
+            Audience.ADULTS -> "adults (use audience FAMILY or ADULTS)"
+        }
+        val details = answers.filter { it.answer.isNotBlank() }.joinToString("") { "\n- ${it.question} ${it.answer}" }
+        return """
+            |Quiz: ${brief.title}
+            |About the evening and the people: ${brief.occasion.ifBlank { "not described" }}
+            |Players: $players
+            |Categories: ${brief.categories.joinToString()}
+            |Difficulty: ${brief.difficulty ?: "a mix of EASY, MEDIUM and HARD"}$details
+        """.trimMargin()
+    }
+
+    private fun summary(q: Question) = q.text + q.music?.let { " (song: ${it.title})" }.orEmpty()
+
+    private fun Map<String, Int>.asList() = filterValues { it > 0 }.entries.joinToString("\n") { "- ${it.key}: ${it.value}" }
+
+    private companion object {
+        const val MAX_OFFERED = 150
+    }
+}
+
+class AnswerKey(val options: List<Option> = emptyList(), val correctOptionId: String? = null, val number: NumberAnswer? = null)
+
+/** Builds the answer part of a question from plain text, or returns null if it does not make sense for the type. */
+fun answerOf(type: QuestionType, correct: String, wrong: List<String>, unit: String, language: String): AnswerKey? =
+    when (type) {
+        QuestionType.MULTIPLE_CHOICE -> {
+            val texts = (wrong + correct).map { it.trim() }
+            val allDifferent = texts.none { it.isEmpty() } && texts.map { it.lowercase() }.toSet().size == texts.size
+            if (texts.size in 2..4 && allDifferent) {
+                val options = optionsOf(texts.shuffled())
+                AnswerKey(options, options.first { it.text == correct.trim() }.id)
+            } else {
+                null
+            }
+        }
+        QuestionType.TRUE_FALSE -> {
+            val options = trueFalseOptions(language)
+            options.find { it.id == correct.trim().lowercase() }?.let { AnswerKey(options, it.id) }
+        }
+        QuestionType.CLOSEST_NUMBER ->
+            correct.trim().replace(',', '.').toBigDecimalOrNull()?.let { AnswerKey(number = NumberAnswer(it, unit.trim())) }
+    }
+
+/** Keeps the first questions of each category, as many as [needed] says. */
+fun List<Question>.upTo(needed: Map<String, Int>): List<Question> =
+    groupBy { it.category }.flatMap { (category, found) -> found.take(needed[category] ?: 0) }
+
+fun languageName(code: String) = if (code == "nb") "Norwegian (bokmål)" else "English"

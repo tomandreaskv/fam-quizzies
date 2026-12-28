@@ -1,97 +1,107 @@
-import { useState } from 'react'
-import { api, type Question } from './api'
+import { useEffect, useState } from 'react'
+import { answerText, Sources } from './answer'
+import { api, type Question, type Quiz } from './api'
 import { SongClip } from './SongClip'
+import { Status } from './Status'
+import { useTexts } from './texts'
+import { useTask } from './useTask'
 
-interface Props {
-  questions: Question[]
-  clipSeconds: number
-  onDone: (score: number) => void
-}
+/** Shows a saved quiz, one question at a time. It never uses the AI. */
+export function Play({ id, index }: { id: string; index: number }) {
+  const t = useTexts()
+  const { busy, problem, run } = useTask()
+  const [quiz, setQuiz] = useState<Quiz | null>(null)
 
-export function Play({ questions, clipSeconds, onDone }: Props) {
-  const [index, setIndex] = useState(0)
-  const [score, setScore] = useState(0)
-  const [picked, setPicked] = useState<number | null>(null)
-  const [revealed, setRevealed] = useState(false)
-  const [reported, setReported] = useState(false)
+  useEffect(() => {
+    run(t.loading, async () => setQuiz(await api.quiz(id)))
+    // Only when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id])
 
-  const q = questions[index]
-  const last = index === questions.length - 1
+  if (!quiz) return <Status busy={busy} problem={problem} />
 
-  function pick(i: number) {
-    setPicked(i)
-    setRevealed(true)
-    if (i === q.correctIndex) setScore(score + 1)
+  const total = quiz.questions.length
+  const current = quiz.questions[index]
+  if (!current) {
+    return (
+      <section className="done">
+        <h1>{total === 0 ? t.empty : t.doneTitle}</h1>
+        {total > 0 && <p>{t.doneText}</p>}
+        <a className="button primary" href="#/">{t.home}</a>
+      </section>
+    )
   }
 
-  function next() {
-    if (last) return onDone(score)
-    setIndex(index + 1)
-    setPicked(null)
-    setRevealed(false)
-    setReported(false)
-  }
-
-  function optionClass(i: number) {
-    if (!revealed) return 'option'
-    if (i === q.correctIndex) return 'option right'
-    return i === picked ? 'option wrong' : 'option faded'
-  }
-
+  const to = (i: number) => `#/quiz/${id}/play/${i}`
   return (
     <section>
       <div className="progress">
-        <span>
-          Question {index + 1} of {questions.length}
-        </span>
-        <span>{score} right</span>
+        <span>{t.progress(index + 1, total)}</span>
+        {index > 0 && <a href={to(index - 1)}>{t.previous}</a>}
       </div>
+      <Round
+        key={current.question.id}
+        question={current.question}
+        hasAudioFile={current.hasAudioFile}
+        clipSeconds={quiz.brief.clipSeconds}
+        next={<a className="button primary" href={to(index + 1)}>{index === total - 1 ? t.finish : t.next}</a>}
+      />
+    </section>
+  )
+}
+
+interface RoundProps {
+  question: Question
+  hasAudioFile: boolean
+  clipSeconds: number
+  next: React.ReactNode
+}
+
+function Round({ question: q, hasAudioFile, clipSeconds, next }: RoundProps) {
+  const t = useTexts()
+  const [revealed, setRevealed] = useState(false)
+  const [picked, setPicked] = useState<string | null>(null)
+
+  function pick(optionId: string) {
+    setPicked(optionId)
+    setRevealed(true)
+  }
+
+  function optionClass(optionId: string) {
+    if (!revealed) return 'option'
+    if (optionId === q.correctOptionId) return 'option right'
+    return optionId === picked ? 'option wrong' : 'option faded'
+  }
+
+  return (
+    <>
       <h1 className="question">{q.text}</h1>
-      {q.music && <SongClip key={q.id} question={q} seconds={clipSeconds} />}
-      <div className="options">
-        {q.options.map((o, i) => (
-          <button key={o} className={optionClass(i)} disabled={revealed} onClick={() => pick(i)}>
-            {o}
-            {revealed && i === q.correctIndex && <span className="mark">Correct</span>}
-            {revealed && i === picked && i !== q.correctIndex && <span className="mark">Your answer</span>}
-          </button>
-        ))}
-      </div>
+      {q.music && <SongClip questionId={q.id} music={q.music} hasAudioFile={hasAudioFile} seconds={clipSeconds} />}
+      {q.type === 'CLOSEST_NUMBER' ? (
+        revealed ? <p className="big-answer">{answerText(q)}</p> : <p>{t.closestHelp}</p>
+      ) : (
+        <div className="options">
+          {q.options.map((o) => (
+            <button key={o.id} className={optionClass(o.id)} disabled={revealed} onClick={() => pick(o.id)}>
+              {o.text}
+              {revealed && o.id === q.correctOptionId && <span className="mark">{t.correct}</span>}
+              {revealed && o.id === picked && o.id !== q.correctOptionId && <span className="mark">{t.chosen}</span>}
+            </button>
+          ))}
+        </div>
+      )}
       {revealed ? (
         <div role="status">
           <p className="explanation">
             {q.explanation}
-            {q.music && ` The song is ${q.music.title} by ${q.music.artist}.`}
+            {q.music && ` ${t.theSong(q.music.title, q.music.artist)}`}
           </p>
-          {q.sources.length > 0 && (
-            <p className="sources">
-              Checked against{' '}
-              {q.sources.map((url, i) => (
-                <span key={url}>
-                  {i > 0 && ', '}
-                  <a href={url} target="_blank" rel="noreferrer">
-                    {new URL(url).hostname.replace(/^www\./, '')}
-                  </a>
-                </span>
-              ))}
-            </p>
-          )}
-          <button className="primary" autoFocus onClick={next}>
-            {last ? 'See the result' : 'Next question'}
-          </button>
-          <button
-            className="quiet"
-            disabled={reported}
-            onClick={() => api.flag(q.id).then(() => setReported(true), () => {})}
-          >
-            {reported ? 'It will not be used again' : 'This question is wrong'}
-          </button>
+          <Sources question={q} />
+          {next}
         </div>
       ) : (
-        <button className="quiet" onClick={() => setRevealed(true)}>
-          Show the answer without guessing
-        </button>
+        <button className="primary" onClick={() => setRevealed(true)}>{t.showAnswer}</button>
       )}
-    </section>
+    </>
   )
 }

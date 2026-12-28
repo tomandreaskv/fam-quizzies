@@ -1,12 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Question } from './api'
+import type { Music } from './api'
+import { useTexts } from './texts'
+
+interface Props {
+  questionId: string
+  music: Music
+  hasAudioFile: boolean
+  seconds: number
+}
 
 /**
- * Plays the player's own file and stops it on time. Without a file it opens the song in Spotify and
+ * Plays the quizmaster's own file and stops it on time. Without a file it opens the song in Spotify and
  * only counts down: Spotify does not allow quiz games to control playback.
  */
-export function SongClip({ question, seconds }: { question: Question; seconds: number }) {
-  const music = question.music!
+export function SongClip({ questionId, music, hasAudioFile, seconds }: Props) {
+  const t = useTexts()
   const audio = useRef<HTMLAudioElement>(null)
   const [left, setLeft] = useState<number | null>(null)
   const [error, setError] = useState('')
@@ -33,18 +41,18 @@ export function SongClip({ question, seconds }: { question: Question; seconds: n
       await el.play()
       setLeft(seconds)
     } catch {
-      setError('This audio file could not be played.')
+      setError(t.fileFailed)
     }
   }
 
-  if (question.hasAudioFile) {
+  if (hasAudioFile) {
     return (
       <div className="clip">
-        <audio ref={audio} src={`/api/questions/${question.id}/audio`} preload="metadata" />
+        <audio ref={audio} src={`/api/questions/${questionId}/audio`} preload="metadata" />
         <button disabled={running} onClick={playFile}>
-          {left === null ? 'Play the song' : running ? 'Playing' : 'Play again'}
+          {left === null ? t.playSong : running ? t.playing : t.playAgain}
         </button>
-        <Countdown left={left} total={seconds} end="Time is up" />
+        <Countdown left={left} total={seconds} end={t.timeUp} />
         {error && <p className="error">{error}</p>}
       </div>
     )
@@ -54,21 +62,22 @@ export function SongClip({ question, seconds }: { question: Question; seconds: n
   return (
     <div className="clip">
       <a className="button" href={search} target="_blank" rel="noreferrer">
-        Find the song in Spotify
+        {t.openSpotify}
       </a>
       <button disabled={running} onClick={() => setLeft(seconds)}>
-        {running ? 'Counting down' : `Start ${seconds} s timer`}
+        {running ? t.counting : t.startTimer(seconds)}
       </button>
-      <Countdown left={left} total={seconds} end="Pause Spotify now" />
+      <Countdown left={left} total={seconds} end={t.pauseSpotify} />
     </div>
   )
 }
 
 function Countdown({ left, total, end }: { left: number | null; total: number; end: string }) {
+  const t = useTexts()
   if (left === null) return null
   return (
     <div className="countdown">
-      <progress value={left} max={total} aria-label="Time left" />
+      <progress value={left} max={total} aria-label={t.timeLeft} />
       <span role={left === 0 ? 'alert' : undefined}>{left === 0 ? end : `${left} s`}</span>
     </div>
   )

@@ -21,3 +21,34 @@ export function Choice<T extends string | number>({ label, value, options, onCha
     </fieldset>
   )
 }
+
+interface MultiProps<T extends string> {
+  label: string
+  values: T[]
+  options: { value: T; text: string }[]
+  onChange: (values: T[]) => void
+}
+
+/** Like Choice, but with checkboxes. */
+export function MultiChoice<T extends string>({ label, values, options, onChange }: MultiProps<T>) {
+  return (
+    <fieldset className="choice">
+      <legend>{label}</legend>
+      <div>
+        {options.map((o) => {
+          const on = values.includes(o.value)
+          return (
+            <label key={o.value} className={on ? 'on' : ''}>
+              <input
+                type="checkbox"
+                checked={on}
+                onChange={() => onChange(on ? values.filter((v) => v !== o.value) : [...values, o.value])}
+              />
+              {o.text}
+            </label>
+          )
+        })}
+      </div>
+    </fieldset>
+  )
+}

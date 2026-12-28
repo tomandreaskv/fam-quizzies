@@ -1,0 +1,203 @@
+package familyquiz
+
+import com.anthropic.models.beta.messages.BetaOutputConfig
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
+
+/** Runs the real stores and quiz maker, with a scripted AI. */
+class QuizTest {
+    @TempDir
+    lateinit var dir: Path
+
+    private val ai = ScriptedAi()
+    private val app by lazy { App(NOW) }
+
+    @Test
+    fun `bundled Norwegian questions fill a family quiz without AI, spread over the categories`() {
+        val quiz = app.fromStore(brief(listOf("music", "science", "film", "norway"), count = 20))
+
+        assertThat(app.categoriesOf(quiz)).isEqualTo(mapOf("music" to 5, "science" to 5, "film" to 5, "norway" to 5))
+        assertThat(ai.prompts).isEmpty()
+    }
+
+    @Test
+    fun `every bundled question has a source and an answer`() {
+        for (q in listOf("nb", "en").flatMap { app.questions.candidates(brief(language = it, audience = Audience.ADULTS), emptyList()) }) {
+            assertThat(q.audit.sources).`as`(q.id).isNotEmpty()
+            if (q.type == QuestionType.CLOSEST_NUMBER) assertThat(q.number).`as`(q.id).isNotNull()
+            else assertThat(q.options.map { it.id }).`as`(q.id).contains(q.correctOptionId)
+        }
+    }
+
+    @Test
+    fun `played questions are not suggested again until the repeat period has passed`() {
+        val brief = brief(listOf("norway"), count = 30)
+        val first = app.fromStore(brief)
+        app.questions.markPlayed(first.questionIds)
+
+        assertThat(app.fromStore(brief).questionIds).isEmpty()
+        assertThat(App(NOW + Duration.ofDays(31)).fromStore(brief).questionIds).hasSameSizeAs(first.questionIds)
+    }
+
+    @Test
+    fun `the brief narrows what is suggested`() {
+        fun found(brief: Brief) = app.questions.candidates(brief, emptyList())
+
+        assertThat(found(brief(audience = Audience.KIDS))).isNotEmpty().allMatch { it.audience == Audience.KIDS }
+        assertThat(found(brief(types = listOf(QuestionType.CLOSEST_NUMBER)))).isNotEmpty().allMatch { it.number != null }
+        assertThat(found(brief(language = "en"))).isNotEmpty().allMatch { it.language == "en" }
+    }
+
+    @Test
+    fun `AI fills the gaps with checked questions only`() {
+        ai.accept = { !it.contains("fact 1?") }
+        val quiz = app.withAi(brief(listOf("football"), count = 3))
+
+        val questions = app.questions.findUsable(quiz.questionIds)
+        assertThat(questions).hasSize(3).allMatch { it.audit.status == Audit.Status.VERIFIED }
+        assertThat(questions).noneMatch { it.text.contains("fact 1?") }
+    }
+
+    @Test
+    fun `what is done is kept when the AI fails half way`() {
+        ai.failAfterChecks = 1
+        val quiz = app.maker.create(brief(listOf("football"), count = 12), emptyList())
+
+        assertThatThrownBy { app.maker.fillWithAi(quiz.id) }.isInstanceOf(AiUnavailableException::class.java)
+        assertThat(app.quizzes.find(quiz.id)!!.questionIds).hasSize(9)
+    }
+
+    @Test
+    fun `family questions stay out of the shared file and out of every AI prompt`() {
+        val quiz = app.maker.create(brief(listOf("norway"), count = 2), emptyList())
+        app.maker.addPersonal(quiz.id) { ownQuestion("Who lost Grandma Solveig's ring?") }
+        val bundled = app.maker.fillFromStore(quiz.id)!!.questionIds.last()
+        app.maker.edit(quiz.id, bundled) { it.copy(text = "Has Uncle Birger climbed it?") }
+        app.withAi(brief(listOf("norway", "family", "football"), count = 30))
+        app.maker.swap(quiz.id, app.quizzes.find(quiz.id)!!.questionIds[1])
+
+        assertThat(ai.prompts).isNotEmpty().noneMatch { it.contains("Solveig") || it.contains("Birger") }
+        assertThat(Files.readString(dir.resolve("questions.json"))).doesNotContain("Solveig", "Birger")
+        assertThat(Files.readString(dir.resolve("private-questions.json"))).contains("Solveig", "Birger")
+        assertThat(app.questions.find(bundled)!!.audit.status).isEqualTo(Audit.Status.VERIFIED)
+    }
+
+    @Test
+    fun `swap keeps the place and does not bring the old question back`() {
+        val quiz = app.fromStore(brief(listOf("film"), count = 5))
+        val old = quiz.questionIds[2]
+        val swapped = app.maker.swap(quiz.id, old)!!
+
+        assertThat(swapped.questionIds).hasSize(5).doesNotContain(old)
+        assertThat(swapped.questionIds - quiz.questionIds.toSet()).containsExactly(swapped.questionIds[2])
+        assertThat(app.maker.arrange(quiz.id, "T", 10, emptyList())!!.removedIds).contains(old)
+    }
+
+    @Test
+    fun `everything is still there after a restart`() {
+        val quiz = app.fromStore(brief())
+        val withOwn = app.maker.addPersonal(quiz.id) { ownQuestion("Mine?") }!!
+        app.questions.markPlayed(quiz.questionIds)
+        app.questions.update("nb-film-01") { it.copy(audit = Audit(Audit.Status.REJECTED)) }
+
+        val restarted = App(NOW)
+
+        assertThat(restarted.quizzes.find(quiz.id)).isEqualTo(withOwn)
+        assertThat(restarted.questions.findUsable(withOwn.questionIds)).isEqualTo(app.questions.findUsable(withOwn.questionIds))
+        assertThat(restarted.questions.find("nb-film-01")!!.audit.status).isEqualTo(Audit.Status.REJECTED)
+        assertThat(restarted.questions.candidates(brief(), emptyList()).map { it.id }).doesNotContainAnyElementsOf(quiz.questionIds)
+    }
+
+    @Test
+    fun `answers are built for each type, and nonsense is refused`() {
+        assertThat(answerOf(QuestionType.TRUE_FALSE, "True", emptyList(), "", "nb")!!.correctOptionId).isEqualTo("true")
+        assertThat(answerOf(QuestionType.CLOSEST_NUMBER, "24,5", emptyList(), "km", "nb")!!.number).isEqualTo(NumberAnswer("24.5".toBigDecimal(), "km"))
+        assertThat(answerOf(QuestionType.CLOSEST_NUMBER, "many", emptyList(), "", "nb")).isNull()
+        assertThat(answerOf(QuestionType.MULTIPLE_CHOICE, "Oslo", listOf("oslo "), "", "nb")).isNull()
+        assertThat(answerOf(QuestionType.MULTIPLE_CHOICE, "Oslo", emptyList(), "", "nb")).isNull()
+    }
+
+    private inner class App(now: Instant) {
+        private val clock = Clock.fixed(now, ZoneOffset.UTC)
+        private val db = JdbcClient.create(
+            EmbeddedDatabaseBuilder().setType(EmbeddedDatabaseType.H2).generateUniqueName(true).addScript("schema.sql").build(),
+        )
+        val questions = QuestionStore(db, clock, dir, repeatAfterDays = 30)
+        val quizzes = QuizStore(db, dir)
+        val maker = QuizMaker(quizzes, questions, QuestionWriter(questions, ai, clock, "w"), QuestionChecker(ai, clock, SourceRules(listOf("example.org"), emptyList()), "c"), clock)
+
+        fun fromStore(brief: Brief) = maker.fillFromStore(maker.create(brief, emptyList()).id)!!
+
+        fun withAi(brief: Brief) = maker.fillWithAi(maker.create(brief, emptyList()).id)!!
+
+        fun categoriesOf(quiz: Quiz) = questions.findUsable(quiz.questionIds).groupingBy { it.category }.eachCount()
+    }
+
+    private fun ownQuestion(text: String) = Question(
+        id = "own-$text", type = QuestionType.TRUE_FALSE, language = "nb", category = "family", difficulty = Difficulty.EASY,
+        audience = Audience.FAMILY, text = text, options = trueFalseOptions("nb"), correctOptionId = "true",
+        explanation = "", source = Source.OWN, createdAt = NOW, personal = true,
+    )
+
+    /** Writes as many true statements as asked for, and confirms those that [accept] likes. */
+    private class ScriptedAi : ClaudeGateway() {
+        val prompts = mutableListOf<String>()
+        var accept: (String) -> Boolean = { true }
+        var failAfterChecks = Int.MAX_VALUE
+        private var written = 0
+
+        override fun <T : Any> ask(
+            model: String, prompt: String, answerType: Class<T>, effort: BetaOutputConfig.Effort, maxSearches: Int,
+        ): Reply<T> = synchronized(this) {
+            prompts += prompt
+            val value: Any = when (answerType) {
+                QuestionWriter.Selection::class.java -> QuestionWriter.Selection(emptyList())
+                QuestionWriter.Drafts::class.java -> {
+                    if (written > 0 && failAfterChecks < Int.MAX_VALUE) throw AiUnavailableException(AiProblem.BUSY)
+                    QuestionWriter.Drafts(
+                        Regex("^- (.+): (\\d+)$", RegexOption.MULTILINE).findAll(prompt).toList().flatMap { match ->
+                            List(match.groupValues[2].toInt()) { draft(match.groupValues[1]) }
+                        },
+                    )
+                }
+                else -> QuestionChecker.Findings(
+                    Regex("^Question (\\d+): (.+)$", RegexOption.MULTILINE).findAll(prompt).map {
+                        QuestionChecker.Finding(
+                            it.groupValues[1].toInt(), listOf("true"), "", accept(it.groupValues[2]), "Checked.", listOf(QuestionChecker.RatedSource(PAGE, "", true)), "",
+                        )
+                    }.toList(),
+                )
+            }
+            Reply(answerType.cast(value), setOf(PAGE))
+        }
+
+        private fun draft(category: String) = QuestionWriter.Draft(
+            category, QuestionType.TRUE_FALSE, "Is this fact ${++written}?", "true", emptyList(), "", "Why.",
+            Difficulty.EASY, Audience.FAMILY, emptyList(), "", if (category == "music") "Song $written" else "", "Artist", 0,
+        )
+    }
+
+    private companion object {
+        val NOW: Instant = Instant.parse("2027-01-01T12:00:00Z")
+        const val PAGE = "https://example.org/page"
+
+        fun brief(
+            categories: List<String> = listOf("music", "science", "film", "norway"),
+            count: Int = 10,
+            language: String = "nb",
+            audience: Audience = Audience.FAMILY,
+            types: List<QuestionType> = QuestionType.entries,
+        ) = Brief("Test", "", categories, audience, null, language, types, count)
+    }
+}

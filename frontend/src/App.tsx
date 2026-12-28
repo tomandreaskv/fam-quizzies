@@ -1,117 +1,56 @@
-import { useState } from 'react'
-import { api, type Answer, type Coverage, type Question, type QuizRequest } from './api'
-import { CategoryPicker } from './CategoryPicker'
+import { useEffect, useState } from 'react'
+import type { Language } from './api'
+import { Create } from './Create'
+import { Editor } from './Editor'
+import { Home } from './Home'
 import { Play } from './Play'
-import { Setup } from './Setup'
-import { TopUp } from './TopUp'
+import { LanguageContext, TEXTS } from './texts'
 
-type Screen =
-  | { name: 'category' }
-  | { name: 'setup'; category: string }
-  | { name: 'topup'; quiz: QuizRequest; coverage: Coverage }
-  | { name: 'play'; questions: Question[] }
-  | { name: 'done'; score: number; total: number }
+/** The screen is in the address, so a reload in the middle of a quiz comes back to the same question. */
+function useRoute() {
+  const [hash, setHash] = useState(location.hash)
+  useEffect(() => {
+    const update = () => {
+      setHash(location.hash)
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [])
+  return hash.replace(/^#\/?/, '').split('/')
+}
+
+function savedLanguage(): Language {
+  return localStorage.getItem('language') === 'en' ? 'en' : 'nb'
+}
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>({ name: 'category' })
-  const [clipSeconds, setClipSeconds] = useState(20)
-  const [busy, setBusy] = useState('')
-  const [error, setError] = useState('')
+  const [screen, id, action, position] = useRoute()
+  const [language, setLanguage] = useState(savedLanguage)
+  const t = TEXTS[language]
 
-  async function run(label: string, work: () => Promise<void>) {
-    setBusy(label)
-    setError('')
-    try {
-      await work()
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setBusy('')
-    }
-  }
-
-  async function play(quiz: QuizRequest, preferredIds: string[]) {
-    const questions = await api.start(quiz, preferredIds)
-    if (questions.length === 0) throw new Error('No questions match these choices yet.')
-    setScreen({ name: 'play', questions })
-  }
-
-  const check = (quiz: QuizRequest) =>
-    run('Checking the questions', async () => {
-      const coverage = await api.coverage(quiz)
-      if (coverage.enough) await play(quiz, [])
-      else setScreen({ name: 'topup', quiz, coverage })
-    })
-
-  const generate = (quiz: QuizRequest, answers: Answer[]) =>
-    run('Writing questions and checking each one. This can take a few minutes', async () => {
-      const ids = await api.generate(quiz, answers)
-      await play(quiz, ids)
-    })
-
-  const home = () => {
-    setError('')
-    setScreen({ name: 'category' })
-  }
+  useEffect(() => {
+    localStorage.setItem('language', language)
+    document.documentElement.lang = language
+    document.title = t.appName
+  }, [language, t])
 
   return (
-    <div className="page">
-      <header>
-        <button className="logo" onClick={home}>
-          Family Quiz
-        </button>
-      </header>
-      <main>
-        {screen.name === 'category' && (
-          <CategoryPicker onPick={(category) => setScreen({ name: 'setup', category })} />
-        )}
-        {screen.name === 'setup' && (
-          <Setup
-            category={screen.category}
-            clipSeconds={clipSeconds}
-            onClipSeconds={setClipSeconds}
-            busy={busy !== ''}
-            onStart={check}
-          />
-        )}
-        {screen.name === 'topup' && (
-          <TopUp
-            quiz={screen.quiz}
-            coverage={screen.coverage}
-            busy={busy !== ''}
-            onGenerate={(answers) => generate(screen.quiz, answers)}
-            onPlayAnyway={() => run('Starting', () => play(screen.quiz, []))}
-          />
-        )}
-        {screen.name === 'play' && (
-          <Play
-            questions={screen.questions}
-            clipSeconds={clipSeconds}
-            onDone={(score) => setScreen({ name: 'done', score, total: screen.questions.length })}
-          />
-        )}
-        {screen.name === 'done' && (
-          <section className="done">
-            <h1>
-              {screen.score} of {screen.total}
-            </h1>
-            <p>That was the last question.</p>
-            <button className="primary" onClick={home}>
-              Play another quiz
-            </button>
-          </section>
-        )}
-        {busy && (
-          <p className="status" role="status">
-            {busy}…
-          </p>
-        )}
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-      </main>
-    </div>
+    <LanguageContext value={language}>
+      <div className="page">
+        <header>
+          <a className="logo" href="#/">{t.appName}</a>
+          <button className="quiet" lang={language === 'nb' ? 'en' : 'nb'} onClick={() => setLanguage(language === 'nb' ? 'en' : 'nb')}>
+            {language === 'nb' ? 'English' : 'Norsk'}
+          </button>
+        </header>
+        <main>
+          {screen === 'new' ? <Create />
+            : screen === 'quiz' && action === 'play' ? <Play key={id} id={id} index={Number(position) || 0} />
+            : screen === 'quiz' && id ? <Editor key={id} id={id} />
+            : <Home />}
+        </main>
+      </div>
+    </LanguageContext>
   )
 }

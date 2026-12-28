@@ -1,0 +1,186 @@
+package familyquiz
+
+import jakarta.validation.Valid
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Pattern
+import jakarta.validation.constraints.Size
+import org.springframework.core.io.FileSystemResource
+import org.springframework.core.io.Resource
+import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.http.MediaTypeFactory
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
+import java.time.Clock
+import java.util.UUID
+
+val DEFAULT_CATEGORIES = listOf("music", "science", "film", "norway")
+
+@RestController
+@RequestMapping("/api")
+class QuizController(
+    private val maker: QuizMaker,
+    private val writer: QuestionWriter,
+    private val quizzes: QuizStore,
+    private val questions: QuestionStore,
+    private val templates: FamilyTemplates,
+    private val audio: AudioLibrary,
+    private val clock: Clock,
+) {
+    data class QuizSummary(val id: String, val title: String, val occasion: String, val questions: Int)
+
+    data class QuizView(
+        val id: String,
+        val brief: Brief,
+        val questions: List<QuestionView>,
+        val filling: QuizMaker.Filling?,
+    )
+
+    /** The answer is included, since the first version trusts players not to look. */
+    data class QuestionView(val question: Question, val hasAudioFile: Boolean)
+
+    data class CreateRequest(@field:Valid val brief: Brief, val answers: List<Answer> = emptyList())
+
+    data class ArrangeRequest(
+        @field:NotBlank @field:Size(max = 100) val title: String,
+        @field:Min(5) @field:Max(120) val clipSeconds: Int,
+        @field:Size(max = 60) val questionIds: List<String>,
+    )
+
+    /** What the quizmaster writes, for a new question or a changed one. */
+    data class OwnQuestion(
+        val type: QuestionType,
+        @field:NotBlank @field:Size(max = 40) val category: String,
+        @field:NotBlank @field:Size(max = 500) val text: String,
+        /** For true or false questions, the word true or false. */
+        @field:NotBlank @field:Size(max = 200) val correctAnswer: String,
+        @field:Size(max = 3) val wrongAnswers: List<@Size(max = 200) String> = emptyList(),
+        @field:Size(max = 40) val unit: String = "",
+        @field:Size(max = 1000) val explanation: String = "",
+        val music: Music? = null,
+    )
+
+    data class TemplateRequest(@field:Pattern(regexp = "nb|en") val language: String, val audience: Audience)
+
+    @GetMapping("/categories")
+    fun categories(): List<String> = (DEFAULT_CATEGORIES + questions.categories()).distinct()
+
+    @GetMapping("/quizzes")
+    fun list() = quizzes.all().map {
+        QuizSummary(it.id, it.brief.title, it.brief.occasion, questions.findUsable(it.questionIds).size)
+    }
+
+    @GetMapping("/quizzes/{id}")
+    fun get(@PathVariable id: String) = view(quizzes.find(id))
+
+    @PostMapping("/follow-ups")
+    fun followUps(@Valid @RequestBody brief: Brief) = writer.followUps(brief)
+
+    @PostMapping("/quizzes")
+    fun create(@Valid @RequestBody body: CreateRequest) = view(maker.create(body.brief, body.answers))
+
+    @PostMapping("/quizzes/{id}/fill-from-store")
+    fun fillFromStore(@PathVariable id: String) = view(maker.fillFromStore(id))
+
+    /** Returns at once. Read the quiz again to see how far the AI has come. */
+    @PostMapping("/quizzes/{id}/fill-with-ai")
+    fun fillWithAi(@PathVariable id: String) = view(maker.startFillWithAi(id))
+
+    @PutMapping("/quizzes/{id}")
+    fun arrange(@PathVariable id: String, @Valid @RequestBody body: ArrangeRequest) =
+        view(maker.arrange(id, body.title, body.clipSeconds, body.questionIds))
+
+    @DeleteMapping("/quizzes/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun delete(@PathVariable id: String) = quizzes.delete(id)
+
+    @PostMapping("/quizzes/{id}/swap/{questionId}")
+    fun swap(@PathVariable id: String, @PathVariable questionId: String) = view(maker.swap(id, questionId))
+
+    /** Called when a quiz starts, so its questions are not suggested again soon. */
+    @PostMapping("/quizzes/{id}/played")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun played(@PathVariable id: String) {
+        questions.markPlayed(found(quizzes.find(id)).questionIds)
+    }
+
+    @PostMapping("/quizzes/{id}/questions")
+    fun addOwn(@PathVariable id: String, @Valid @RequestBody body: OwnQuestion) = view(
+        maker.addPersonal(id) { brief ->
+            apply(
+                body,
+                Question(
+                    id = UUID.randomUUID().toString(), type = body.type, language = brief.language, category = "",
+                    difficulty = brief.difficulty ?: Difficulty.MEDIUM, audience = brief.audience, text = "",
+                    explanation = "", source = Source.OWN, createdAt = clock.instant(), personal = true,
+                ),
+            )
+        },
+    )
+
+    @PutMapping("/quizzes/{id}/questions/{questionId}")
+    fun edit(@PathVariable id: String, @PathVariable questionId: String, @Valid @RequestBody body: OwnQuestion) =
+        view(maker.edit(id, questionId) { apply(body, it) })
+
+    @GetMapping("/family-templates")
+    fun templates(@RequestParam language: String) = templates.all(language)
+
+    @PostMapping("/family-templates")
+    fun newTemplates(@Valid @RequestBody body: TemplateRequest) = templates.suggestNew(body.language, body.audience)
+
+    /** Takes a wrong question out of every quiz, for good. */
+    @PostMapping("/questions/{id}/reject")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun reject(@PathVariable id: String) {
+        questions.update(id) {
+            it.copy(audit = it.audit.copy(status = Audit.Status.REJECTED, note = "Reported as wrong by the quizmaster"))
+        }
+    }
+
+    @GetMapping("/questions/{id}/audio")
+    fun audio(@PathVariable id: String): ResponseEntity<Resource> {
+        val path = questions.find(id)?.music?.let(audio::find) ?: return ResponseEntity.notFound().build()
+        val file = FileSystemResource(path)
+        val type = MediaTypeFactory.getMediaType(file).orElse(MediaType.APPLICATION_OCTET_STREAM)
+        return ResponseEntity.ok().contentType(type).body(file)
+    }
+
+    @ExceptionHandler(AiUnavailableException::class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    fun aiUnavailable(e: AiUnavailableException) = mapOf("problem" to e.problem)
+
+    private fun apply(body: OwnQuestion, q: Question): Question {
+        val answer = answerOf(body.type, body.correctAnswer, body.wrongAnswers.filter { it.isNotBlank() }, body.unit, q.language)
+            ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+        return q.copy(
+            type = body.type,
+            category = body.category.trim().lowercase(),
+            text = body.text.trim(),
+            options = answer.options,
+            correctOptionId = answer.correctOptionId,
+            number = answer.number,
+            explanation = body.explanation.trim(),
+            music = body.music,
+        )
+    }
+
+    private fun view(quiz: Quiz?): QuizView =
+        found(quiz).let { QuizView(it.id, it.brief, questions.findUsable(it.questionIds).map(::view), maker.filling(it.id)) }
+
+    private fun view(q: Question) = QuestionView(q, hasAudioFile = q.music?.let(audio::find) != null)
+
+    private fun <T : Any> found(value: T?): T = value ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+}
