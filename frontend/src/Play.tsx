@@ -1,13 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { answerText } from './answer'
-import { api, type Player, type Question, type Quiz } from './api'
+import { api, type Game, type Question, type Quiz, type Tiebreak, type TiebreakMode } from './api'
 import { CommentBox, useComments } from './Comments'
-import { Blocks, Icon, KindLabel, kindOf } from './kind'
+import { Blocks, kindOf } from './kind'
 import { Listen } from './Listen'
+import { Round } from './Round'
+import { roundsOf, stepsOf } from './rounds'
+import { closest, endRound, nextSpare, openTiebreak, scoreGuesses, stillIn, toggleBonus, winnerOf } from './score'
+import { Guesses, GuessText, ScoreBar, TeamsBar } from './ScoreBar'
+import { Scoreboard } from './Scoreboard'
+import { SheetPlay } from './SheetPlay'
 import { Sofa } from './Sofa'
 import { Status } from './Status'
-import { clipProblem, useTexts } from './texts'
-import { useClip } from './useClip'
+import { useTexts } from './texts'
+import { useGame } from './useGame'
 import { useTask } from './useTask'
 
 interface Props {
@@ -23,6 +28,14 @@ export function Play({ id, index, rehearsal }: Props) {
   const { busy, problem, run } = useTask()
   const [quiz, setQuiz] = useState<Quiz | null>(null)
   const comments = useComments(id, setQuiz)
+  /** The position of the question whose answer is on the screen, and of the one the standings were opened from. */
+  const [revealedAt, setRevealedAt] = useState<number | null>(null)
+  const [standingsAt, setStandingsAt] = useState<number | null>(null)
+  useEffect(() => {
+    setRevealedAt(null)
+    setStandingsAt(null)
+  }, [index])
+  const { save, saved, problem: saveProblem } = useGame(id, (game) => setQuiz((q) => q && { ...q, game }))
 
   useEffect(() => {
     run(t.loading, async () => setQuiz(await api.quiz(id)))
@@ -34,6 +47,67 @@ export function Play({ id, index, rehearsal }: Props) {
 
   const questions = quiz.questions.map((q) => q.question)
   const current = quiz.questions[index]
+  const to = (i: number) => `#/quiz/${id}/${rehearsal ? 'rehearse' : 'play'}/${i}`
+  // Points are never counted in the rehearsal.
+  const game = rehearsal ? null : quiz.game
+  const editTeams = `#/quiz/${id}/teams`
+  const steps = game?.scoring === 'SHEETS' ? stepsOf(roundsOf(questions)) : null
+  const screens = steps?.length ?? questions.length
+
+  /** Puts a spare question on the screen, and finds more of them if they have run out. */
+  async function ask(game: Game, tiebreaks: Tiebreak[], next: Tiebreak) {
+    if (!quiz) return
+    let spare = nextSpare(quiz.spares, game, next.mode)
+    if (!spare) {
+      await saved()
+      const { spares } = await api.fillSpares(id)
+      setQuiz((q) => q && { ...q, spares })
+      spare = nextSpare(spares, game, next.mode)
+    }
+    save({
+      ...game,
+      tiebreaks: [...tiebreaks, { ...next, questionId: spare?.id ?? null }],
+      usedSpareIds: spare ? [...game.usedSpareIds, spare.id] : game.usedSpareIds,
+    })
+  }
+
+  if (game && index >= screens) {
+    const tiebreak = openTiebreak(game)
+    const earlier = game.tiebreaks.slice(0, -1)
+    const startTiebreak = (mode: TiebreakMode, teamIds: string[]) =>
+      run(t.working, () => ask(game, game.tiebreaks, { mode, teamIds, outIds: [], questionId: null }))
+    return (
+      <>
+        {tiebreak ? (
+          <TiebreakRound
+            key={game.usedSpareIds.length + tiebreak.outIds.join()}
+            game={game}
+            tiebreak={tiebreak}
+            question={quiz.spares.find((q) => q.id === tiebreak.questionId) ?? null}
+            busy={!!busy}
+            onChange={save}
+            onCancel={() => save({ ...game, tiebreaks: earlier })}
+            onEnd={(safe) => {
+              const ended = endRound(tiebreak, safe)
+              if (winnerOf(ended)) save({ ...game, tiebreaks: [...earlier, ended] })
+              else run(t.working, () => ask(game, earlier, ended))
+            }}
+          />
+        ) : (
+          <Scoreboard game={game} busy={!!busy} previous={to(screens - 1)} editTeams={editTeams} onChange={save} onTiebreak={startTiebreak} />
+        )}
+        <SaveProblem><Status busy={null} problem={problem ?? saveProblem} /></SaveProblem>
+      </>
+    )
+  }
+  if (game && steps) {
+    return (
+      <>
+        <SheetPlay quiz={quiz} game={game} steps={steps} index={index} to={to} editTeams={editTeams} onChange={save} />
+        <SaveProblem><Status busy={null} problem={saveProblem} /></SaveProblem>
+      </>
+    )
+  }
   if (!current) {
     return (
       <main className="stage end kind-closest">
@@ -47,7 +121,21 @@ export function Play({ id, index, rehearsal }: Props) {
     )
   }
 
-  const to = (i: number) => `#/quiz/${id}/${rehearsal ? 'rehearse' : 'play'}/${i}`
+  if (game && standingsAt === index) {
+    return (
+      <>
+        <Scoreboard
+          game={game}
+          busy={!!busy}
+          midway={{ next: to(index + 1), onBack: () => { setRevealedAt(null); setStandingsAt(null) } }}
+          editTeams={editTeams}
+          onChange={save}
+        />
+        <SaveProblem><Status busy={null} problem={saveProblem} /></SaveProblem>
+      </>
+    )
+  }
+  const bonus = game && quiz.bonuses.find((b) => b.questionId === current.question.id)
   const last = index === questions.length - 1
   const toReview = () =>
     run(t.working, async () => {
@@ -55,7 +143,7 @@ export function Play({ id, index, rehearsal }: Props) {
       location.hash = `#/quiz/${id}/review`
     })
   const stage = (
-    <main className={`stage kind-${kindOf(current.question)}`}>
+    <main className={`stage kind-${kindOf(current.question)}${game ? ' scored' : ''}`}>
       <div className="stage-top">
         <span>{t.progress(index + 1, questions.length)}</span>
         <Blocks questions={questions} current={index} />
@@ -65,11 +153,23 @@ export function Play({ id, index, rehearsal }: Props) {
         question={current.question}
         player={current.player}
         clipSeconds={quiz.brief.clipSeconds}
+        onReveal={() => {
+          setRevealedAt(index)
+          const scored = game && scoreGuesses(game, current.question)
+          if (scored && scored !== game) save(scored)
+        }}
+        extra={game && bonus && (
+          <button className="bonus" aria-pressed={game.activeBonusIds.includes(bonus.questionId)} onClick={() => save(toggleBonus(game, bonus.questionId))}>
+            {game.activeBonusIds.includes(bonus.questionId) ? t.bonusOn(bonus.text) : t.turnOnBonus}
+          </button>
+        )}
         previous={index > 0 && <a className="previous" href={to(index - 1)}>{t.previous}</a>}
         next={rehearsal && last
           ? <button className="next" onClick={toReview}>{t.toComments}</button>
-          : <a className="next" href={to(index + 1)}>{last ? t.finish : t.next}</a>}
+          : <a className="next" href={to(index + 1)}>{!last ? t.next : game ? t.toResult : t.finish}</a>}
       />
+      {game && <ScoreBar game={game} question={current.question} revealed={revealedAt === index} editTeams={editTeams} onStandings={() => setStandingsAt(index)} onChange={save} />}
+      {game && <SaveProblem><Status busy={null} problem={saveProblem} /></SaveProblem>}
     </main>
   )
   if (!rehearsal) return stage
@@ -101,161 +201,70 @@ export function Play({ id, index, rehearsal }: Props) {
   )
 }
 
-interface RoundProps {
-  question: Question
-  player: Player | null
-  clipSeconds: number
-  previous: ReactNode
-  next: ReactNode
+/** On top of the TV screen, since the points are lost if this is not seen. */
+function SaveProblem({ children }: { children: ReactNode }) {
+  return <div className="save-problem">{children}</div>
 }
 
-function Round({ question: q, player, clipSeconds, previous, next }: RoundProps) {
+interface TiebreakProps {
+  game: Game
+  tiebreak: Tiebreak
+  /** Null when there are no more spare questions. */
+  question: Question | null
+  busy: boolean
+  onChange: (game: Game) => void
+  onCancel: () => void
+  onEnd: (safe: string[]) => void
+}
+
+/**
+ * One question between those who are tied. In a showdown the closest is found from the guesses. Otherwise, or if there
+ * are no guesses, the quizmaster marks who was right.
+ */
+function TiebreakRound({ game, tiebreak, question, busy, onChange, onCancel, onEnd }: TiebreakProps) {
   const t = useTexts()
+  const [safe, setSafe] = useState<string[]>([])
   const [revealed, setRevealed] = useState(false)
-  const [picked, setPicked] = useState<string | null>(null)
-  const clip = useClip(q, player, clipSeconds)
-
-  const answer = (
-    <>
-      {q.type === 'CLOSEST_NUMBER' ? (
-        <Closest question={q} revealed={revealed} />
-      ) : (
-        <Options question={q} revealed={revealed} picked={picked} onPick={(o) => { setPicked(o); setRevealed(true) }} />
-      )}
-      {revealed && q.explanation && <p className="explanation">{q.explanation}</p>}
-    </>
+  const guessing = question?.type === 'CLOSEST_NUMBER' && !revealed
+  const playing = game.teams.filter((team) => tiebreak.teamIds.includes(team.id))
+  const left = stillIn(tiebreak)
+  const next = (
+    <button className="next" disabled={busy} onClick={() => onEnd(safe)}>{safe.length === 1 ? t.crown : t.next}</button>
   )
-  const message =
-    clip.problem ? clipProblem(t, clip.problem)
-    : clip.starting ? t.startingSong
-    : clip.running ? t.listen
-    : clip.left === 0 ? (player ? t.timeUp : t.stopPhone)
-    : player ? t.readyFile : t.readyPhone
-
   return (
-    <div className="round">
-      {q.music ? (
-        <div className="with-song">
-          <Disc left={clip.left} total={clipSeconds} />
-          <div>
-            <h1 className={revealed ? 'small' : textSize(q.text)}>{q.text}</h1>
-            {answer}
-            {revealed ? (
-              <p className="song-name">{q.music.artist}, «{q.music.title}»</p>
-            ) : (
-              <div className="clip-controls">
-                <button className="clip" disabled={clip.starting} onClick={clip.toggle}>
-                  {clip.running ? t.cancel : clip.left === 0 ? t.startAgain : player ? t.startSong : t.startCountdown}
-                </button>
-                {clip.problem && player && <button className="clip" onClick={clip.countOnly}>{t.countOnly}</button>}
-                <p role="status">{message}</p>
-              </div>
-            )}
-          </div>
-          {player === 'FILE' && <audio ref={clip.audio} src={`/api/questions/${q.id}/audio`} preload="metadata" />}
-        </div>
-      ) : (
-        <>
-          <h1 className={revealed ? 'small' : textSize(q.text)}>{q.text}</h1>
-          {answer}
-        </>
-      )}
-      <div className="stage-bottom">
-        <KindLabel question={q} />
-        <div>
-          {previous}
-          {revealed ? next : <button className="next" onClick={() => setRevealed(true)}>{t.showAnswer}</button>}
-        </div>
+    <main className={`stage scored kind-${question ? kindOf(question) : 'closest'}`}>
+      <div className="stage-top">
+        <span>{t.tiebreak[tiebreak.mode]}</span>
+        <button className="previous" onClick={onCancel}>{t.cancelTiebreak}</button>
       </div>
-    </div>
-  )
-}
-
-/** Short texts fill the screen, and long ones still fit. */
-function textSize(text: string) {
-  return text.length <= 45 ? 'huge' : text.length <= 60 ? 'large' : 'medium'
-}
-
-interface OptionsProps {
-  question: Question
-  revealed: boolean
-  picked: string | null
-  onPick: (optionId: string) => void
-}
-
-function Options({ question: q, revealed, picked, onPick }: OptionsProps) {
-  const t = useTexts()
-  const isTruth = q.type === 'TRUE_FALSE'
-  const longest = Math.max(...q.options.map((o) => o.text.length))
-  const size = isTruth ? 'truth' : longest > 40 ? 'long' : longest > 20 ? 'medium' : 'short'
-  return (
-    <div className={`options ${size}`}>
-      {q.options.map((o, i) => {
-        const right = revealed && o.id === q.correctOptionId
-        return (
-          <button key={o.id} className={right ? 'right' : revealed ? 'faded' : ''} disabled={revealed} onClick={() => onPick(o.id)}>
-            {isTruth ? <Icon name={o.id === 'true' ? 'check' : 'cross'} /> : <span className="letter">{'ABCD'[i]}</span>}
-            <span className="option-text">{o.text}</span>
-            {right && <span className="visually-hidden">{t.correct}</span>}
-            {right && !isTruth && <Icon name="check" />}
-            {revealed && !right && o.id === picked && <span className="chosen">{t.chosen}</span>}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-const TICKS = Array.from({ length: 41 }, (_, i) => 24 + i * 42)
-
-/** A ruler with everyone's guesses on it, and only the right one left once the answer is shown. */
-function Closest({ question: q, revealed }: { question: Question; revealed: boolean }) {
-  const t = useTexts()
-  return (
-    <>
-      {revealed ? <p className="big-answer">{answerText(q)}</p> : <p>{t.closestHelp}</p>}
-      {!q.music && (
-        <svg className="ruler" aria-hidden="true" viewBox="0 0 1728 250">
-          <rect y="162" width="1728" height="88" rx="18" fill="#C98A00" />
-          <rect y="150" width="1728" height="86" rx="18" fill="#FFFFFF" />
-          {TICKS.map((x, i) => (
-            <path key={x} d={`M${x} 150v${i % 5 === 0 ? 66 : 36}`} stroke="#1B1730" strokeWidth={i % 5 === 0 ? 9 : 5} />
-          ))}
-          {revealed ? (
-            <>
-              <path d="M1074 0h144v84l-72 58-72-58z" fill="#C9341E" />
-              <path d="M1114 48l22 22 42-44" fill="none" stroke="#FFFFFF" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />
-            </>
-          ) : (
-            [[234, '#2340D9'], [654, '#006D77'], [1074, '#C9341E'], [1410, '#1B1730']].map(([x, colour]) => (
-              <g key={x} transform={`translate(${x} 0)`}>
-                <path d="M0 0h144v84l-72 58-72-58z" fill={String(colour)} />
-                <text x="72" y="72" textAnchor="middle" fontSize="76" fontWeight="800" fill="#FFFFFF">?</text>
-              </g>
-            ))
-          )}
-        </svg>
+      {question ? (
+        <Round question={question} player={null} clipSeconds={0} previous={null} next={next} onReveal={() => { setRevealed(true); setSafe(closest(game, question)) }} />
+      ) : (
+        <div className="round">
+          <h1 className="medium">{t.noSpares}</h1>
+          <div className="stage-bottom"><div /><div>{next}</div></div>
+        </div>
       )}
-    </>
-  )
-}
-
-const RING = 2 * Math.PI * 286
-
-/** A record with the seconds left in the middle, and a ring that shrinks as they go. */
-function Disc({ left, total }: { left: number | null; total: number }) {
-  const seconds = left ?? total
-  return (
-    <svg className="disc" aria-hidden="true" viewBox="0 0 600 600">
-      <circle cx="300" cy="300" r="272" fill="#1B1730" />
-      {[150, 175, 200, 225, 250].map((r) => <circle key={r} cx="300" cy="300" r={r} fill="none" stroke="#3B3458" strokeWidth="3" />)}
-      <path d="M300 300L395 70A249 249 0 0 1 500 152Z" fill="#4A426C" opacity=".6" />
-      <circle
-        cx="300" cy="300" r="286" fill="none" stroke="#C9341E" strokeWidth="20" transform="rotate(-90 300 300)"
-        strokeDasharray={RING} strokeDashoffset={RING * (1 - seconds / total)}
-      />
-      <circle cx="300" cy="300" r="122" fill="#FFC629" />
-      <text x="300" y="342" textAnchor="middle" fontSize="124" fontWeight="800" fill="#1B1730">{seconds}</text>
-    </svg>
+      <section className="score-bar" aria-label={t.tiebreak[tiebreak.mode]}>
+        <div className="bar-label"><span>{guessing ? t.writeGuesses : t.tiebreakHelp[tiebreak.mode]}</span></div>
+        <TeamsBar count={playing.length}>
+          {guessing ? (
+            <Guesses game={game} question={question} teams={playing.filter((team) => left.includes(team.id))} onChange={onChange} />
+          ) : playing.map((team) => (
+            <div key={team.id} className="team">
+              <button
+                aria-pressed={safe.includes(team.id)}
+                disabled={!left.includes(team.id)}
+                onClick={() => setSafe(safe.includes(team.id) ? safe.filter((other) => other !== team.id) : [...safe, team.id])}
+              >
+                <span className="team-name">{team.name}</span>
+                <GuessText game={game} team={team} question={question} />
+                {!left.includes(team.id) && <span>{t.out}</span>}
+              </button>
+            </div>
+          ))}
+        </TeamsBar>
+      </section>
+    </main>
   )
 }

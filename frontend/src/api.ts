@@ -79,6 +79,52 @@ export interface Quiz {
   findingSongs: AiJob | null
   /** Whether the computer the quiz runs on can play songs in Spotify. */
   spotifyAvailable: boolean
+  bonuses: Bonus[]
+  /** Questions kept for a tie-break. */
+  spares: Question[]
+  /** The layout of the answer sheets when they were last printed. */
+  printedSheet: string | null
+  /** The scoreboard, or null when it is played without one. */
+  game: Game | null
+}
+
+/** A question with a chance of an extra point, and what gives it. */
+export interface Bonus {
+  questionId: string
+  text: string
+}
+
+/** A team, or one person playing alone. */
+export interface Team {
+  id: string
+  name: string
+  adjustment: number
+}
+
+/** In a showdown the closest guess wins. In last one standing a wrong answer puts a team out. */
+export type TiebreakMode = 'SHOWDOWN' | 'LAST_STANDING'
+
+export interface Tiebreak {
+  mode: TiebreakMode
+  teamIds: string[]
+  outIds: string[]
+  questionId: string | null
+}
+
+/** With sheets the answers are written on paper, and shown when a category is done. Live, each one is shown at once. */
+export type Scoring = 'SHEETS' | 'LIVE'
+
+export interface Game {
+  scoring: Scoring
+  teams: Team[]
+  points: { teamId: string; questionId: string; bonus: boolean }[]
+  /** One total for each team and category, from the answer sheets. */
+  roundPoints: { teamId: string; category: string; points: number }[]
+  guesses: { teamId: string; questionId: string; value: number }[]
+  /** Questions where the quizmaster has turned the bonus on. */
+  activeBonusIds: string[]
+  tiebreaks: Tiebreak[]
+  usedSpareIds: string[]
 }
 
 export interface OwnQuestion {
@@ -143,7 +189,14 @@ export const api = {
     call<Quiz>('PUT', `/quizzes/${id}`, { title, clipSeconds, questionIds }),
   delete: (id: string) => call<void>('DELETE', `/quizzes/${id}`),
   swap: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/swap/${questionId}`),
-  played: (id: string) => call<void>('POST', `/quizzes/${id}/played`),
+  start: (id: string, teams: Team[], scoring: Scoring) => call<Quiz>('POST', `/quizzes/${id}/start`, { teams, scoring }),
+  sheetPrinted: (id: string, layout: string) => call<Quiz>('PUT', `/quizzes/${id}/printed-sheet`, { layout }),
+  saveGame: (id: string, game: Game) => call<void>('PUT', `/quizzes/${id}/game`, game),
+  addBonus: (id: string, questionId: string, text: string) =>
+    call<Quiz>('PUT', `/quizzes/${id}/bonuses/${questionId}`, { text }),
+  removeBonus: (id: string, questionId: string) => call<Quiz>('DELETE', `/quizzes/${id}/bonuses/${questionId}`),
+  fillSpares: (id: string) => call<Quiz>('POST', `/quizzes/${id}/spares`),
+  removeSpare: (id: string, questionId: string) => call<Quiz>('DELETE', `/quizzes/${id}/spares/${questionId}`),
   addOwn: (id: string, question: OwnQuestion) => call<Quiz>('POST', `/quizzes/${id}/questions`, question),
   edit: (id: string, questionId: string, question: OwnQuestion) =>
     call<Quiz>('PUT', `/quizzes/${id}/questions/${questionId}`, question),

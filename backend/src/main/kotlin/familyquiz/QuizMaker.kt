@@ -77,7 +77,7 @@ class QuizMaker(
     /** Adds stored questions until the quiz has as many as asked for, or there are no more that fit. */
     fun fillFromStore(id: String): Quiz? {
         val quiz = quizzes.find(id) ?: return null
-        val candidates = questions.candidates(quiz.brief, quiz.questionIds + quiz.removedIds)
+        val candidates = questions.candidates(quiz.brief, quiz.takenIds)
         return append(id, candidates.upTo(needed(quiz)))
     }
 
@@ -88,7 +88,7 @@ class QuizMaker(
     fun fillWithAi(id: String): Quiz? {
         var quiz = quizzes.find(id) ?: return null
         if (needed(quiz).values.sum() == 0) return quiz
-        val candidates = questions.candidates(quiz.brief, quiz.questionIds + quiz.removedIds)
+        val candidates = questions.candidates(quiz.brief, quiz.takenIds)
         quiz = append(id, writer.select(quiz.brief, quiz.answers, candidates, needed(quiz))) ?: return null
 
         val rejected = mutableListOf<Question>()
@@ -112,7 +112,7 @@ class QuizMaker(
         val quiz = quizzes.find(id) ?: return null
         val old = questions.find(questionId)?.takeIf { !it.personal } ?: return null
         val brief = quiz.brief.copy(categories = listOf(old.category))
-        val replacement = questions.candidates(brief, quiz.questionIds + quiz.removedIds).firstOrNull()
+        val replacement = questions.candidates(brief, quiz.takenIds).firstOrNull()
             ?: writeForSwap(brief, quiz.answers, old)
         return replace(id, questionId, replacement.id)
     }
@@ -139,7 +139,7 @@ class QuizMaker(
             createdAt = clock.instant(), audit = Audit(),
         )
         val added = questions.addNew(listOf(copy)).firstOrNull() ?: return quiz
-        return replace(id, questionId, added.id)
+        return replace(id, questionId, added.id, keepBonus = true)
     }
 
     /** Saves what the quizmaster wants changed. An empty comment removes it, with any proposal from the AI. */
@@ -179,14 +179,73 @@ class QuizMaker(
         val quiz = quizzes.find(id) ?: return null
         val proposal = quiz.notes.find { it.questionId == questionId }?.proposal ?: return quiz
         val stored = questions.addRevision(questionId, proposal) ?: return quiz
-        return if (stored.id == questionId) comment(id, questionId, "") else replace(id, questionId, stored.id)
+        return if (stored.id == questionId) comment(id, questionId, "") else replace(id, questionId, stored.id, keepBonus = true)
     }
 
-    private fun replace(id: String, oldId: String, newId: String): Quiz? =
+    /** Marks a question as a chance of extra points, or takes the mark away. */
+    fun setBonus(id: String, questionId: String, bonus: Bonus?): Quiz? = quizzes.update(id) { q ->
+        if (questionId !in q.questionIds) q
+        else q.copy(bonuses = q.bonuses.filter { it.questionId != questionId } + listOfNotNull(bonus))
+    }
+
+    /**
+     * Finds stored questions for a tie-break until there are enough unused ones of each kind. Any category will do,
+     * and there are no songs, so a round goes quickly.
+     */
+    fun fillSpares(id: String): Quiz? {
+        val categories = (DEFAULT_CATEGORIES + questions.categories()).distinct()
+        return quizzes.update(id) { quiz ->
+            TiebreakMode.entries.fold(quiz) { q, mode ->
+                val unused = questions.findUsable(q.spareIds - q.game?.usedSpareIds.orEmpty().toSet())
+                val missing = maxOf(0, mode.spares - unused.count { it.type in mode.types })
+                val brief = q.brief.copy(categories = categories, types = mode.types, difficulty = null)
+                // There are few questions for children only, so family questions make up the rest.
+                val found = listOf(brief, brief.copy(audience = Audience.FAMILY))
+                    .flatMap { questions.candidates(it, q.takenIds) }
+                    .filter { it.music == null }.distinctBy { it.id }
+                q.copy(spareIds = q.spareIds + found.take(missing).map { it.id })
+            }
+        }
+    }
+
+    fun removeSpare(id: String, questionId: String): Quiz? = quizzes.update(id) { q ->
+        if (questionId !in q.spareIds) q
+        else q.copy(spareIds = q.spareIds - questionId, removedIds = q.removedIds + questionId)
+    }
+
+    /** Starts the quiz from the beginning, with no points. Without teams there is no scoreboard. */
+    fun start(id: String, teams: List<Team>, scoring: Scoring): Quiz? {
+        val quiz = quizzes.update(id) { q ->
+            val used = q.game?.usedSpareIds.orEmpty()
+            q.copy(
+                game = if (teams.isEmpty()) null else Game(scoring, teams),
+                spareIds = q.spareIds - used.toSet(),
+                removedIds = (q.removedIds + used).distinct(),
+            )
+        } ?: return null
+        questions.markPlayed(quiz.questionIds)
+        return if (teams.isEmpty()) quiz else fillSpares(id)
+    }
+
+    fun sheetPrinted(id: String, layout: String): Quiz? = quizzes.update(id) { it.copy(printedSheet = layout) }
+
+    fun saveGame(id: String, game: Game): Quiz? {
+        val before = quizzes.find(id) ?: return null
+        questions.markPlayed(game.usedSpareIds.filter { it in before.spareIds } - before.game?.usedSpareIds.orEmpty().toSet())
+        return quizzes.update(id) { it.copy(game = game) }
+    }
+
+    /** Questions that must not be suggested for this quiz. */
+    private val Quiz.takenIds get() = questionIds + removedIds + spareIds
+
+    private fun replace(id: String, oldId: String, newId: String, keepBonus: Boolean = false): Quiz? =
         quizzes.update(id) { q ->
             q.withoutNote(oldId).copy(
                 questionIds = q.questionIds.map { if (it == oldId) newId else it },
                 removedIds = q.removedIds + oldId,
+                bonuses = q.bonuses.mapNotNull {
+                    if (it.questionId != oldId) it else if (keepBonus) it.copy(questionId = newId) else null
+                },
             )
         }
 
@@ -206,6 +265,7 @@ class QuizMaker(
                 questionIds = questionIds.distinct(),
                 removedIds = (q.removedIds + q.questionIds).distinct() - questionIds.toSet(),
                 notes = q.notes.filter { it.questionId in questionIds },
+                bonuses = q.bonuses.filter { it.questionId in questionIds },
             )
         }
 

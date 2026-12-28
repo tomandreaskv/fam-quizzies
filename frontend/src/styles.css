@@ -240,6 +240,116 @@ input.number { width: 130px; font-weight: 700; }
 .end > div { flex: 1; display: grid; justify-items: start; gap: calc(40 * var(--u)); }
 .end .sofa { width: calc(860 * var(--u)); align-self: flex-end; }
 
+/* Points, on the TV */
+.scored .round { padding-block: calc(40 * var(--u)) calc(28 * var(--u)); gap: calc(28 * var(--u)); }
+.scored .stage-top .previous { background: none; color: #fff; min-height: calc(72 * var(--u)); }
+.scored .with-song > div { gap: calc(22 * var(--u)); }
+.scored .with-song :is(h1.huge, h1.large) { font-size: calc(60 * var(--u)); }
+.scored .with-song h1.medium { font-size: calc(46 * var(--u)); }
+.scored .clip { min-height: calc(76 * var(--u)); }
+.scored .explanation { font-size: calc(38 * var(--u)); line-height: 1.2; }
+.scored .with-song h1.small { font-size: calc(44 * var(--u)); }
+.scored .with-song .options { grid-auto-rows: minmax(calc(96 * var(--u)), 1fr); gap: calc(18 * var(--u)); }
+.scored .with-song .song-name { font-size: calc(48 * var(--u)); }
+.scored .with-song p { font-size: calc(36 * var(--u)); }
+.stage-bottom > div:first-child { gap: calc(36 * var(--u)); }
+.score-bar { flex: none; padding: calc(16 * var(--u)) calc(96 * var(--u)); background: var(--ink); color: #fff; display: flex; align-items: stretch; gap: calc(14 * var(--u)); font-size: calc(32 * var(--u)); }
+.bar-label { flex: none; width: calc(230 * var(--u)); display: flex; flex-direction: column; justify-content: center; font-size: calc(26 * var(--u)); line-height: 1.2; }
+.score-bar .team { flex: 1 1 0; min-width: 0; max-width: calc(420 * var(--u)); display: flex; gap: calc(4 * var(--u)); }
+.score-bar button { min-width: 0; min-height: calc(92 * var(--u)); padding: calc(6 * var(--u)) calc(16 * var(--u)); border-radius: calc(16 * var(--u)); background: #3b3458; color: #fff; }
+.score-bar .team > button:first-child { flex: 1; flex-direction: column; line-height: 1.15; }
+.score-bar strong { font-size: calc(42 * var(--u)); line-height: 1; }
+.score-bar button.extra { flex: none; padding-inline: calc(12 * var(--u)); box-shadow: inset 0 0 0 calc(4 * var(--u)) #ffc629; }
+.score-bar button[aria-pressed=true] { background: #ffc629; color: var(--ink); }
+.score-bar .bar-label button { justify-content: flex-start; min-height: calc(40 * var(--u)); padding: 0; background: none; font-size: 1em; text-decoration: underline; }
+.score-bar .guess { flex-direction: column; align-items: center; line-height: 1.15; }
+.score-bar .guess input:not([type=checkbox], [type=radio]) { min-height: calc(62 * var(--u)); padding: 0 calc(8 * var(--u)); border: calc(4 * var(--u)) solid #fff; border-radius: calc(12 * var(--u)); color: var(--ink); font-size: calc(38 * var(--u)); font-weight: 700; text-align: center; }
+.score-bar .guess input[aria-invalid=true]:not([type=checkbox], [type=radio]) { border-color: var(--red); background: #ffe3dd; }
+.guessed { font-size: calc(28 * var(--u)); }
+.team-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Many teams share two rows, so the names can be read. */
+.teams-bar { flex: 1; min-width: 0; display: flex; gap: calc(14 * var(--u)); }
+.teams-bar.many { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(10 * var(--u)); }
+.many button { min-height: calc(62 * var(--u)); }
+.many .team > button:first-child { flex-direction: row; justify-content: space-between; gap: calc(10 * var(--u)); }
+.many .team > button:first-child .team-name { flex: 1; text-align: left; font-size: calc(28 * var(--u)); }
+.many strong { font-size: calc(36 * var(--u)); }
+.many .guess { flex-direction: row; gap: calc(10 * var(--u)); font-size: calc(28 * var(--u)); }
+.many .guess .team-name { flex: 1; }
+.many .guess input:not([type=checkbox], [type=radio]) { width: calc(130 * var(--u)); }
+.bonus { min-height: calc(88 * var(--u)); padding: calc(8 * var(--u)) calc(32 * var(--u)); border-radius: calc(20 * var(--u)); background: #fff; color: var(--ink); font-size: calc(34 * var(--u)); line-height: 1.15; text-align: left; }
+.bonus[aria-pressed=true] { background: var(--ink); color: #ffc629; }
+.stage-bottom > div:last-child { flex: none; }
+.save-problem { position: fixed; inset: 0 0 auto; z-index: 1; background: #fff; text-align: center; }
+.save-problem .error { padding: 12px; }
+
+.result { flex-direction: row; align-items: center; gap: calc(80 * var(--u)); padding: calc(60 * var(--u)) calc(96 * var(--u)); }
+.result-text { flex: 1 1 0; min-width: 0; display: grid; justify-items: start; gap: calc(36 * var(--u)); }
+.result-links { display: flex; flex-wrap: wrap; align-items: center; gap: calc(8 * var(--u)); }
+.places { grid-template-columns: minmax(0, 1fr); flex: 1.1 1 0; min-width: 0; list-style: none; margin: 0; padding: 0; display: grid; gap: calc(12 * var(--u)); }
+.places li { padding: calc(6 * var(--u)) calc(28 * var(--u)); border-radius: calc(20 * var(--u)); background: #fff; }
+.places li.first { background: var(--ink); color: #fff; }
+.placed, .settle { display: flex; align-items: center; gap: calc(16 * var(--u)); min-height: calc(70 * var(--u)); }
+.place { flex: none; width: calc(56 * var(--u)); font-weight: 800; }
+.result .previous { background: none; }
+.placed .team-name { flex: 1; min-width: 0; font-weight: 700; }
+.placed strong { min-width: calc(72 * var(--u)); text-align: center; }
+.places button { flex: none; min-height: calc(60 * var(--u)); min-width: calc(60 * var(--u)); padding: 0 calc(16 * var(--u)); border-radius: calc(14 * var(--u)); background: var(--grey); color: var(--ink); font-size: calc(34 * var(--u)); }
+.settle { font-size: calc(34 * var(--u)); padding-left: calc(72 * var(--u)); flex-wrap: wrap; }
+.settle button { background: var(--red); color: #fff; }
+
+/* Between the questions and the answers, and one total per team */
+.between .round { justify-content: center; }
+.points-help { font-size: calc(36 * var(--u)); }
+.points-scroll { overflow-x: auto; }
+.points { border-collapse: separate; border-spacing: 0 calc(5 * var(--u)); font-size: calc(34 * var(--u)); line-height: 1.15; }
+.points thead th { max-width: calc(330 * var(--u)); padding: 0 calc(20 * var(--u)); font-size: calc(28 * var(--u)); font-weight: 600; text-align: left; vertical-align: bottom; }
+.points tbody :is(th, td) { padding: calc(3 * var(--u)) calc(20 * var(--u)); background: #fff; }
+.points tbody th { max-width: calc(560 * var(--u)); text-align: left; border-radius: calc(16 * var(--u)) 0 0 calc(16 * var(--u)); }
+.points .team-name { display: block; }
+.points tbody td:last-child { border-radius: 0 calc(16 * var(--u)) calc(16 * var(--u)) 0; text-align: center; }
+.points input:not([type=checkbox], [type=radio]) { width: calc(200 * var(--u)); min-height: calc(46 * var(--u)); padding: 0 calc(16 * var(--u)); border-width: calc(3 * var(--u)); border-radius: calc(10 * var(--u)); font-size: calc(34 * var(--u)); font-weight: 700; }
+.points input[aria-invalid=true]:not([type=checkbox], [type=radio]) { border-color: var(--red); background: #ffe3dd; }
+.points .won input:not([type=checkbox], [type=radio]) { background: var(--ink); color: #fff; }
+
+/* Answer sheets. As many as fit share a page, with a line to cut along. */
+.sheets-intro { display: grid; justify-items: start; gap: 20px; margin-bottom: 40px; }
+.sheet { max-width: 800px !important; margin-bottom: 40px; padding: 32px; border: 2px solid var(--border); border-radius: 16px; }
+.sheet header, .sheet footer { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
+.sheet-name { flex: 0 1 380px; border-bottom: 2px solid var(--ink); }
+.sheet ol { list-style: none; margin: 20px 0; padding: 0; }
+.sheet li { display: flex; align-items: center; gap: 20px; min-height: 62px; padding: 6px 0; border-bottom: 1px solid var(--border); break-inside: avoid; }
+.sheet.key li { min-height: 0; padding: 8px 0; }
+.sheet .number { flex: none; width: 44px; font-size: 26px; }
+.answer-field { flex: 1; display: flex; align-items: center; gap: 16px; }
+.circle { min-width: 44px; height: 44px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 22px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.write { display: flex; align-items: baseline; gap: 10px; }
+.write i { width: 170px; border-bottom: 2px solid var(--ink); }
+.circle ~ .write, .write ~ .write { flex: 1; margin-left: 12px; }
+.circle ~ .write::after, .write ~ .write::after { content: ''; flex: 1; border-bottom: 2px solid var(--ink); }
+.sheet-points { flex: none; width: 200px; border-bottom: 2px solid var(--ink); }
+@media screen { .extra-copy { display: none; } }
+.scoring-help { margin-top: 12px; }
+@media print {
+  @page { size: A4 portrait; margin: 14mm; }
+  body:has(.sheet) .top, .sheets-intro { display: none; }
+  .sheets-page { padding: 0; }
+  .sheet { max-width: none !important; margin: 0; padding: 6mm 0; border: 0; border-bottom: 1px dashed var(--border); border-radius: 0; break-inside: avoid; }
+}
+
+/* Who is playing, and what is ready for a tie-break */
+.team-row { display: flex; gap: 10px; }
+.team-row input { flex: 1; min-width: 0; }
+.team-row button { flex: none; }
+.teams { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.teams button { min-height: 60px; }
+.tools .pill { min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: 17px; }
+.bonus-text { display: grid; gap: 8px; }
+.bonus-text label { font-weight: 700; }
+.spares { border-top: 2px solid var(--line); }
+.spares .questions { margin: 8px auto 24px; }
+.spares > button { display: flex; margin-inline: max(0px, (100% - 1200px) / 2) auto; }
+
 /* A phone held upright */
 @media (max-aspect-ratio: 1/1) {
   .stage { --u: 100vw / 900; }
@@ -253,6 +363,12 @@ input.number { width: 130px; font-weight: 700; }
   .disc { width: calc(420 * var(--u)); }
   .end { padding: calc(96 * var(--u)) calc(48 * var(--u)) 0; }
   .end > div { flex: none; align-self: stretch; }
+  .score-bar { flex-wrap: wrap; padding-inline: calc(48 * var(--u)); }
+  .bar-label { width: 100%; }
+  .teams-bar, .teams-bar.many { flex: 1 1 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage-bottom { flex-wrap: wrap; }
+  .result { flex-direction: column; align-items: stretch; justify-content: flex-start; padding-inline: calc(48 * var(--u)); }
+  .result-text, .places { flex: none; }
 }
 @media (max-width: 900px) {
   .rehearsal { flex-direction: column; }

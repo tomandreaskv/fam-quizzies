@@ -6,6 +6,8 @@ import { FamilyQuestion } from './FamilyQuestion'
 import { Home } from './Home'
 import { Play } from './Play'
 import { Review } from './Review'
+import { Sheets } from './Sheets'
+import { Teams } from './Teams'
 import { LanguageContext, TEXTS } from './texts'
 
 /** The screen is in the address, so a reload in the middle of a quiz comes back to the same question. */
@@ -55,6 +57,8 @@ export function App() {
       {screen === 'new' ? <Create />
         : screen === 'quiz' && action === 'family' ? <FamilyQuestion key={id} id={id} />
         : screen === 'quiz' && action === 'review' ? <Review key={id} id={id} />
+        : screen === 'quiz' && action === 'sheets' ? <Sheets key={id} id={id} />
+        : screen === 'quiz' && action === 'teams' ? <Teams key={id} id={id} />
         : screen === 'quiz' && id ? <Editor key={id} id={id} />
         : <Home />}
     </LanguageContext>

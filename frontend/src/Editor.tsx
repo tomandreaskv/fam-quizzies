@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { answerText, Sources } from './answer'
 import { api, type OwnQuestion, type Question, type Quiz } from './api'
 import { CommentBox, useComments } from './Comments'
-import { startPlaying } from './Home'
 import { Blocks, Icon, kindName, kindOf } from './kind'
 import { Listen } from './Listen'
 import { QuestionForm } from './QuestionForm'
@@ -47,6 +46,7 @@ export function Editor({ id }: { id: string }) {
   const have = questions.filter((q) => !q.personal).length
   const missing = brief.count - have
   const locked = !!busy || filling
+  const bonusOf = (q: Question) => quiz.bonuses.find((b) => b.questionId === q.id)
   const noteOf = (q: Question) => quiz.notes.find((n) => n.questionId === q.id)
 
   const change = (label: string, work: () => Promise<Quiz>) =>
@@ -101,8 +101,9 @@ export function Editor({ id }: { id: string }) {
             </div>
             <div className="row">
               {ids.length > 0 && <a className="button big" href={`#/quiz/${id}/rehearse/0`}>{t.rehearse}</a>}
+              {ids.length > 0 && <a className="button big" href={`#/quiz/${id}/sheets`}>{t.sheetsTitle}</a>}
               {quiz.notes.length > 0 && <button className="big light" disabled={!!busy} onClick={toReview}>{t.comments(quiz.notes.length)}</button>}
-              <button className="primary big" disabled={locked || ids.length === 0} onClick={() => run(t.working, () => startPlaying(id))}>
+              <button className="primary big" disabled={locked || ids.length === 0} onClick={() => { location.hash = `#/quiz/${id}/teams` }}>
                 {t.play}
               </button>
             </div>
@@ -150,6 +151,15 @@ export function Editor({ id }: { id: string }) {
                     {!noteOf(q) && !commenting.includes(q.id) && (
                       <button onClick={() => setCommenting([...commenting, q.id])}>{t.addComment}</button>
                     )}
+                    <label className="pill" title={t.bonusHelp}>
+                      <input
+                        type="checkbox"
+                        checked={!!bonusOf(q)}
+                        disabled={locked}
+                        onChange={() => change(t.working, () => (bonusOf(q) ? api.removeBonus(id, q.id) : api.addBonus(id, q.id, '')))}
+                      />
+                      {t.bonus}
+                    </label>
                     <button disabled={locked} onClick={() => setEditing(q.id)}>{t.edit}</button>
                     {!q.personal && <button disabled={locked} onClick={() => change(t.swapping, () => api.swap(id, q.id))}>{t.swap}</button>}
                     <button disabled={locked} onClick={() => arrange(ids.filter((other) => other !== q.id))}>{t.takeOut}</button>
@@ -166,6 +176,22 @@ export function Editor({ id }: { id: string }) {
                       </button>
                     )}
                   </div>
+                  {bonusOf(q) && (
+                    <div className="question-note bonus-text">
+                      <label htmlFor={`bonus-${q.id}`}>{t.bonusFor}</label>
+                      <input
+                        id={`bonus-${q.id}`}
+                        maxLength={80}
+                        placeholder={q.music ? t.bonusExampleSong : t.bonusExample}
+                        defaultValue={bonusOf(q)?.text}
+                        onBlur={(e) => {
+                          const text = e.target.value.trim()
+                          if (text !== bonusOf(q)?.text) change(t.working, () => api.addBonus(id, q.id, text))
+                        }}
+                      />
+                      <p className="soft">{t.bonusHelp}</p>
+                    </div>
+                  )}
                   {noteOf(q)?.proposal ? (
                     <div className="row question-note">
                       <p><strong>{t.yourComment}:</strong> {noteOf(q)?.comment} {t.proposalWaiting}</p>
@@ -194,6 +220,22 @@ export function Editor({ id }: { id: string }) {
       {questions.some((q) => q.music) && (
         <Songs quiz={quiz} locked={locked} onClipSeconds={(seconds) => arrange(ids, brief.title, seconds)} onChange={(work) => change(t.working, work)} />
       )}
+
+      <section className="page spares">
+        <h2>{t.sparesTitle}</h2>
+        <p>{t.sparesHelp}</p>
+        <ol className="questions">
+          {quiz.spares.map((q) => (
+            <li key={q.id}>
+              <Summary question={q} />
+              <div className="tools">
+                <button disabled={locked} onClick={() => change(t.working, () => api.removeSpare(id, q.id))}>{t.takeOut}</button>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <button disabled={locked} onClick={() => change(t.working, () => api.fillSpares(id))}>{t.fillSpares}</button>
+      </section>
     </main>
   )
 }

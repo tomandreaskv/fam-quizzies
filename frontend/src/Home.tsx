@@ -6,12 +6,6 @@ import { Status } from './Status'
 import { useTexts } from './texts'
 import { useTask } from './useTask'
 
-/** Marks the questions as played, so they are not suggested again soon, and opens the first one. */
-export async function startPlaying(id: string) {
-  await api.played(id)
-  location.hash = `#/quiz/${id}/play/0`
-}
-
 export function Home() {
   const t = useTexts()
   const { busy, problem, run } = useTask()
@@ -49,7 +43,7 @@ export function Home() {
                 <button
                   className={i === 0 ? 'primary' : ''}
                   disabled={!!busy || quiz.questions.length === 0}
-                  onClick={() => run(t.working, () => startPlaying(quiz.id))}
+                  onClick={() => { location.hash = `#/quiz/${quiz.id}/teams` }}
                 >
                   {t.play}
                 </button>

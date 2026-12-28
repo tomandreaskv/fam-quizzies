@@ -34,6 +34,13 @@ data class Note(
     val failed: Boolean = false,
 )
 
+/** A question with a chance of extra points. It counts only when the quizmaster turns it on during the quiz. */
+data class Bonus(
+    val questionId: String,
+    /** What gives the extra point, such as naming the artist too. May be empty. */
+    val text: String = "",
+)
+
 /** One entry in quizzes.json. It points to questions by id. */
 data class Quiz(
     val id: String,
@@ -43,5 +50,12 @@ data class Quiz(
     /** Questions the quizmaster took out, so they are not suggested again for this quiz. */
     val removedIds: List<String> = emptyList(),
     val notes: List<Note> = emptyList(),
+    val bonuses: List<Bonus> = emptyList(),
+    /** Questions kept for a tie-break. They are not part of the quiz itself. */
+    val spareIds: List<String> = emptyList(),
+    /** The layout of the answer sheets when they were last printed, to warn if the quiz has changed since. */
+    val printedSheet: String? = null,
+    /** The latest evening it was played with points, or null. */
+    val game: Game? = null,
     val createdAt: Instant,
 )
