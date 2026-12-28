@@ -12,6 +12,7 @@
   font: 19px/1.45 'Gabarito Variable', 'Trebuchet MS', sans-serif;
   color: var(--ink);
   background: #fff;
+  color-scheme: light;
 }
 .kind-choice { background: var(--blue); color: #fff; }
 .kind-truth { background: var(--red); color: #fff; }
@@ -31,6 +32,9 @@ h2 { margin: 0; font-size: 36px; line-height: 1.1; font-weight: 800; overflow-wr
 p { margin: 0; }
 a { color: inherit; }
 button, input, select, textarea { font: inherit; color: inherit; }
+/* The fields are white wherever they are, so they never take the colour of the text around them. */
+input, select, textarea { color: var(--ink); }
+::selection { background: #b5c3ff; color: var(--ink); }
 :focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px #fff; }
 .icon { width: 1.3em; height: 1.3em; flex: none; display: block; }
 .soft { color: var(--soft); }
@@ -536,7 +540,8 @@ p.turn-now { background: var(--ink); color: #ffc629; font-size: calc(38 * var(--
 /* The joker */
 .joker { position: relative; overflow: hidden; color: #fff; background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 160'%3E%3Cpath d='M50 0l50 80-50 80L0 80z' fill='%23292342'/%3E%3C/svg%3E") 0 0 / calc(160 * var(--u)) calc(256 * var(--u)); }
 .joker h1.huge { color: #ffc629; font-size: calc(230 * var(--u)); line-height: 0.95; }
-.joker .round > :not(.stage-bottom) { max-width: calc(1040 * var(--u)); }
+.joker .round { position: relative; z-index: 1; }
+.joker .round > :not(.stage-bottom) { max-width: calc(1000 * var(--u)); }
 .joker .final-category { color: #ff9ec4; }
 .joker .bet { flex-wrap: wrap; gap: calc(20 * var(--u)) calc(40 * var(--u)); }
 .joker .next { background: #ffc629; color: var(--ink); }
@@ -544,10 +549,11 @@ p.turn-now { background: var(--ink); color: #ffc629; font-size: calc(38 * var(--
 .joker .previous { color: #fff; }
 .joker-show { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .joker-show i { position: absolute; top: calc(-60 * var(--u)); width: calc(34 * var(--u)); height: calc(54 * var(--u)); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); animation: confetti 3s ease-in both; }
-.joker-walk { position: absolute; right: calc(90 * var(--u)); bottom: calc(210 * var(--u)); width: calc(660 * var(--u)); animation: joker-walk 3.4s cubic-bezier(0.4, 0.1, 0.5, 1) both; }
+/* It comes in from the right, so it is never in front of what there is to read. */
+.joker-walk { position: absolute; right: calc(50 * var(--u)); bottom: calc(210 * var(--u)); width: calc(620 * var(--u)); animation: joker-walk 3.4s cubic-bezier(0.4, 0.1, 0.5, 1) both; }
 .joker-hat { display: block; width: 100%; overflow: visible; transform-origin: 50% 100%; animation: joker-hop 0.425s 8 alternate ease-out, joker-sway 1.1s 3.4s infinite alternate ease-in-out; }
 .bell { transform-box: fill-box; transform-origin: 50% 0; animation: bell 0.25s infinite alternate ease-in-out; }
-@keyframes joker-walk { from { transform: translateX(calc(-1900 * var(--u))); } to { transform: none; } }
+@keyframes joker-walk { from { transform: translateX(calc(900 * var(--u))); } to { transform: none; } }
 @keyframes joker-hop { from { transform: rotate(-14deg) scaleY(0.88); } 50% { transform: translateY(-34%) rotate(0deg); } to { transform: rotate(14deg) scaleY(0.88); } }
 @keyframes joker-sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
 @keyframes bell { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
@@ -709,7 +715,8 @@ p.turn-now { background: var(--ink); color: #ffc629; font-size: calc(38 * var(--
   .result { flex-direction: column; align-items: stretch; justify-content: flex-start; padding-inline: calc(48 * var(--u)); }
   .result-text, .places { flex: none; }
   .wheel { align-self: center; width: calc(760 * var(--u)); }
-  .joker-walk { width: calc(420 * var(--u)); }
+  .joker .round { padding-bottom: calc(500 * var(--u)); }
+  .joker-walk { width: calc(380 * var(--u)); bottom: calc(30 * var(--u)); }
 }
 @media (max-width: 900px) {
   .rehearsal { flex-direction: column; }
