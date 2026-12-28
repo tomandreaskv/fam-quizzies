@@ -1,0 +1,138 @@
+import { useEffect, useState } from 'react'
+import { answerText, Sources } from './answer'
+import { api, type OwnQuestion, type Question, type Quiz } from './api'
+import { CommentBox, useComments } from './Comments'
+import { Listen } from './Listen'
+import { kindOf } from './kind'
+import { QuestionForm } from './QuestionForm'
+import { Status } from './Status'
+import { useTexts } from './texts'
+import { useTask } from './useTask'
+
+const POLL_MS = 2000
+
+/** After the rehearsal. The AI changes what was commented on, and the quizmaster accepts or refuses each change. */
+export function Review({ id }: { id: string }) {
+  const t = useTexts()
+  const { busy, problem, run } = useTask()
+  const [quiz, setQuiz] = useState<Quiz | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
+  const comments = useComments(id, setQuiz)
+  const revising = quiz?.revising?.running ?? false
+
+  useEffect(() => {
+    run(t.loading, async () => setQuiz(await api.quiz(id)))
+    // Only when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id])
+
+  useEffect(() => {
+    if (!revising) return
+    const timer = setInterval(() => api.quiz(id).then(setQuiz, () => {}), POLL_MS)
+    return () => clearInterval(timer)
+  }, [revising, id])
+
+  if (!quiz) return <main className="page"><Status busy={busy} problem={problem} /></main>
+
+  const items = quiz.questions.flatMap(({ question, player, spotifyTrackId }, i) => {
+    const note = quiz.notes.find((n) => n.questionId === question.id)
+    return note ? [{ question, player, spotifyTrackId, note, position: i + 1 }] : []
+  })
+  const toSend = items.filter((i) => !i.question.personal && !i.note.proposal).length
+  const locked = !!busy || revising
+
+  const change = (work: () => Promise<Quiz>) =>
+    run(t.working, async () => {
+      await comments.saved()
+      setQuiz(await work())
+      setEditing(null)
+    })
+
+  return (
+    <main>
+      <section className="band kind-closest">
+        <div>
+          <h1>{t.reviewTitle}</h1>
+          <p>{items.length === 0 ? t.noComments : t.reviewIntro}</p>
+          <div className="row">
+            {items.length > 0 && (
+              <button className="primary big" disabled={locked || toSend === 0} onClick={() => change(() => api.revise(id))}>
+                {t.sendComments(toSend)}
+              </button>
+            )}
+            <a className="button big" href={`#/quiz/${id}/rehearse/0`}>{t.rehearse}</a>
+            <a className="button big" href={`#/quiz/${id}`}>{t.toQuiz}</a>
+          </div>
+          <Status busy={busy} problem={problem ?? comments.problem} />
+        </div>
+      </section>
+      <section className="page">
+        {revising && (
+          <div className="notice" role="status">
+            <p>{t.revising}</p>
+            <p className="soft">{t.fillingHelp}</p>
+          </div>
+        )}
+        {!revising && quiz.revising?.problem && <p className="error" role="alert">{t.problem[quiz.revising.problem]}</p>}
+        <ol className="reviews">
+          {items.map(({ question: q, player, spotifyTrackId, note, position }) => (
+            <li key={q.id}>
+              <div className={`position kind-${kindOf(q)}`}>{position}</div>
+              <div className="review">
+                {editing === q.id ? (
+                  <QuestionForm
+                    question={q}
+                    brief={quiz.brief}
+                    busy={!!busy}
+                    onCancel={() => setEditing(null)}
+                    onSave={(own: OwnQuestion) => change(() => api.edit(id, q.id, own))}
+                  />
+                ) : (
+                  <>
+                    <div className="versions">
+                      <Version title={t.current} question={q} />
+                      {note.proposal && <Version title={t.proposal} question={note.proposal} />}
+                    </div>
+                    {note.proposal ? <p><strong>{t.yourComment}:</strong> {note.comment}</p> : (
+                      <CommentBox question={q} position={position} comment={note.comment} disabled={revising} onSave={(c) => comments.save(q.id, c)} />
+                    )}
+                    {note.failed && !revising && <p className="error">{t.revisionFailed}</p>}
+                    <div className="tools">
+                      {note.proposal && (
+                        <>
+                          <button className="primary" disabled={locked} onClick={() => change(() => api.acceptProposal(id, q.id))}>{t.useProposal}</button>
+                          <button disabled={locked} onClick={() => change(() => api.comment(id, q.id, ''))}>{t.keepCurrent}</button>
+                        </>
+                      )}
+                      <button disabled={locked} onClick={() => setEditing(q.id)}>{t.editSelf}</button>
+                      {!note.proposal && (
+                        <button disabled={locked} onClick={() => change(() => api.comment(id, q.id, ''))}>{t.removeComment}</button>
+                      )}
+                      <Listen question={q} player={player} spotifyTrackId={spotifyTrackId} clipSeconds={quiz.brief.clipSeconds} />
+                    </div>
+                  </>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </main>
+  )
+}
+
+function Version({ title, question: q }: { title: string; question: Question }) {
+  const t = useTexts()
+  const others = q.options.filter((o) => o.id !== q.correctOptionId).map((o) => o.text)
+  return (
+    <div className="version">
+      <p className="soft">{title}</p>
+      <h2>{q.text}</h2>
+      <p>{t.answer}: <strong>{answerText(q)}</strong></p>
+      {q.type === 'MULTIPLE_CHOICE' && <p>{t.otherAnswers}: {others.join(', ')}</p>}
+      {q.music && <p>{q.music.artist}, «{q.music.title}»</p>}
+      {q.explanation && <p>{q.explanation}</p>}
+      <p className="soft"><Sources question={q} /></p>
+    </div>
+  )
+}

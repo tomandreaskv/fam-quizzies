@@ -1,1 +1,145 @@
-# Family Quiz
+# Familiequiz
+
+Make a quiz for a specific evening and group of people, look it over, and play it later. The screens and the questions
+are in Norwegian by default, and also available in English.
+
+1. Describe the evening and choose categories, players and types of question.
+2. The AI asks a few follow-up questions, picks stored questions that fit, and writes new ones.
+3. A second AI checks every new question against web sources.
+4. You reorder, swap, edit or remove questions, and add your own about the family.
+5. Comment on questions, in the editor or while you rehearse alone. The AI suggests new versions, which go through the same check, and you
+   accept or refuse each one.
+6. Play the saved quiz. This needs no AI.
+
+The backend is Kotlin with Spring Boot, built with Gradle, and the frontend is React with TypeScript.
+
+## Run it
+
+You need Java 21 and Node 22, or [only Docker or Podman](#in-a-container).
+
+For the AI, copy `backend/.env.example` to `backend/.env` and write your key after `ANTHROPIC_API_KEY=`. Git ignores
+`.env`. You can also sign in with `ant auth login` instead of using a key
+([ant CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)).
+
+```sh
+cp backend/.env.example backend/.env   # Windows: copy backend\.env.example backend\.env
+cd frontend && npm install && npm run build
+cd ../backend && ./gradlew bootRun   # Windows: gradlew.bat bootRun
+```
+
+Open http://127.0.0.1:8080. Without a key you can still make quizzes from the stored questions.
+
+Only the backend talks to the AI, so the key never reaches the browser. Claude Opus 5.6 needs 30-day data retention on
+the Anthropic account. Each new question uses up to three web searches, which cost extra.
+
+### In a container
+
+With Docker or Podman you need neither Java nor Node, so this is the easy way to run the quiz on another computer.
+
+```sh
+docker compose up --build   # Podman: podman compose up --build
+```
+
+Open http://127.0.0.1:8080, and press Ctrl+C to stop. The first build downloads everything and takes a few minutes. After
+that the quiz starts without internet if you leave out `--build`.
+
+- Your quizzes, family questions and audio files are in `backend/data`, and the key is in `backend/.env`. Neither is built
+  into the image. Copy them yourself to use the same quizzes on another computer, since git ignores both.
+- The quiz can't control Spotify from a container, not even on a Mac. Use your own audio files, or play the songs from your
+  phone. For Spotify on a Mac, run the quiz directly as described above.
+- Stop the quiz here before you start it the other way. Both use port 8080 and the same files.
+
+### While you develop
+
+While you work on the frontend, keep the backend running and use `npm run dev`. Run the tests with `./gradlew test`.
+
+## How an answer is checked
+
+- The checker sees the question but not which answer the writer marked. It searches the web and answers by itself.
+- Both must arrive at the same single answer.
+- The checker judges who is behind each source, and ignores the unreliable ones.
+- The backend then applies its own rules. A source must be a page the search really returned. One page on a trusted site
+  is enough, and other sites need two different ones that agree. Blocked sites never count.
+
+The trusted and blocked sites are `quiz.trusted-sites` and `quiz.blocked-sites` in
+[application.properties](backend/src/main/resources/application.properties). The editor links to the sources, because no
+check is perfect.
+
+## Family questions
+
+Choose a template such as "Hvem i familien har en gang ___?" and fill in the blanks. What you write is kept on your
+computer, never sent to the AI, and never used in another quiz. The same goes for a stored question that you edit.
+
+The description of the evening, your follow-up answers and your comments on shared questions are sent to the AI, so leave
+names and private details out. Comments on your own questions are never sent.
+
+## Files
+
+The app searches an in-memory database (H2). It is loaded from `backend/data` at startup, and every change is written back.
+Git ignores the whole folder.
+
+| File | Contents |
+|---|---|
+| `questions.json` | Shared questions, both bundled and from the AI |
+| `private-questions.json` | Your own questions, in the same format |
+| `quizzes.json` | Saved quizzes, which point to questions by id |
+| `play-history.json` | When each question was played. It is not suggested again for 30 days |
+| `family-templates.json` | Templates the AI has added |
+| `spotify-tracks.json` | Spotify links found by the AI or pasted by you |
+| `hidden-categories.json` | Categories you removed. Their questions are kept, and using the name again brings it back |
+
+`questions.json` can be used in other apps. Each file has a `schemaVersion`, and a question looks like this:
+
+```json
+{
+  "id": "nb-norway-02",
+  "type": "MULTIPLE_CHOICE",
+  "language": "nb",
+  "translationOf": null,
+  "category": "norway",
+  "difficulty": "EASY",
+  "audience": "FAMILY",
+  "tags": ["geography"],
+  "text": "Hva heter Norges lengste elv?",
+  "options": [{ "id": "a", "text": "Tana" }, { "id": "b", "text": "Glomma" }],
+  "correctOptionId": "b",
+  "number": null,
+  "explanation": "Glomma er 621 kilometer lang.",
+  "music": null,
+  "validUntil": null,
+  "source": "BUNDLED",
+  "createdAt": "2026-12-28T00:00:00Z",
+  "personal": false,
+  "audit": {
+    "status": "VERIFIED",
+    "checkedAt": "2026-12-28T00:00:00Z",
+    "sources": ["https://en.wikipedia.org/wiki/Glomma"],
+    "note": null
+  }
+}
+```
+
+`TRUE_FALSE` questions have the option ids `true` and `false`. `CLOSEST_NUMBER` questions have
+`"number": { "value": 2469, "unit": "meter" }` instead of options.
+
+## Music
+
+Put your own files in `backend/data/audio`, named `Artist - Title.mp3` (m4a, ogg, wav and flac work too). The quiz stops
+them by itself after the number of seconds you choose.
+
+On a Mac, the quiz can also start and stop songs in your own Spotify app. Each song needs a link to its track. The stored
+songs have one, the AI finds the rest with a web search, and you can paste a link yourself. Listen to every song in the
+editor before the evening. The first time, macOS asks whether the quiz may control Spotify. If you say no, turn it on
+under System Settings, Privacy & Security, Automation. The quiz hides the Spotify window, because it shows the title.
+It uses the scripting built into macOS and the Spotify app ([spotify.js](backend/src/main/resources/spotify.js)).
+
+On other computers, play the songs from your own phone. The editor lists them with links to copy and send to yourself, and
+the quiz only counts down.
+
+The quiz does not use Spotify's Web API, because the [Spotify Developer Policy](https://developer.spotify.com/policy) says
+"Do not create a game, including trivia quizzes". The policy does not mention scripting the app on your own Mac.
+
+## Limits of this version
+
+- The server only listens on this computer, since there is no login and AI requests cost money.
+- The answers are sent to the browser with the questions, so a player could look them up.

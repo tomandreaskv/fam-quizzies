@@ -1,0 +1,12 @@
+target/
+build/
+.gradle/
+.kotlin/
+node_modules/
+backend/src/main/resources/static/
+# The family's own questions and quizzes stay on this computer.
+backend/data/*
+!backend/data/audio/
+backend/data/audio/*
+!backend/data/audio/.gitkeep
+.env

@@ -1,0 +1,5192 @@
+{
+  "schemaVersion": 1,
+  "questions": [
+    {
+      "id": "en-music-01",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "rock",
+        "70s",
+        "film music"
+      ],
+      "text": "Which 1992 comedy film made this song a big hit all over again?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Home Alone 2"
+        },
+        {
+          "id": "b",
+          "text": "Aladdin"
+        },
+        {
+          "id": "c",
+          "text": "Wayne's World"
+        },
+        {
+          "id": "d",
+          "text": "Beethoven"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "After the film, Bohemian Rhapsody reached number two in the USA.",
+      "music": {
+        "title": "Bohemian Rhapsody",
+        "artist": "Queen",
+        "startSeconds": 180
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Bohemian_Rhapsody"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-01",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-music-01",
+      "category": "music",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "rock",
+        "70s",
+        "film music"
+      ],
+      "text": "Hvilken komedie fra 1992 gjorde denne sangen til en stor hit på nytt?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Wayne's World"
+        },
+        {
+          "id": "b",
+          "text": "Alene hjemme 2"
+        },
+        {
+          "id": "c",
+          "text": "Aladdin"
+        },
+        {
+          "id": "d",
+          "text": "Beethoven"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Etter filmen nådde Bohemian Rhapsody andreplass i USA.",
+      "music": {
+        "title": "Bohemian Rhapsody",
+        "artist": "Queen",
+        "startSeconds": 180
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Bohemian_Rhapsody"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-music-02",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "pop",
+        "70s",
+        "eurovision"
+      ],
+      "text": "With which other song did this group win Eurovision in 1974?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mamma Mia"
+        },
+        {
+          "id": "b",
+          "text": "Fernando"
+        },
+        {
+          "id": "c",
+          "text": "Waterloo"
+        },
+        {
+          "id": "d",
+          "text": "Ring Ring"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "ABBA won for Sweden with Waterloo.",
+      "music": {
+        "title": "Dancing Queen",
+        "artist": "ABBA",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Waterloo_(ABBA_song)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-02",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-music-02",
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "pop",
+        "70s",
+        "eurovision"
+      ],
+      "text": "Med hvilken annen sang vant denne gruppa Eurovision i 1974?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mamma Mia"
+        },
+        {
+          "id": "b",
+          "text": "Waterloo"
+        },
+        {
+          "id": "c",
+          "text": "Fernando"
+        },
+        {
+          "id": "d",
+          "text": "Ring Ring"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "ABBA vant for Sverige med Waterloo.",
+      "music": {
+        "title": "Dancing Queen",
+        "artist": "ABBA",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Waterloo_(ABBA_song)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-music-03",
+      "type": "CLOSEST_NUMBER",
+      "language": "en",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "pop",
+        "80s",
+        "norway"
+      ],
+      "text": "In which year was the band playing this song formed in Oslo?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1982,
+        "unit": ""
+      },
+      "explanation": "a-ha was formed in Oslo in 1982.",
+      "music": {
+        "title": "Take On Me",
+        "artist": "a-ha",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/A-ha"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-03",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": "en-music-03",
+      "category": "music",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "pop",
+        "80s",
+        "norway"
+      ],
+      "text": "Hvilket år ble bandet som spiller denne sangen dannet i Oslo?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1982,
+        "unit": ""
+      },
+      "explanation": "a-ha ble dannet i Oslo i 1982.",
+      "music": {
+        "title": "Take On Me",
+        "artist": "a-ha",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/A-ha"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-music-04",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "pop",
+        "80s",
+        "dance"
+      ],
+      "text": "Which dance move did the singer show in public for the first time while performing this song in 1983?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The robot"
+        },
+        {
+          "id": "b",
+          "text": "The moonwalk"
+        },
+        {
+          "id": "c",
+          "text": "The twist"
+        },
+        {
+          "id": "d",
+          "text": "Breakdancing"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Michael Jackson did the moonwalk to Billie Jean in the TV special Motown 25.",
+      "music": {
+        "title": "Billie Jean",
+        "artist": "Michael Jackson",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Billie_Jean"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-04",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-music-04",
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "pop",
+        "80s",
+        "dance"
+      ],
+      "text": "Hvilket dansetrinn viste artisten offentlig for første gang da han framførte denne sangen i 1983?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Robotdans"
+        },
+        {
+          "id": "b",
+          "text": "Moonwalk"
+        },
+        {
+          "id": "c",
+          "text": "Twist"
+        },
+        {
+          "id": "d",
+          "text": "Breakdance"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Michael Jackson gjorde moonwalk til Billie Jean i TV-showet Motown 25.",
+      "music": {
+        "title": "Billie Jean",
+        "artist": "Michael Jackson",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Billie_Jean"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-music-05",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "rock",
+        "80s",
+        "film music"
+      ],
+      "text": "Which film was this song written for?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Rocky III"
+        },
+        {
+          "id": "b",
+          "text": "The Karate Kid"
+        },
+        {
+          "id": "c",
+          "text": "Top Gun"
+        },
+        {
+          "id": "d",
+          "text": "Rambo"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Sylvester Stallone himself asked Survivor for a song for Rocky III.",
+      "music": {
+        "title": "Eye of the Tiger",
+        "artist": "Survivor",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Eye_of_the_Tiger"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-05",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-music-05",
+      "category": "music",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "rock",
+        "80s",
+        "film music"
+      ],
+      "text": "Hvilken film ble denne sangen skrevet til?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Karate Kid"
+        },
+        {
+          "id": "b",
+          "text": "Rocky III"
+        },
+        {
+          "id": "c",
+          "text": "Top Gun"
+        },
+        {
+          "id": "d",
+          "text": "Rambo"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Sylvester Stallone ba selv Survivor om å lage sangen til Rocky III.",
+      "music": {
+        "title": "Eye of the Tiger",
+        "artist": "Survivor",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Eye_of_the_Tiger"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-music-06",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "rock",
+        "90s",
+        "music videos"
+      ],
+      "text": "Where does the famous music video for this song take place?",
+      "options": [
+        {
+          "id": "a",
+          "text": "In a swimming pool"
+        },
+        {
+          "id": "b",
+          "text": "In a school gym"
+        },
+        {
+          "id": "c",
+          "text": "In a supermarket"
+        },
+        {
+          "id": "d",
+          "text": "On a rooftop"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "In the video, Nirvana play at a pep rally in a high school gym.",
+      "music": {
+        "title": "Smells Like Teen Spirit",
+        "artist": "Nirvana",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Smells_Like_Teen_Spirit"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-06",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-music-06",
+      "category": "music",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "rock",
+        "90s",
+        "music videos"
+      ],
+      "text": "Hvor foregår den berømte musikkvideoen til denne sangen?",
+      "options": [
+        {
+          "id": "a",
+          "text": "I et svømmebasseng"
+        },
+        {
+          "id": "b",
+          "text": "I et supermarked"
+        },
+        {
+          "id": "c",
+          "text": "I en gymsal"
+        },
+        {
+          "id": "d",
+          "text": "På et hustak"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "I videoen spiller Nirvana på en skolesamling i en gymsal.",
+      "music": {
+        "title": "Smells Like Teen Spirit",
+        "artist": "Nirvana",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Smells_Like_Teen_Spirit"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-music-07",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "disney",
+        "film music",
+        "2010s"
+      ],
+      "text": "What does Elsa build while she sings this song in the film?",
+      "options": [
+        {
+          "id": "a",
+          "text": "An ice castle"
+        },
+        {
+          "id": "b",
+          "text": "A snow fort"
+        },
+        {
+          "id": "c",
+          "text": "A sledge"
+        },
+        {
+          "id": "d",
+          "text": "A golden bridge"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Elsa builds herself a castle of ice in Frozen.",
+      "music": {
+        "title": "Let It Go",
+        "artist": "Idina Menzel",
+        "startSeconds": 60
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Let_It_Go"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-07",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-music-07",
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "disney",
+        "film music",
+        "2010s"
+      ],
+      "text": "Hva bygger Elsa mens hun synger denne sangen i filmen?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Et snøfort"
+        },
+        {
+          "id": "b",
+          "text": "En slede"
+        },
+        {
+          "id": "c",
+          "text": "En bro av gull"
+        },
+        {
+          "id": "d",
+          "text": "Et isslott"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Elsa bygger seg et slott av is i Frost.",
+      "music": {
+        "title": "Let It Go",
+        "artist": "Idina Menzel",
+        "startSeconds": 60
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Let_It_Go"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-music-08",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "disney",
+        "film music",
+        "90s"
+      ],
+      "text": "Who is shown to all the animals while this song plays in the film?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Timon"
+        },
+        {
+          "id": "b",
+          "text": "Scar"
+        },
+        {
+          "id": "c",
+          "text": "Simba"
+        },
+        {
+          "id": "d",
+          "text": "Pumbaa"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Rafiki presents the newborn Simba at the start of The Lion King.",
+      "music": {
+        "title": "Circle of Life",
+        "artist": "Carmen Twillie",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/The_Lion_King",
+          "https://en.wikipedia.org/wiki/Circle_of_Life"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-08",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-music-08",
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "disney",
+        "film music",
+        "90s"
+      ],
+      "text": "Hvem blir vist fram for alle dyrene mens denne sangen spilles i filmen?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Timon"
+        },
+        {
+          "id": "b",
+          "text": "Scar"
+        },
+        {
+          "id": "c",
+          "text": "Pumbaa"
+        },
+        {
+          "id": "d",
+          "text": "Simba"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Rafiki viser fram den nyfødte Simba i starten av Løvenes konge.",
+      "music": {
+        "title": "Circle of Life",
+        "artist": "Carmen Twillie",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/The_Lion_King",
+          "https://en.wikipedia.org/wiki/Circle_of_Life"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-music-09",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "pop",
+        "film music",
+        "2010s"
+      ],
+      "text": "Which animated film was this song made for?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Shrek 2"
+        },
+        {
+          "id": "b",
+          "text": "Madagascar"
+        },
+        {
+          "id": "c",
+          "text": "Despicable Me 2"
+        },
+        {
+          "id": "d",
+          "text": "Ice Age"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Pharrell Williams made Happy for Despicable Me 2 from 2013.",
+      "music": {
+        "title": "Happy",
+        "artist": "Pharrell Williams",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Happy_(Pharrell_Williams_song)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-09",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-music-09",
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "pop",
+        "film music",
+        "2010s"
+      ],
+      "text": "Hvilken animasjonsfilm ble denne sangen laget til?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Shrek 2"
+        },
+        {
+          "id": "b",
+          "text": "Grusomme meg 2"
+        },
+        {
+          "id": "c",
+          "text": "Madagaskar"
+        },
+        {
+          "id": "d",
+          "text": "Istid"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Pharrell Williams laget Happy til Grusomme meg 2 fra 2013.",
+      "music": {
+        "title": "Happy",
+        "artist": "Pharrell Williams",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Happy_(Pharrell_Williams_song)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-music-10",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "pixar",
+        "film music",
+        "90s"
+      ],
+      "text": "Which animated film opens with this song?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cars"
+        },
+        {
+          "id": "b",
+          "text": "Finding Nemo"
+        },
+        {
+          "id": "c",
+          "text": "Monsters, Inc."
+        },
+        {
+          "id": "d",
+          "text": "Toy Story"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "The song plays over the opening of Toy Story from 1995.",
+      "music": {
+        "title": "You've Got a Friend in Me",
+        "artist": "Randy Newman",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/You%27ve_Got_a_Friend_in_Me"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-10",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-music-10",
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "pixar",
+        "film music",
+        "90s"
+      ],
+      "text": "Hvilken animasjonsfilm åpner med denne sangen?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Toy Story"
+        },
+        {
+          "id": "b",
+          "text": "Biler"
+        },
+        {
+          "id": "c",
+          "text": "Oppdrag Nemo"
+        },
+        {
+          "id": "d",
+          "text": "Monsterbedriften"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Sangen spilles under åpningen av Toy Story fra 1995.",
+      "music": {
+        "title": "You've Got a Friend in Me",
+        "artist": "Randy Newman",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/You%27ve_Got_a_Friend_in_Me"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-music-11",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "rock",
+        "60s"
+      ],
+      "text": "Whose son was this song written to comfort?",
+      "options": [
+        {
+          "id": "a",
+          "text": "John Lennon's"
+        },
+        {
+          "id": "b",
+          "text": "Ringo Starr's"
+        },
+        {
+          "id": "c",
+          "text": "George Harrison's"
+        },
+        {
+          "id": "d",
+          "text": "Mick Jagger's"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Paul McCartney wrote Hey Jude for Julian Lennon when his parents separated.",
+      "music": {
+        "title": "Hey Jude",
+        "artist": "The Beatles",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Hey_Jude"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-11",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-music-11",
+      "category": "music",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "rock",
+        "60s"
+      ],
+      "text": "Hvem sin sønn ble denne sangen skrevet for å trøste?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Ringo Starrs"
+        },
+        {
+          "id": "b",
+          "text": "John Lennons"
+        },
+        {
+          "id": "c",
+          "text": "George Harrisons"
+        },
+        {
+          "id": "d",
+          "text": "Mick Jaggers"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Paul McCartney skrev Hey Jude til Julian Lennon da foreldrene gikk fra hverandre.",
+      "music": {
+        "title": "Hey Jude",
+        "artist": "The Beatles",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Hey_Jude"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-music-12",
+      "type": "TRUE_FALSE",
+      "language": "en",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "pop",
+        "80s",
+        "guitar"
+      ],
+      "text": "The guitarist who plays the solo in this song did it for free.",
+      "options": [
+        {
+          "id": "true",
+          "text": "True"
+        },
+        {
+          "id": "false",
+          "text": "False"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Eddie Van Halen recorded the solo in Beat It as a favour.",
+      "music": {
+        "title": "Beat It",
+        "artist": "Michael Jackson",
+        "startSeconds": 160
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Beat_It"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-12",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": "en-music-12",
+      "category": "music",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "pop",
+        "80s",
+        "guitar"
+      ],
+      "text": "Gitaristen som spiller soloen i denne sangen, gjorde det helt gratis.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Eddie Van Halen spilte inn soloen i Beat It som en vennetjeneste.",
+      "music": {
+        "title": "Beat It",
+        "artist": "Michael Jackson",
+        "startSeconds": 160
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Beat_It"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-13",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "eurovision",
+        "norway",
+        "2000s"
+      ],
+      "text": "Hvor mange poeng fikk denne sangen da den vant Eurovision i 2009?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 387,
+        "unit": "poeng"
+      },
+      "explanation": "Alexander Rybak satte poengrekord med 387 poeng.",
+      "music": {
+        "title": "Fairytale",
+        "artist": "Alexander Rybak",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Fairytale_(Alexander_Rybak_song)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-14",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "eurovision",
+        "norway",
+        "80s"
+      ],
+      "text": "Denne sangen ga Norge sin aller første seier i Eurovision.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Bobbysocks vant i Göteborg i 1985.",
+      "music": {
+        "title": "La det swinge",
+        "artist": "Bobbysocks",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/La_det_swinge"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-15",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "eurovision",
+        "norway",
+        "90s"
+      ],
+      "text": "Denne låta vant Eurovision for Norge i 1995. Hvor mange ord blir sunget i den norske utgaven?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 25,
+        "unit": "ord"
+      },
+      "explanation": "Nocturne har bare 25 ord. Resten er musikk.",
+      "music": {
+        "title": "Nocturne",
+        "artist": "Secret Garden",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Nocturne_(Secret_Garden_song)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-16",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "norway",
+        "2010s",
+        "humour"
+      ],
+      "text": "Hvorfor ble denne sangen laget?",
+      "options": [
+        {
+          "id": "a",
+          "text": "For å vinne Eurovision"
+        },
+        {
+          "id": "b",
+          "text": "For å redde en dyrehage"
+        },
+        {
+          "id": "c",
+          "text": "For å lære barn dyrelyder"
+        },
+        {
+          "id": "d",
+          "text": "For å reklamere for et talkshow"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Ylvis lagde sangen i 2013 for å reklamere for en ny sesong av talkshowet sitt.",
+      "music": {
+        "title": "The Fox (What Does the Fox Say?)",
+        "artist": "Ylvis",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/The_Fox_(What_Does_the_Fox_Say%3F)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-17",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "christmas",
+        "90s",
+        "pop"
+      ],
+      "text": "Hvilket år kom denne julesangen ut?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1994,
+        "unit": ""
+      },
+      "explanation": "Mariah Carey ga ut All I Want for Christmas Is You høsten 1994.",
+      "music": {
+        "title": "All I Want for Christmas Is You",
+        "artist": "Mariah Carey",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/All_I_Want_for_Christmas_Is_You"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-18",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "new year",
+        "80s",
+        "pop"
+      ],
+      "text": "Hvilket år kom albumet med denne nyttårssangen ut?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1980,
+        "unit": ""
+      },
+      "explanation": "Happy New Year er fra ABBA-albumet Super Trouper fra 1980.",
+      "music": {
+        "title": "Happy New Year",
+        "artist": "ABBA",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Happy_New_Year_(song)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-19",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "rock",
+        "80s"
+      ],
+      "text": "Bandet som spiller denne sangen, kommer fra Tyskland.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "false",
+      "number": null,
+      "explanation": "Europe er et svensk band. Sangen kom i 1986.",
+      "music": {
+        "title": "The Final Countdown",
+        "artist": "Europe",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/The_Final_Countdown_(song)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-20",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "rock",
+        "70s"
+      ],
+      "text": "Hvordan ble den kjente rytmen i starten av denne sangen laget?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Med hester på brostein"
+        },
+        {
+          "id": "b",
+          "text": "Med en trommemaskin"
+        },
+        {
+          "id": "c",
+          "text": "Bandet trampet og klappet"
+        },
+        {
+          "id": "d",
+          "text": "Med basketballer"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Queen spilte inn sin egen tramping og klapping lag på lag.",
+      "music": {
+        "title": "We Will Rock You",
+        "artist": "Queen",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/We_Will_Rock_You"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-music-21",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "music",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "disney",
+        "film music",
+        "90s"
+      ],
+      "text": "Hva betyr tittelen på denne sangen?",
+      "options": [
+        {
+          "id": "a",
+          "text": "God morgen"
+        },
+        {
+          "id": "b",
+          "text": "Takk for maten"
+        },
+        {
+          "id": "c",
+          "text": "Ingen bekymringer"
+        },
+        {
+          "id": "d",
+          "text": "Leve kongen"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Hakuna matata er swahili. «Hakuna» betyr «det finnes ingen».",
+      "music": {
+        "title": "Hakuna Matata",
+        "artist": "Nathan Lane",
+        "startSeconds": 0
+      },
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Hakuna_Matata_(song)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-science-01",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "space"
+      ],
+      "text": "Which planet is closest to the Sun?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Venus"
+        },
+        {
+          "id": "b",
+          "text": "Mars"
+        },
+        {
+          "id": "c",
+          "text": "Mercury"
+        },
+        {
+          "id": "d",
+          "text": "Earth"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Mercury goes around the Sun in just 88 days.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Mercury_(planet)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-01",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-science-01",
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "space"
+      ],
+      "text": "Hvilken planet er nærmest sola?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Venus"
+        },
+        {
+          "id": "b",
+          "text": "Mars"
+        },
+        {
+          "id": "c",
+          "text": "Merkur"
+        },
+        {
+          "id": "d",
+          "text": "Jorda"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Merkur bruker bare 88 dager på en runde rundt sola.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Mercury_(planet)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-science-02",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animals"
+      ],
+      "text": "How many legs does a spider have?",
+      "options": [
+        {
+          "id": "a",
+          "text": "6"
+        },
+        {
+          "id": "b",
+          "text": "10"
+        },
+        {
+          "id": "c",
+          "text": "12"
+        },
+        {
+          "id": "d",
+          "text": "8"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "All spiders have eight legs.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Spider"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-02",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-science-02",
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animals"
+      ],
+      "text": "Hvor mange bein har en edderkopp?",
+      "options": [
+        {
+          "id": "a",
+          "text": "6"
+        },
+        {
+          "id": "b",
+          "text": "10"
+        },
+        {
+          "id": "c",
+          "text": "12"
+        },
+        {
+          "id": "d",
+          "text": "8"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Alle edderkopper har åtte bein.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Spider"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-science-03",
+      "type": "CLOSEST_NUMBER",
+      "language": "en",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "space"
+      ],
+      "text": "About how many times larger than Earth is Jupiter, by volume?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1321,
+        "unit": "times"
+      },
+      "explanation": "Jupiter is the largest planet in the solar system.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Jupiter"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-03",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": "en-science-03",
+      "category": "science",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "space"
+      ],
+      "text": "Omtrent hvor mange ganger større er Jupiter enn jorda, målt i volum?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1321,
+        "unit": "ganger"
+      },
+      "explanation": "Jupiter er den største planeten i solsystemet.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Jupiter"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-science-04",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "plants",
+        "biology"
+      ],
+      "text": "Which gas do plants take in from the air to make food?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Oxygen"
+        },
+        {
+          "id": "b",
+          "text": "Helium"
+        },
+        {
+          "id": "c",
+          "text": "Carbon dioxide"
+        },
+        {
+          "id": "d",
+          "text": "Hydrogen"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Plants use sunlight, water and carbon dioxide in photosynthesis.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Photosynthesis"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-04",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-science-04",
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "plants",
+        "biology"
+      ],
+      "text": "Hvilken gass tar plantene opp fra lufta når de lager mat?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Oksygen"
+        },
+        {
+          "id": "b",
+          "text": "Karbondioksid"
+        },
+        {
+          "id": "c",
+          "text": "Helium"
+        },
+        {
+          "id": "d",
+          "text": "Hydrogen"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Plantene bruker sollys, vann og karbondioksid i fotosyntesen.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Photosynthesis"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-science-05",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "chemistry"
+      ],
+      "text": "What is the chemical symbol for gold?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Au"
+        },
+        {
+          "id": "b",
+          "text": "Ag"
+        },
+        {
+          "id": "c",
+          "text": "Go"
+        },
+        {
+          "id": "d",
+          "text": "Gd"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Au comes from aurum, the Latin word for gold.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Gold"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-05",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-science-05",
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "chemistry"
+      ],
+      "text": "Hva er det kjemiske symbolet for gull?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Ag"
+        },
+        {
+          "id": "b",
+          "text": "Au"
+        },
+        {
+          "id": "c",
+          "text": "Go"
+        },
+        {
+          "id": "d",
+          "text": "Gd"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Au kommer av aurum, det latinske ordet for gull.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Gold"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-science-06",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "geology"
+      ],
+      "text": "Which mineral is at the top of the Mohs hardness scale?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Quartz"
+        },
+        {
+          "id": "b",
+          "text": "Diamond"
+        },
+        {
+          "id": "c",
+          "text": "Topaz"
+        },
+        {
+          "id": "d",
+          "text": "Corundum"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Diamond has a hardness of 10. Corundum is second with 9.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Mohs_scale"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-06",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-science-06",
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "geology"
+      ],
+      "text": "Hvilket mineral ligger øverst på Mohs' hardhetsskala?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Kvarts"
+        },
+        {
+          "id": "b",
+          "text": "Topas"
+        },
+        {
+          "id": "c",
+          "text": "Korund"
+        },
+        {
+          "id": "d",
+          "text": "Diamant"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Diamant har hardhet 10. Korund er nummer to med 9.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Mohs_scale"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-science-07",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "biology",
+        "human body"
+      ],
+      "text": "Which organ makes insulin?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The liver"
+        },
+        {
+          "id": "b",
+          "text": "The kidneys"
+        },
+        {
+          "id": "c",
+          "text": "The stomach"
+        },
+        {
+          "id": "d",
+          "text": "The pancreas"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Insulin is made by special cells in the pancreas.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Insulin"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-07",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-science-07",
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "biology",
+        "human body"
+      ],
+      "text": "Hvilket organ lager insulin?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Leveren"
+        },
+        {
+          "id": "b",
+          "text": "Bukspyttkjertelen"
+        },
+        {
+          "id": "c",
+          "text": "Nyrene"
+        },
+        {
+          "id": "d",
+          "text": "Magesekken"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Insulin lages i egne celler i bukspyttkjertelen.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Insulin"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-science-08",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "chemistry",
+        "earth"
+      ],
+      "text": "Which gas makes up most of the air we breathe?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Oxygen"
+        },
+        {
+          "id": "b",
+          "text": "Carbon dioxide"
+        },
+        {
+          "id": "c",
+          "text": "Nitrogen"
+        },
+        {
+          "id": "d",
+          "text": "Argon"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Dry air is about 78 percent nitrogen and 21 percent oxygen.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Atmosphere_of_Earth"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-08",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-science-08",
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "chemistry",
+        "earth"
+      ],
+      "text": "Hvilken gass er det mest av i lufta vi puster inn?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Oksygen"
+        },
+        {
+          "id": "b",
+          "text": "Karbondioksid"
+        },
+        {
+          "id": "c",
+          "text": "Nitrogen"
+        },
+        {
+          "id": "d",
+          "text": "Argon"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Tørr luft er omtrent 78 prosent nitrogen og 21 prosent oksygen.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Atmosphere_of_Earth"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-science-09",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "physics"
+      ],
+      "text": "Which part of an atom has no electric charge?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The neutron"
+        },
+        {
+          "id": "b",
+          "text": "The proton"
+        },
+        {
+          "id": "c",
+          "text": "The electron"
+        },
+        {
+          "id": "d",
+          "text": "The nucleus"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Protons are positive, and neutrons are neutral.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Neutron"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-09",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-science-09",
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "physics"
+      ],
+      "text": "Hvilken del av et atom har ingen elektrisk ladning?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Protonet"
+        },
+        {
+          "id": "b",
+          "text": "Elektronet"
+        },
+        {
+          "id": "c",
+          "text": "Nøytronet"
+        },
+        {
+          "id": "d",
+          "text": "Kjernen"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Protoner er positive, og nøytroner er nøytrale.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Neutron"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-science-10",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "history",
+        "physics"
+      ],
+      "text": "Who was the first woman to win a Nobel Prize?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Rosalind Franklin"
+        },
+        {
+          "id": "b",
+          "text": "Ada Lovelace"
+        },
+        {
+          "id": "c",
+          "text": "Lise Meitner"
+        },
+        {
+          "id": "d",
+          "text": "Marie Curie"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "She won the physics prize in 1903 and the chemistry prize in 1911.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Marie_Curie"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-10",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-science-10",
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "history",
+        "physics"
+      ],
+      "text": "Hvem var den første kvinnen som fikk en nobelpris?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Marie Curie"
+        },
+        {
+          "id": "b",
+          "text": "Rosalind Franklin"
+        },
+        {
+          "id": "c",
+          "text": "Ada Lovelace"
+        },
+        {
+          "id": "d",
+          "text": "Lise Meitner"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Hun fikk prisen i fysikk i 1903 og i kjemi i 1911.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Marie_Curie"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-science-11",
+      "type": "TRUE_FALSE",
+      "language": "en",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "physics",
+        "space"
+      ],
+      "text": "Sunlight takes about eight minutes to reach Earth.",
+      "options": [
+        {
+          "id": "true",
+          "text": "True"
+        },
+        {
+          "id": "false",
+          "text": "False"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Light travels about 300,000 kilometres per second.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Speed_of_light"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-11",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": "en-science-11",
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "physics",
+        "space"
+      ],
+      "text": "Sollyset bruker omtrent åtte minutter på å nå jorda.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Lyset går omtrent 300 000 kilometer i sekundet.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Speed_of_light"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-science-12",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "HARD",
+      "audience": "ADULTS",
+      "tags": [
+        "physics",
+        "archaeology"
+      ],
+      "text": "What is the approximate half-life of carbon-14?",
+      "options": [
+        {
+          "id": "a",
+          "text": "570 years"
+        },
+        {
+          "id": "b",
+          "text": "57,000 years"
+        },
+        {
+          "id": "c",
+          "text": "5.7 million years"
+        },
+        {
+          "id": "d",
+          "text": "5,700 years"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "That lets scientists date finds up to about 60,000 years old.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Carbon-14"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-12",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-science-12",
+      "category": "science",
+      "difficulty": "HARD",
+      "audience": "ADULTS",
+      "tags": [
+        "physics",
+        "archaeology"
+      ],
+      "text": "Omtrent hvor lang er halveringstida til karbon-14?",
+      "options": [
+        {
+          "id": "a",
+          "text": "570 år"
+        },
+        {
+          "id": "b",
+          "text": "57 000 år"
+        },
+        {
+          "id": "c",
+          "text": "5700 år"
+        },
+        {
+          "id": "d",
+          "text": "5,7 millioner år"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Derfor kan forskere datere funn som er opptil omtrent 60 000 år gamle.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Carbon-14"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-13",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "earth"
+      ],
+      "text": "Hva måles på Richters skala?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vind"
+        },
+        {
+          "id": "b",
+          "text": "Nedbør"
+        },
+        {
+          "id": "c",
+          "text": "Lydstyrke"
+        },
+        {
+          "id": "d",
+          "text": "Jordskjelv"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Skalaen angir hvor kraftig et jordskjelv er.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Richter_scale"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-14",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "space",
+        "norway"
+      ],
+      "text": "Hva er det som lager nordlyset?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Månelys som speiles i isen"
+        },
+        {
+          "id": "b",
+          "text": "Partikler fra sola som treffer atmosfæren"
+        },
+        {
+          "id": "c",
+          "text": "Lyn over Nordpolen"
+        },
+        {
+          "id": "d",
+          "text": "Stjernestøv som brenner opp"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Partikler fra sola kolliderer med atomer høyt oppe i atmosfæren.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Aurora"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-15",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "human body"
+      ],
+      "text": "Omtrent hvor mange knokler har et voksent menneske?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 206,
+        "unit": "knokler"
+      },
+      "explanation": "En voksen har omtrent 206 knokler.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Human_skeleton"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-16",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "human body"
+      ],
+      "text": "En nyfødt baby har flere knokler enn en voksen.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "En nyfødt har rundt 270 knokler, og noen av dem vokser sammen.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Human_skeleton"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-17",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animals"
+      ],
+      "text": "Blåhvalen er det største dyret vi vet om, større enn alle kjente dinosaurer.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Den er det største dyret man vet har levd.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Blue_whale"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-18",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "physics"
+      ],
+      "text": "På et høyt fjell koker vannet ved lavere temperatur enn ved havet.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "På 1905 meters høyde koker vann ved omtrent 93 grader.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Boiling_point"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-19",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "space"
+      ],
+      "text": "Hvilken planet er mest kjent for ringene sine?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mars"
+        },
+        {
+          "id": "b",
+          "text": "Venus"
+        },
+        {
+          "id": "c",
+          "text": "Merkur"
+        },
+        {
+          "id": "d",
+          "text": "Saturn"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Saturn har et stort og tydelig ringsystem.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Solar_System"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-20",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "space",
+        "history"
+      ],
+      "text": "Hvilket år gikk mennesker på månen for første gang?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1969,
+        "unit": ""
+      },
+      "explanation": "Neil Armstrong var først ut, i juli 1969.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Apollo_11"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-21",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "norway",
+        "human body"
+      ],
+      "text": "Hvilken nobelpris fikk May-Britt og Edvard Moser i 2014?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Fysikk"
+        },
+        {
+          "id": "b",
+          "text": "Kjemi"
+        },
+        {
+          "id": "c",
+          "text": "Fred"
+        },
+        {
+          "id": "d",
+          "text": "Medisin"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "De fikk prisen i fysiologi eller medisin for å ha funnet hjernens posisjonssystem.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/May-Britt_Moser"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-22",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "space"
+      ],
+      "text": "Hva slags himmellegeme er sola?",
+      "options": [
+        {
+          "id": "a",
+          "text": "En planet"
+        },
+        {
+          "id": "b",
+          "text": "En stjerne"
+        },
+        {
+          "id": "c",
+          "text": "En måne"
+        },
+        {
+          "id": "d",
+          "text": "En komet"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Sola har 99,86 prosent av all masse i solsystemet.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Solar_System"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-film-01",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animation",
+        "pixar"
+      ],
+      "text": "What is the name of the boy who owns the toys in Toy Story?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Woody"
+        },
+        {
+          "id": "b",
+          "text": "Sid"
+        },
+        {
+          "id": "c",
+          "text": "Andy"
+        },
+        {
+          "id": "d",
+          "text": "Kevin"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Woody is Andy's cowboy doll.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Toy_Story"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-01",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-film-01",
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animation",
+        "pixar"
+      ],
+      "text": "Hva heter gutten som eier lekene i Toy Story?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Andy"
+        },
+        {
+          "id": "b",
+          "text": "Woody"
+        },
+        {
+          "id": "c",
+          "text": "Sid"
+        },
+        {
+          "id": "d",
+          "text": "Kevin"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Woody er cowboydukken til Andy.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Toy_Story"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-film-02",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animation",
+        "pixar"
+      ],
+      "text": "What kind of fish is Nemo in Finding Nemo?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A clownfish"
+        },
+        {
+          "id": "b",
+          "text": "A goldfish"
+        },
+        {
+          "id": "c",
+          "text": "A pufferfish"
+        },
+        {
+          "id": "d",
+          "text": "A cod"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "His friend Dory is a blue tang.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Finding_Nemo"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-02",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-film-02",
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animation",
+        "pixar"
+      ],
+      "text": "Hva slags fisk er Nemo i Oppdrag Nemo?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Klovnefisk"
+        },
+        {
+          "id": "b",
+          "text": "Gullfisk"
+        },
+        {
+          "id": "c",
+          "text": "Kulefisk"
+        },
+        {
+          "id": "d",
+          "text": "Torsk"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Vennen Dory er en blå kirurgfisk.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Finding_Nemo"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-film-03",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animation",
+        "disney"
+      ],
+      "text": "What is the name of Elsa's sister in Frozen?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Olaf"
+        },
+        {
+          "id": "b",
+          "text": "Anna"
+        },
+        {
+          "id": "c",
+          "text": "Rapunzel"
+        },
+        {
+          "id": "d",
+          "text": "Merida"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Anna sets out to find Elsa.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Frozen_(2013_film)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-03",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-film-03",
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animation",
+        "disney"
+      ],
+      "text": "Hva heter søsteren til Elsa i Frost?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Olaf"
+        },
+        {
+          "id": "b",
+          "text": "Anna"
+        },
+        {
+          "id": "c",
+          "text": "Rapunsel"
+        },
+        {
+          "id": "d",
+          "text": "Merida"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Anna drar ut for å finne Elsa.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Frozen_(2013_film)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-film-04",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animation"
+      ],
+      "text": "What animal is Shrek's talkative friend?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A donkey"
+        },
+        {
+          "id": "b",
+          "text": "A horse"
+        },
+        {
+          "id": "c",
+          "text": "A goat"
+        },
+        {
+          "id": "d",
+          "text": "A dog"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Shrek lives in a swamp and would rather be left alone.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Shrek"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-04",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-film-04",
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animation"
+      ],
+      "text": "Hvilket dyr er Shreks pratsomme venn?",
+      "options": [
+        {
+          "id": "a",
+          "text": "En hest"
+        },
+        {
+          "id": "b",
+          "text": "Et esel"
+        },
+        {
+          "id": "c",
+          "text": "En geit"
+        },
+        {
+          "id": "d",
+          "text": "En hund"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Shrek bor i en sump og vil helst være i fred.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Shrek"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-film-05",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "90s",
+        "directors"
+      ],
+      "text": "Who directed Jurassic Park from 1993?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Steven Spielberg"
+        },
+        {
+          "id": "b",
+          "text": "George Lucas"
+        },
+        {
+          "id": "c",
+          "text": "James Cameron"
+        },
+        {
+          "id": "d",
+          "text": "Ridley Scott"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Steven Spielberg directed the dinosaur film from 1993.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Jurassic_Park_(film)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-05",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-film-05",
+      "category": "film",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "90s",
+        "directors"
+      ],
+      "text": "Hvem regisserte Jurassic Park fra 1993?",
+      "options": [
+        {
+          "id": "a",
+          "text": "George Lucas"
+        },
+        {
+          "id": "b",
+          "text": "James Cameron"
+        },
+        {
+          "id": "c",
+          "text": "Steven Spielberg"
+        },
+        {
+          "id": "d",
+          "text": "Ridley Scott"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Steven Spielberg regisserte dinosaurfilmen fra 1993.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Jurassic_Park_(film)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-film-06",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "fantasy"
+      ],
+      "text": "In which country were the Lord of the Rings films shot?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Iceland"
+        },
+        {
+          "id": "b",
+          "text": "New Zealand"
+        },
+        {
+          "id": "c",
+          "text": "Ireland"
+        },
+        {
+          "id": "d",
+          "text": "Canada"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Director Peter Jackson is from New Zealand himself.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/The_Lord_of_the_Rings_(film_series)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-06",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-film-06",
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "fantasy"
+      ],
+      "text": "I hvilket land ble Ringenes herre-filmene spilt inn?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Island"
+        },
+        {
+          "id": "b",
+          "text": "Irland"
+        },
+        {
+          "id": "c",
+          "text": "New Zealand"
+        },
+        {
+          "id": "d",
+          "text": "Canada"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Regissøren Peter Jackson er selv fra New Zealand.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/The_Lord_of_the_Rings_(film_series)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-film-07",
+      "type": "CLOSEST_NUMBER",
+      "language": "en",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "90s",
+        "oscars"
+      ],
+      "text": "How many Oscars did Titanic win?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 11,
+        "unit": "Oscars"
+      },
+      "explanation": "Titanic shares the record with Ben-Hur and The Return of the King.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Titanic_(1997_film)",
+          "https://en.wikipedia.org/wiki/The_Lord_of_the_Rings_(film_series)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-07",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": "en-film-07",
+      "category": "film",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "90s",
+        "oscars"
+      ],
+      "text": "Hvor mange Oscar-statuetter vant Titanic?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 11,
+        "unit": "Oscar"
+      },
+      "explanation": "Titanic deler rekorden med Ben-Hur og Atter en konge.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Titanic_(1997_film)",
+          "https://en.wikipedia.org/wiki/The_Lord_of_the_Rings_(film_series)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-film-08",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "animation",
+        "pixar",
+        "90s"
+      ],
+      "text": "What was the first full-length film made entirely with computer animation?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Shrek"
+        },
+        {
+          "id": "b",
+          "text": "Antz"
+        },
+        {
+          "id": "c",
+          "text": "Toy Story"
+        },
+        {
+          "id": "d",
+          "text": "Ice Age"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Toy Story came out in 1995.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Toy_Story"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-08",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-film-08",
+      "category": "film",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "animation",
+        "pixar",
+        "90s"
+      ],
+      "text": "Hva var den første lange spillefilmen som ble laget helt med dataanimasjon?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Shrek"
+        },
+        {
+          "id": "b",
+          "text": "Antz"
+        },
+        {
+          "id": "c",
+          "text": "Istid"
+        },
+        {
+          "id": "d",
+          "text": "Toy Story"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Toy Story kom i 1995.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Toy_Story"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-film-09",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "directors",
+        "science fiction"
+      ],
+      "text": "Who directed Inception?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Denis Villeneuve"
+        },
+        {
+          "id": "b",
+          "text": "David Fincher"
+        },
+        {
+          "id": "c",
+          "text": "Christopher Nolan"
+        },
+        {
+          "id": "d",
+          "text": "Quentin Tarantino"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Christopher Nolan both wrote and directed the film.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Inception"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-09",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-film-09",
+      "category": "film",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "directors",
+        "science fiction"
+      ],
+      "text": "Hvem regisserte Inception?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Denis Villeneuve"
+        },
+        {
+          "id": "b",
+          "text": "Christopher Nolan"
+        },
+        {
+          "id": "c",
+          "text": "David Fincher"
+        },
+        {
+          "id": "d",
+          "text": "Quentin Tarantino"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Christopher Nolan både skrev og regisserte filmen.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Inception"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-film-10",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "oscars"
+      ],
+      "text": "Which was the first film not in English to win the Oscar for Best Picture?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Parasite"
+        },
+        {
+          "id": "b",
+          "text": "Roma"
+        },
+        {
+          "id": "c",
+          "text": "Life Is Beautiful"
+        },
+        {
+          "id": "d",
+          "text": "Amélie"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "The South Korean film won in 2020.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Parasite_(2019_film)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-10",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-film-10",
+      "category": "film",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "oscars"
+      ],
+      "text": "Hva var den første filmen på et annet språk enn engelsk som vant Oscar for beste film?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Parasitt"
+        },
+        {
+          "id": "b",
+          "text": "Roma"
+        },
+        {
+          "id": "c",
+          "text": "Livet er herlig"
+        },
+        {
+          "id": "d",
+          "text": "Amélie fra Montmartre"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Den sørkoreanske filmen vant i 2020.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Parasite_(2019_film)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "en-film-11",
+      "type": "MULTIPLE_CHOICE",
+      "language": "en",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "HARD",
+      "audience": "ADULTS",
+      "tags": [
+        "60s",
+        "directors"
+      ],
+      "text": "Who directed Psycho from 1960?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Stanley Kubrick"
+        },
+        {
+          "id": "b",
+          "text": "Orson Welles"
+        },
+        {
+          "id": "c",
+          "text": "Billy Wilder"
+        },
+        {
+          "id": "d",
+          "text": "Alfred Hitchcock"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "The famous shower scene was filmed in December 1959.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Psycho_(1960_film)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-11",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": "en-film-11",
+      "category": "film",
+      "difficulty": "HARD",
+      "audience": "ADULTS",
+      "tags": [
+        "60s",
+        "directors"
+      ],
+      "text": "Hvem regisserte Psycho fra 1960?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Stanley Kubrick"
+        },
+        {
+          "id": "b",
+          "text": "Alfred Hitchcock"
+        },
+        {
+          "id": "c",
+          "text": "Orson Welles"
+        },
+        {
+          "id": "d",
+          "text": "Billy Wilder"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Den berømte dusjscenen ble spilt inn i desember 1959.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Psycho_(1960_film)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-12",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "norway",
+        "animation",
+        "70s"
+      ],
+      "text": "Hva heter racerbilen til Reodor Felgen i Flåklypa Grand Prix?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Lynet McQueen"
+        },
+        {
+          "id": "b",
+          "text": "Il Tempo Gigante"
+        },
+        {
+          "id": "c",
+          "text": "Herbie"
+        },
+        {
+          "id": "d",
+          "text": "Den blå lyn"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Ivo Caprinos film kom i 1975.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/The_Pinchcliffe_Grand_Prix"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-13",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "norway",
+        "animation",
+        "70s"
+      ],
+      "text": "Hvilket år kom Flåklypa Grand Prix på kino?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1975,
+        "unit": ""
+      },
+      "explanation": "Filmen ble regissert av Ivo Caprino.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/The_Pinchcliffe_Grand_Prix"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-14",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "norway",
+        "comedy"
+      ],
+      "text": "Hva heter lederen av Olsenbanden?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Benny"
+        },
+        {
+          "id": "b",
+          "text": "Kjell"
+        },
+        {
+          "id": "c",
+          "text": "Ivo Caprino"
+        },
+        {
+          "id": "d",
+          "text": "Egon Olsen"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "I de norske filmene ble Egon spilt av Arve Opsahl.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://snl.no/Olsenbanden"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-15",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "norway",
+        "history"
+      ],
+      "text": "Hvem spiller hovedrollen som Max Manus i filmen fra 2008?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Nicolai Cleve Broch"
+        },
+        {
+          "id": "b",
+          "text": "Pål Sverre Hagen"
+        },
+        {
+          "id": "c",
+          "text": "Aksel Hennie"
+        },
+        {
+          "id": "d",
+          "text": "Jakob Oftebro"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "De tre andre er også med i filmen, men i andre roller.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Max_Manus:_Man_of_War"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-16",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "christmas",
+        "90s",
+        "comedy"
+      ],
+      "text": "Hva heter gutten som blir glemt hjemme i Alene hjemme?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Buzz"
+        },
+        {
+          "id": "b",
+          "text": "Jeff"
+        },
+        {
+          "id": "c",
+          "text": "Kevin"
+        },
+        {
+          "id": "d",
+          "text": "Andy"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Kevin ble spilt av Macaulay Culkin i filmen fra 1990.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Home_Alone"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-17",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animation",
+        "disney"
+      ],
+      "text": "Hva heter faren til Simba i Løvenes konge?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Scar"
+        },
+        {
+          "id": "b",
+          "text": "Mufasa"
+        },
+        {
+          "id": "c",
+          "text": "Rafiki"
+        },
+        {
+          "id": "d",
+          "text": "Zazu"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Mufasa er konge når Simba blir født.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/The_Lion_King"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-18",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "fantasy",
+        "harry potter"
+      ],
+      "text": "Hva heter trollmannsskolen til Harry Potter på norsk?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Griffing"
+        },
+        {
+          "id": "b",
+          "text": "Smygard"
+        },
+        {
+          "id": "c",
+          "text": "Ravnklo"
+        },
+        {
+          "id": "d",
+          "text": "Galtvort"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "De tre andre er hus på skolen.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://snl.no/Harry_Potter"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-19",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "norway",
+        "action"
+      ],
+      "text": "Hvor foregår katastrofefilmen Bølgen fra 2015?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Flåm"
+        },
+        {
+          "id": "b",
+          "text": "Odda"
+        },
+        {
+          "id": "c",
+          "text": "Lofoten"
+        },
+        {
+          "id": "d",
+          "text": "Geiranger"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "I filmen raser fjellet Åkerneset ut i fjorden.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/The_Wave_(2015_film)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-20",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "norway",
+        "history"
+      ],
+      "text": "Hvilket år seilte Thor Heyerdahl over Stillehavet, slik vi ser i filmen Kon-Tiki?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1947,
+        "unit": ""
+      },
+      "explanation": "Kon-Tiki var en flåte av balsatre som gikk fra Peru til Polynesia.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Kon-Tiki_(2012_film)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-21",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "christmas",
+        "animation"
+      ],
+      "text": "Hva prøver Grinchen å stjele?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Julen"
+        },
+        {
+          "id": "b",
+          "text": "Månen"
+        },
+        {
+          "id": "c",
+          "text": "Sola"
+        },
+        {
+          "id": "d",
+          "text": "Bursdagen til kongen"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Han tar både gavene, pynten, maten og juletrærne i Whoville.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/How_the_Grinch_Stole_Christmas!"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-22",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "fantasy",
+        "oscars"
+      ],
+      "text": "Den siste Ringenes herre-filmen vant like mange Oscar som Titanic.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Atter en konge og Titanic vant elleve hver.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/The_Lord_of_the_Rings_(film_series)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-23",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animation"
+      ],
+      "text": "Shrek bor i et slott når filmen starter.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "false",
+      "number": null,
+      "explanation": "Shrek bor i en sump.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Shrek"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-01",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "geography"
+      ],
+      "text": "Hvor mange meter høyt er Galdhøpiggen?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 2469,
+        "unit": "meter"
+      },
+      "explanation": "Galdhøpiggen er Norges høyeste fjell.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Galdh%C3%B8piggen"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-02",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "geography"
+      ],
+      "text": "Hva heter Norges lengste elv?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tana"
+        },
+        {
+          "id": "b",
+          "text": "Numedalslågen"
+        },
+        {
+          "id": "c",
+          "text": "Drammenselva"
+        },
+        {
+          "id": "d",
+          "text": "Glomma"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Glomma er 621 kilometer lang.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Glomma"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-03",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "geography"
+      ],
+      "text": "Hvor mange kilometer lang er Sognefjorden?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 205,
+        "unit": "kilometer"
+      },
+      "explanation": "Sognefjorden er Norges lengste og dypeste fjord, 1308 meter på det dypeste.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Sognefjord"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-04",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "geography"
+      ],
+      "text": "Hvor mange meter over Lysefjorden ligger Preikestolen?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 604,
+        "unit": "meter"
+      },
+      "explanation": "Preikestolen stikker ut 604 meter over fjorden.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Preikestolen"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-05",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "sport",
+        "90s"
+      ],
+      "text": "Hvor ble OL på ski og skøyter arrangert i Norge i 1994?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Oslo"
+        },
+        {
+          "id": "b",
+          "text": "Trondheim"
+        },
+        {
+          "id": "c",
+          "text": "Lillehammer"
+        },
+        {
+          "id": "d",
+          "text": "Tromsø"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Vinter-OL 1994 ble holdt på Lillehammer.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/1994_Winter_Olympics"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-06",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "geography"
+      ],
+      "text": "Hvor mange fylker har Norge i 2026?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 15,
+        "unit": "fylker"
+      },
+      "explanation": "Norge har hatt 15 fylker siden 1. januar 2024.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Counties_of_Norway"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-07",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "history"
+      ],
+      "text": "Hvor ble Grunnloven underskrevet i 1814?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Akershus festning"
+        },
+        {
+          "id": "b",
+          "text": "Eidsvoll"
+        },
+        {
+          "id": "c",
+          "text": "Nidarosdomen"
+        },
+        {
+          "id": "d",
+          "text": "Bergenhus"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Den ble underskrevet 17. mai 1814.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Constitution_of_Norway"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-08",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "geography"
+      ],
+      "text": "Norge har landegrense mot Russland.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Grensa går ved Sør-Varanger og er nesten 196 kilometer lang.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Norway%E2%80%93Russia_border"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-09",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "inventions"
+      ],
+      "text": "Hvilken ting på kjøkkenet fant nordmannen Thor Bjørklund opp i 1925?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Binderset"
+        },
+        {
+          "id": "b",
+          "text": "Potetskrelleren"
+        },
+        {
+          "id": "c",
+          "text": "Vaffeljernet"
+        },
+        {
+          "id": "d",
+          "text": "Ostehøvelen"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Ostehøvelen ble funnet opp i Norge i 1925.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Cheese_slicer"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-10",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "history"
+      ],
+      "text": "Hvilket år kom Roald Amundsen fram til Sydpolen?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1911,
+        "unit": ""
+      },
+      "explanation": "Amundsen og fire andre var først på Sydpolen, i desember 1911.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Roald_Amundsen"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-11",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "geography"
+      ],
+      "text": "Verdens lengste veitunnel ligger i Norge.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Lærdalstunnelen er 24,51 kilometer lang og har hatt rekorden siden 2000.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/L%C3%A6rdal_Tunnel"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-12",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animals"
+      ],
+      "text": "Hva slags dyr er Nils Olav, som har høy rang i den norske Kongens garde?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Pingvin"
+        },
+        {
+          "id": "b",
+          "text": "Elg"
+        },
+        {
+          "id": "c",
+          "text": "Hund"
+        },
+        {
+          "id": "d",
+          "text": "Isbjørn"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Kongepingvinen bor i dyrehagen i Edinburgh og er generalmajor.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Nils_Olav"
+        ],
+        "note": null
+      }
+    }
+  ]
+}

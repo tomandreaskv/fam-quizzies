@@ -1,0 +1,65 @@
+import type { Question } from './api'
+import { useTexts, type Texts } from './texts'
+
+/** What a question looks like. Music and family questions stand out more than their type does. */
+export type Kind = 'choice' | 'truth' | 'closest' | 'music' | 'family'
+
+const KIND_OF_TYPE = { MULTIPLE_CHOICE: 'choice', TRUE_FALSE: 'truth', CLOSEST_NUMBER: 'closest' } as const
+
+export function kindOf(q: Pick<Question, 'type' | 'category' | 'music'>): Kind {
+  if (q.music) return 'music'
+  return q.category === 'family' ? 'family' : KIND_OF_TYPE[q.type]
+}
+
+export function kindName(t: Texts, q: Pick<Question, 'type' | 'category' | 'music'>): string {
+  const kind = kindOf(q)
+  return kind === 'music' || kind === 'family' ? t.category[kind] : t.type[q.type]
+}
+
+const PATHS = {
+  choice: 'M4 6h3M4 12h3M4 18h3M11 6h9M11 12h9M11 18h9',
+  truth: 'M3 12l4 4 7-9M15 14l6 6M21 14l-6 6',
+  closest: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8M12 12h.01',
+  music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0',
+  family: 'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',
+  check: 'M4 12.5l5.5 5.5L20 7',
+  cross: 'M5 5l14 14M19 5L5 19',
+  up: 'M12 19V5M6 11l6-6 6 6',
+  down: 'M12 5v14M6 13l6 6 6-6',
+  lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+}
+
+export function Icon({ name }: { name: keyof typeof PATHS }) {
+  return (
+    <svg className="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d={PATHS[name]} />
+    </svg>
+  )
+}
+
+/** One coloured block for each question, so a quiz can be recognised at a glance. */
+export function Blocks({ questions, icons = false, current }: {
+  questions: Pick<Question, 'id' | 'type' | 'category' | 'music'>[]
+  icons?: boolean
+  current?: number
+}) {
+  return (
+    <div className={icons ? 'blocks with-icons' : 'blocks'} aria-hidden="true">
+      {questions.map((q, i) => (
+        <div key={q.id} className={`kind-${kindOf(q)}${i === current ? ' current' : ''}${current !== undefined && i < current ? ' played' : ''}`}>
+          {icons && <Icon name={kindOf(q)} />}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function KindLabel({ question }: { question: Question }) {
+  const t = useTexts()
+  return (
+    <div className="kind-label">
+      <Icon name={kindOf(question)} />
+      {kindName(t, question)}
+    </div>
+  )
+}

@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "nb-01",
+      "language": "nb",
+      "type": "MULTIPLE_CHOICE",
+      "text": "Hvem i familien har en gang ___?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-01",
+      "language": "en",
+      "type": "MULTIPLE_CHOICE",
+      "text": "Who in the family once ___?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-02",
+      "language": "nb",
+      "type": "MULTIPLE_CHOICE",
+      "text": "Hvem glemte ___ da vi skulle til ___?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-02",
+      "language": "en",
+      "type": "MULTIPLE_CHOICE",
+      "text": "Who forgot ___ when we were going to ___?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-03",
+      "language": "nb",
+      "type": "MULTIPLE_CHOICE",
+      "text": "Hva var yndlingsleken til ___ som barn?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-03",
+      "language": "en",
+      "type": "MULTIPLE_CHOICE",
+      "text": "What was ___'s favourite toy as a child?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-04",
+      "language": "nb",
+      "type": "MULTIPLE_CHOICE",
+      "text": "Hva drømte ___ om å bli som liten?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-04",
+      "language": "en",
+      "type": "MULTIPLE_CHOICE",
+      "text": "What did ___ dream of becoming as a child?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-05",
+      "language": "nb",
+      "type": "MULTIPLE_CHOICE",
+      "text": "Hvor dro ___ på sin aller første ferie?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-05",
+      "language": "en",
+      "type": "MULTIPLE_CHOICE",
+      "text": "Where did ___ go on their very first holiday?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-06",
+      "language": "nb",
+      "type": "MULTIPLE_CHOICE",
+      "text": "Hva er det ___ alltid sier når ___?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-06",
+      "language": "en",
+      "type": "MULTIPLE_CHOICE",
+      "text": "What does ___ always say when ___?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-07",
+      "language": "nb",
+      "type": "MULTIPLE_CHOICE",
+      "text": "Hvem i familien liker absolutt ikke ___?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-07",
+      "language": "en",
+      "type": "MULTIPLE_CHOICE",
+      "text": "Who in the family can't stand ___?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-08",
+      "language": "nb",
+      "type": "MULTIPLE_CHOICE",
+      "text": "Hva het det første kjæledyret til ___?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-08",
+      "language": "en",
+      "type": "MULTIPLE_CHOICE",
+      "text": "What was the name of ___'s first pet?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-09",
+      "language": "nb",
+      "type": "MULTIPLE_CHOICE",
+      "text": "Hvilken sang synger ___ alltid med på?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-09",
+      "language": "en",
+      "type": "MULTIPLE_CHOICE",
+      "text": "Which song does ___ always sing along to?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-10",
+      "language": "nb",
+      "type": "MULTIPLE_CHOICE",
+      "text": "Hva var den første jobben til ___?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-10",
+      "language": "en",
+      "type": "MULTIPLE_CHOICE",
+      "text": "What was ___'s first job?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-11",
+      "language": "nb",
+      "type": "TRUE_FALSE",
+      "text": "___ har en gang ___.",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-11",
+      "language": "en",
+      "type": "TRUE_FALSE",
+      "text": "___ once ___.",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-12",
+      "language": "nb",
+      "type": "TRUE_FALSE",
+      "text": "___ og ___ har gått på samme skole.",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-12",
+      "language": "en",
+      "type": "TRUE_FALSE",
+      "text": "___ and ___ went to the same school.",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-13",
+      "language": "nb",
+      "type": "TRUE_FALSE",
+      "text": "___ har møtt ___ i virkeligheten.",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-13",
+      "language": "en",
+      "type": "TRUE_FALSE",
+      "text": "___ has met ___ in real life.",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-14",
+      "language": "nb",
+      "type": "CLOSEST_NUMBER",
+      "text": "Hvor mange ___ har ___?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-14",
+      "language": "en",
+      "type": "CLOSEST_NUMBER",
+      "text": "How many ___ does ___ have?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-15",
+      "language": "nb",
+      "type": "CLOSEST_NUMBER",
+      "text": "Hvilket år flyttet ___ til ___?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-15",
+      "language": "en",
+      "type": "CLOSEST_NUMBER",
+      "text": "In which year did ___ move to ___?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-16",
+      "language": "nb",
+      "type": "CLOSEST_NUMBER",
+      "text": "Hvor mange land har ___ besøkt?",
+      "unit": "land",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-16",
+      "language": "en",
+      "type": "CLOSEST_NUMBER",
+      "text": "How many countries has ___ visited?",
+      "unit": "countries",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-17",
+      "language": "nb",
+      "type": "CLOSEST_NUMBER",
+      "text": "Hvor mange minutter bruker ___ på ___?",
+      "unit": "minutter",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-17",
+      "language": "en",
+      "type": "CLOSEST_NUMBER",
+      "text": "How many minutes does ___ spend on ___?",
+      "unit": "minutes",
+      "source": "BUNDLED"
+    }
+  ]
+}
