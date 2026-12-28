@@ -44,7 +44,7 @@ export function App() {
     })
 
   const generate = (quiz: QuizRequest, answers: Answer[]) =>
-    run('Writing new questions. This can take a minute', async () => {
+    run('Writing questions and checking each one. This can take a few minutes', async () => {
       const ids = await api.generate(quiz, answers)
       await play(quiz, ids)
     })

@@ -63,6 +63,19 @@ export function Play({ questions, clipSeconds, onDone }: Props) {
             {q.explanation}
             {q.music && ` The song is ${q.music.title} by ${q.music.artist}.`}
           </p>
+          {q.sources.length > 0 && (
+            <p className="sources">
+              Checked against{' '}
+              {q.sources.map((url, i) => (
+                <span key={url}>
+                  {i > 0 && ', '}
+                  <a href={url} target="_blank" rel="noreferrer">
+                    {new URL(url).hostname.replace(/^www\./, '')}
+                  </a>
+                </span>
+              ))}
+            </p>
+          )}
           <button className="primary" autoFocus onClick={next}>
             {last ? 'See the result' : 'Next question'}
           </button>

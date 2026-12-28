@@ -43,16 +43,30 @@ public record Question(
             int timesUsed,
             Instant lastUsedAt,
             LocalDate validUntil,
-            boolean flagged) {}
+            boolean flagged,
+            Instant verifiedAt,
+            List<String> sources) {
+
+        public Meta {
+            sources = sources == null ? List.of() : List.copyOf(sources);
+        }
+    }
 
     Question used(Instant now) {
         return withMeta(new Meta(meta.difficulty, meta.audience, meta.language, meta.tags, meta.source,
-                meta.createdAt, meta.timesUsed + 1, now, meta.validUntil, meta.flagged));
+                meta.createdAt, meta.timesUsed + 1, now, meta.validUntil, meta.flagged, meta.verifiedAt, meta.sources));
     }
 
     Question flagged() {
         return withMeta(new Meta(meta.difficulty, meta.audience, meta.language, meta.tags, meta.source,
-                meta.createdAt, meta.timesUsed, meta.lastUsedAt, meta.validUntil, true));
+                meta.createdAt, meta.timesUsed, meta.lastUsedAt, meta.validUntil, true, meta.verifiedAt, meta.sources));
+    }
+
+    /** The checker's explanation replaces the writer's, because only the checker looked the facts up. */
+    Question verified(Instant now, String checkedExplanation, List<String> sources) {
+        return new Question(id, category, text, options, correctIndex, checkedExplanation, music,
+                new Meta(meta.difficulty, meta.audience, meta.language, meta.tags, meta.source, meta.createdAt,
+                        meta.timesUsed, meta.lastUsedAt, meta.validUntil, meta.flagged, now, sources));
     }
 
     private Question withMeta(Meta m) {

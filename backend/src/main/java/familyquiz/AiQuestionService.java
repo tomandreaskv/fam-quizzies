@@ -1,15 +1,6 @@
 package familyquiz;
 
-import com.anthropic.client.AnthropicClient;
-import com.anthropic.client.okhttp.AnthropicOkHttpClient;
-import com.anthropic.errors.AnthropicException;
-import com.anthropic.errors.PermissionDeniedException;
-import com.anthropic.errors.RateLimitException;
-import com.anthropic.errors.UnauthorizedException;
-import com.anthropic.models.beta.AnthropicBeta;
 import com.anthropic.models.beta.messages.BetaOutputConfig;
-import com.anthropic.models.beta.messages.BetaStopReason;
-import com.anthropic.models.beta.messages.MessageCreateParams;
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -20,22 +11,16 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/** Asks Claude for follow-up questions to the player, and then for new quiz questions. */
+/** Asks the AI for follow-up questions to the player, then for new quiz questions, and saves those that pass the check. */
 @Service
 public class AiQuestionService {
     private static final Logger log = LoggerFactory.getLogger(AiQuestionService.class);
-
-    /** The message is shown to the player. */
-    public static class AiUnavailableException extends RuntimeException {
-        AiUnavailableException(String message, Throwable cause) {
-            super(message, cause);
-        }
-    }
 
     public record FollowUp(
             String question,
@@ -62,13 +47,19 @@ public class AiQuestionService {
 
     record GeneratedList(List<Generated> questions) {}
 
+    private static final int MAX_ROUNDS = 2;
+
     private final QuestionStore store;
+    private final QuestionChecker checker;
+    private final ClaudeGateway claude;
     private final Clock clock;
     private final String model;
-    private AnthropicClient client;
 
-    public AiQuestionService(QuestionStore store, Clock clock, @Value("${quiz.ai-model}") String model) {
+    public AiQuestionService(QuestionStore store, QuestionChecker checker, ClaudeGateway claude, Clock clock,
+            @Value("${quiz.ai-model}") String model) {
         this.store = store;
+        this.checker = checker;
+        this.claude = claude;
         this.clock = clock;
         this.model = model;
     }
@@ -81,15 +72,39 @@ public class AiQuestionService {
                 they will enjoy, such as era, subtopic or region. Do not ask about anything already given above.
                 Write in %s.
                 """.formatted(describe(r), languageName(r));
-        return ask(prompt, FollowUps.class, BetaOutputConfig.Effort.LOW).followUps();
+        return claude.ask(model, prompt, FollowUps.class, BetaOutputConfig.Effort.LOW).value().followUps();
     }
 
-    /** Writes new questions, stores the valid ones, and returns those. */
-    public List<Question> generate(QuizRequest r, int howMany, List<Answer> answers) {
+    /**
+     * Writes new questions, has each one checked, saves those that pass, and returns them. It writes a few extra,
+     * and tries once more if too many are rejected, so the result can be more or fewer than {@code needed}.
+     */
+    public List<Question> generate(QuizRequest r, int needed, List<Answer> answers) {
+        var saved = new ArrayList<Question>();
+        var rejected = new ArrayList<Question>();
+        for (int round = 1; round <= MAX_ROUNDS && saved.size() < needed; round++) {
+            int missing = needed - saved.size();
+            var written = write(r, missing + Math.ceilDiv(missing, 4), answers, rejected);
+            var passed = checker.check(written);
+            var added = store.addNew(passed);
+            saved.addAll(added);
+            var passedIds = passed.stream().map(Question::id).collect(Collectors.toSet());
+            written.stream().filter(q -> !passedIds.contains(q.id())).forEach(rejected::add);
+            log.info("Round {} for {}: {} written, {} passed the check, {} saved", round, r.category(),
+                    written.size(), passed.size(), added.size());
+        }
+        if (saved.isEmpty()) {
+            throw new AiUnavailableException("No new question passed the check. Try other choices.", null);
+        }
+        return saved;
+    }
+
+    private List<Question> write(QuizRequest r, int howMany, List<Answer> answers, List<Question> rejected) {
         String wishes = answers.stream().filter(a -> a.answer() != null && !a.answer().isBlank())
                 .map(a -> "- " + a.question() + " " + a.answer()).collect(Collectors.joining("\n"));
         // Newest first, because those are the ones the model is most likely to write again.
-        String existing = store.all().reversed().stream().filter(q -> q.category().equals(r.category())).limit(200)
+        var stored = store.all().reversed().stream().filter(q -> q.category().equals(r.category())).limit(200);
+        String existing = Stream.concat(rejected.stream(), stored)
                 .map(q -> "- " + q.text() + (q.music() == null ? "" : " [" + q.music().title() + "]"))
                 .collect(Collectors.joining("\n"));
         String prompt = """
@@ -106,20 +121,18 @@ public class AiQuestionService {
                 - Do not give the answer away in the question.
                 %s
 
-                These are already stored, so do not repeat them:
+                These are already stored or were rejected, so do not repeat them:
                 %s
                 """.formatted(howMany, describe(r), LocalDate.now(clock.withZone(ZoneOffset.UTC)),
                 wishes.isEmpty() ? "- nothing more" : wishes, languageName(r), songRule(r),
                 existing.isEmpty() ? "- none" : existing);
 
         var valid = new ArrayList<Question>();
-        for (Generated g : ask(prompt, GeneratedList.class, BetaOutputConfig.Effort.MEDIUM).questions()) {
+        for (Generated g : claude.ask(model, prompt, GeneratedList.class, BetaOutputConfig.Effort.MEDIUM).value().questions()) {
             Question q = toQuestion(g, r);
             if (q != null) valid.add(q);
         }
-        var added = store.addNew(valid);
-        log.info("AI added {} of {} requested questions for {}", added.size(), howMany, r.category());
-        return added;
+        return valid;
     }
 
     /** Returns null when the model's question can't be used. */
@@ -140,7 +153,8 @@ public class AiQuestionService {
         return new Question(UUID.randomUUID().toString(), r.category(), g.text(), options,
                 options.indexOf(g.correctAnswer()), g.explanation(), music,
                 new Question.Meta(r.difficulty() != null ? r.difficulty() : g.difficulty(), g.audience(), r.language(),
-                        tags, "ai", clock.instant(), 0, null, parseDate(g.validUntil()), false));
+                        tags, "ai", clock.instant(), 0, null, parseDate(g.validUntil()), false,
+                        null, List.of()));
     }
 
     private static LocalDate parseDate(String s) {
@@ -171,43 +185,10 @@ public class AiQuestionService {
     }
 
     private static String languageName(QuizRequest r) {
-        return r.language().equals("no") ? "Norwegian (bokmål)" : "English";
+        return languageName(r.language());
     }
 
-    private <T> T ask(String prompt, Class<T> answerType, BetaOutputConfig.Effort effort) {
-        try {
-            var params = MessageCreateParams.builder()
-                    .model(model)
-                    .maxTokens(16000L)
-                    // If a safety filter wrongly refuses, the API retries on another Claude model.
-                    .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
-                    .fallbacksDefault()
-                    .outputConfig(BetaOutputConfig.builder().effort(effort).build())
-                    .outputConfig(answerType)
-                    .addUserMessage(prompt)
-                    .build();
-            var response = client().beta().messages().create(params);
-            var stop = response.stopReason().orElse(null);
-            if (!BetaStopReason.END_TURN.equals(stop)) {
-                log.warn("AI response not usable, stop reason {}", stop);
-                throw new AiUnavailableException("The AI could not write questions for this. Try other choices.", null);
-            }
-            return response.content().stream().flatMap(b -> b.text().stream())
-                    .reduce((first, last) -> last)
-                    .orElseThrow(() -> new AiUnavailableException("The AI sent an empty answer. Try again.", null))
-                    .text();
-        } catch (UnauthorizedException | PermissionDeniedException e) {
-            throw new AiUnavailableException("The AI key was not accepted. Check ANTHROPIC_API_KEY.", e);
-        } catch (RateLimitException e) {
-            throw new AiUnavailableException("The AI is busy. Wait a minute and try again.", e);
-        } catch (AnthropicException e) {
-            log.warn("AI request failed", e);
-            throw new AiUnavailableException("Could not reach the AI. Check the key and the network.", e);
-        }
-    }
-
-    private synchronized AnthropicClient client() {
-        if (client == null) client = AnthropicOkHttpClient.fromEnv();
-        return client;
+    static String languageName(String code) {
+        return code.equals("no") ? "Norwegian (bokmål)" : "English";
     }
 }

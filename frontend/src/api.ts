@@ -43,6 +43,7 @@ export interface Question {
   hasAudioFile: boolean
   difficulty: Difficulty
   source: string
+  sources: string[]
 }
 
 async function call<T>(path: string, body?: unknown): Promise<T> {

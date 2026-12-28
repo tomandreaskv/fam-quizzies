@@ -1,6 +1,5 @@
 package familyquiz;
 
-import familyquiz.AiQuestionService.AiUnavailableException;
 import familyquiz.AiQuestionService.Answer;
 import familyquiz.AiQuestionService.FollowUp;
 import jakarta.validation.Valid;
@@ -31,7 +30,7 @@ public class QuizController {
 
     /** The answer is included, since the first version trusts players not to look. */
     public record QuizQuestion(String id, String text, List<String> options, int correctIndex, String explanation,
-            Question.Music music, boolean hasAudioFile, Question.Difficulty difficulty, String source) {}
+            Question.Music music, boolean hasAudioFile, Question.Difficulty difficulty, String source, List<String> sources) {}
 
     private final QuizService quizzes;
     private final AiQuestionService ai;
@@ -60,7 +59,7 @@ public class QuizController {
         return ai.followUps(quiz);
     }
 
-    /** Adds only as many questions as the store is missing, and returns their ids. */
+    /** Has the AI write and check what the store is missing, and returns the ids of the saved questions. */
     @PostMapping("/ai/questions")
     List<String> generate(@Valid @RequestBody GenerateRequest body) {
         int missing = quizzes.coverage(body.quiz()).missing();
@@ -73,7 +72,7 @@ public class QuizController {
         return quizzes.draw(body.quiz(), body.preferredIds()).stream()
                 .map(q -> new QuizQuestion(q.id(), q.text(), q.options(), q.correctIndex(), q.explanation(), q.music(),
                         q.music() != null && audio.find(q.music()).isPresent(), q.meta().difficulty(),
-                        q.meta().source()))
+                        q.meta().source(), q.meta().sources()))
                 .toList();
     }
 

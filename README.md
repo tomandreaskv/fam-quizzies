@@ -27,12 +27,24 @@ The first start copies 36 questions into `backend/data/questions.json`. Each one
 | `timesUsed`, `lastUsedAt` | A question played in the last 30 days counts as used up |
 | `validUntil` | Dropping facts that go out of date |
 | `flagged` | Set by "This question is wrong", and never used again |
+| `verifiedAt`, `sources` | When the second AI confirmed the answer, and the pages it used |
 | `source`, `createdAt` | Telling bundled questions (`seed`) from AI ones (`ai`) |
 
 If fewer unplayed questions match than the player asked for, the AI asks a few follow-up questions and writes only the
-missing ones. They are saved in the same file. AI questions are not fact-checked.
+missing ones, plus a few spares.
 
-The AI model is set by `quiz.ai-model` in `application.properties`. Claude Opus 5.6 needs 30-day data retention on the
+A second AI then checks every new question before it is saved:
+
+1. It gets the question and the options, but not which one the writer marked as correct.
+2. It searches the web and works out the answer itself.
+3. The question is saved only if both agree on exactly one answer and a page from the search confirms it.
+
+Rejected questions are logged and dropped, and the writer gets one more try if too few pass. The sources are shown after
+each answer. This makes mistakes much less likely, but not impossible. The 36 bundled questions have not been through
+this check.
+
+The writer and the checker are set by `quiz.ai-model` and `quiz.ai-checker-model` in `application.properties`. The
+check uses up to two web searches per question, which cost extra on the Anthropic account. Claude Opus 5.6 needs 30-day data retention on the
 Anthropic account.
 
 ## Music
