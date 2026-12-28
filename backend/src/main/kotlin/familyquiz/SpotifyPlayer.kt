@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.core.io.ClassPathResource
 import org.springframework.stereotype.Component
 import tools.jackson.module.kotlin.readValue
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -31,38 +32,60 @@ class SpotifyPlayer(@Value("\${quiz.osascript:/usr/bin/osascript}") private val 
     /** Only a Mac has osascript. */
     val available = Files.isExecutable(osascript)
 
+    /** Watches the song that is playing. */
+    private var guard: Process? = null
+
     /** Returns what Spotify says it is playing, once it has started. */
+    @Synchronized
     fun play(trackId: String, startSeconds: Int): Playing {
-        val started = fileJson.readValue<Started>(run("play", trackId, "$startSeconds"))
-        log.info("Spotify plays track {} from second {}. In front before it: {}", trackId, startSeconds, started.appInFront)
-        started.appInFront?.let(::guard)
-        return started.playing
-    }
-
-    /** Spotify can come to the front a little after the song has started. This runs beside the countdown. */
-    private fun guard(app: String) {
-        Thread.startVirtualThread {
-            runCatching { execute("guard", app) }
-                .onSuccess { log.info(it) }
-                .onFailure { log.warn("Could not keep Spotify in the background: {}", it.message) }
-        }
-    }
-
-    fun pause() {
-        run("pause")
-        log.info("Spotify is paused")
+        stopGuard()
+        val started = fileJson.readValue<Started>(execute("play", trackId, "$startSeconds"))
+        val playing = started.playing
+        log.info(
+            "Spotify plays track {} from second {}, and is at {}. In front before it: {}",
+            trackId, startSeconds, playing.positionSeconds, started.appInFront,
+        )
+        startGuard(trackId, playing.positionSeconds, started.appInFront)
+        return playing
     }
 
     @Synchronized
-    private fun run(vararg args: String): String = execute(*args)
+    fun pause() {
+        stopGuard()
+        execute("pause")
+        log.info("Spotify is paused")
+    }
+
+    /** Spotify can start the song over, or come to the front, a little after the song has started. */
+    private fun startGuard(trackId: String, atSecond: Double, app: String?) {
+        val process = try {
+            command("guard", trackId, "$atSecond", app.orEmpty()).start()
+        } catch (e: IOException) {
+            log.warn("Could not watch the song: {}", e.message)
+            return
+        }
+        guard = process
+        Thread.startVirtualThread {
+            // Reading fails when the script is stopped in the middle of it.
+            runCatching { process.inputReader().forEachLine { log.info("While the song played: {}", it) } }
+        }
+    }
+
+    /** Must be gone before the song is paused or moved, or it would move the song back. */
+    private fun stopGuard() {
+        guard?.destroyForcibly()?.waitFor(2, TimeUnit.SECONDS)
+        guard = null
+    }
+
+    private fun command(vararg args: String) =
+        ProcessBuilder(osascript.toString(), "-l", "JavaScript", "-e", script, *args).redirectErrorStream(true)
 
     /** The values are arguments to a fixed script, never part of its text. */
     private fun execute(vararg args: String): String {
         if (!available) throw SpotifyException(SpotifyProblem.SPOTIFY_MISSING)
         val output = Files.createTempFile("familyquiz", ".txt")
         try {
-            val process = ProcessBuilder(osascript.toString(), "-l", "JavaScript", "-e", script, *args)
-                .redirectErrorStream(true).redirectOutput(output.toFile()).start()
+            val process = command(*args).redirectOutput(output.toFile()).start()
             // Long, because the first time macOS waits for the quizmaster to allow it.
             val finished = process.waitFor(90, TimeUnit.SECONDS)
             if (!finished) process.destroyForcibly()

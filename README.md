@@ -309,6 +309,9 @@ extend the desktop to the TV instead of mirroring it, with the [TV window](#the-
 and Spotify on the Mac's own screen. The quiz
 uses the scripting built into macOS and the Spotify app ([spotify.js](backend/src/main/resources/spotify.js)).
 
+While a song plays, the quiz checks that Spotify does not start it over, and moves it back to where it should be if it does.
+The terminal then shows a line with `SpotifyPlayer` and "While the song played".
+
 On other computers, play the songs from your own phone. The editor lists them with links and start times to copy and send
 to yourself, and the quiz only counts down.
 
