@@ -29,10 +29,13 @@ class SpotifyPlayer(@Value("\${quiz.osascript:/usr/bin/osascript}") private val 
     val available = Files.isExecutable(osascript)
 
     /** Returns what Spotify says it is playing, once it has started. */
-    fun play(trackId: String, startSeconds: Int): Playing = fileJson.readValue(run("play", trackId, "$startSeconds"))
+    fun play(trackId: String, startSeconds: Int): Playing =
+        fileJson.readValue<Playing>(run("play", trackId, "$startSeconds"))
+            .also { log.info("Spotify plays track {} from second {}", trackId, startSeconds) }
 
     fun pause() {
         run("pause")
+        log.info("Spotify is paused")
     }
 
     /** The values are arguments to a fixed script, never part of its text. */

@@ -44,7 +44,7 @@ class BoardMaker(
     }
 
     /** Returns at once. The songs are prepared too, as for the rest of the quiz. */
-    fun startFillWithAi(id: String): Quiz? = maker.runJob(fillings, id, id) {
+    fun startFillWithAi(id: String): Quiz? = maker.runJob("Fill board with AI", fillings, id, id) {
         fillWithAi(id).also { maker.startFindSongs(id) }
     }
 

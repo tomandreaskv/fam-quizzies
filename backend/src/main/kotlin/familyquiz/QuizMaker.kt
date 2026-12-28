@@ -38,7 +38,7 @@ class QuizMaker(
     fun findingSongs(id: String): AiJob? = songSearches[id]
 
     /** Prepares the songs too, so the quizmaster does not have to ask for it. */
-    fun startFillWithAi(id: String): Quiz? = runJob(fillings, id, id) {
+    fun startFillWithAi(id: String): Quiz? = runJob("Fill with AI", fillings, id, id) {
         fillWithAi(id).also { startFindSongs(id) }
     }
 
@@ -46,7 +46,7 @@ class QuizMaker(
      * Finds where to start each song, and its Spotify track if Spotify can play here. Leaves out personal questions,
      * since nothing from those is sent to the AI.
      */
-    fun startFindSongs(id: String): Quiz? = runJob(songSearches, id, id) {
+    fun startFindSongs(id: String): Quiz? = runJob("Find songs", songSearches, id, id) {
         quizzes.find(id)?.also { quiz ->
             val shared = questions.findUsable(quiz.questionIds + quiz.board?.questionIds.orEmpty()).filter { !it.personal }
             songs.findMissingStarts(shared)
@@ -54,25 +54,30 @@ class QuizMaker(
         }
     }
 
-    fun startRevise(id: String): Quiz? = runJob(revisions, id, id) { revise(id) }
+    fun startRevise(id: String): Quiz? = runJob("Revise", revisions, id, id) { revise(id) }
 
     /** Runs the job in the background, because it can take longer than a browser waits for an answer. */
-    fun <K : Any> runJob(jobs: ConcurrentHashMap<K, AiJob>, key: K, id: String, job: () -> Quiz?): Quiz? {
+    fun <K : Any> runJob(name: String, jobs: ConcurrentHashMap<K, AiJob>, key: K, id: String, job: () -> Quiz?): Quiz? {
         val quiz = quizzes.find(id) ?: return null
         val before = jobs.put(key, AiJob(running = true))
         if (before?.running == true) return quiz
-        Thread.startVirtualThread {
+        val work = withRequestId {
+            val start = System.nanoTime()
+            log.info("{} started in the background for quiz {}", name, id)
             val problem = try {
                 job()
+                log.info("{} finished for quiz {} in {} ms", name, id, millisSince(start))
                 null
             } catch (e: AiUnavailableException) {
+                log.warn("{} stopped for quiz {} after {} ms: {}", name, id, millisSince(start), e.problem)
                 e.problem
             } catch (e: Exception) {
-                log.error("The AI job for quiz {} failed", id, e)
+                log.error("{} failed for quiz {} after {} ms", name, id, millisSince(start), e)
                 AiProblem.NO_ANSWER
             }
             jobs[key] = AiJob(running = false, problem)
         }
+        Thread.startVirtualThread(work)
         return quiz
     }
 
@@ -206,7 +211,7 @@ class QuizMaker(
     /** Lets the AI write and check a bonus question. Never for a personal question, since nothing from it is sent. */
     fun startWriteBonus(id: String, questionId: String): Quiz? {
         if (questions.find(questionId)?.personal != false) return quizzes.find(id)
-        return runJob(bonusJobs, id to questionId, id) { proposeBonus(id, questionId) }
+        return runJob("Write bonus", bonusJobs, id to questionId, id) { proposeBonus(id, questionId) }
     }
 
     fun proposeBonus(id: String, questionId: String): Quiz? {

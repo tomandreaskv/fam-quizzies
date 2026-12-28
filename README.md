@@ -176,6 +176,22 @@ Git ignores the whole folder.
 `"number": { "value": 2469, "unit": "meter" }` instead of options. `WRITTEN` questions have
 `"written": { "text": "Edvard Munch", "accepted": ["Munch"] }`.
 
+## Log
+
+The terminal shows what the backend does, and the same lines are saved in `backend/data/logs/familyquiz.log`. Old files are
+kept for two weeks. You see each request, each call to the AI with time and tokens, why questions were rejected, what
+changed in the in-memory database, which JSON file was saved, and when Spotify was started and stopped.
+
+Lines about the same request share an eight-character id, also when the work goes on in the background. Search for it to
+follow one request from start to end:
+
+```sh
+grep 1a2b3c4d backend/data/logs/familyquiz.log
+```
+
+For more details, set `QUIZ_LOG_LEVEL=DEBUG` in `backend/.env` and restart. The API key, family questions, comments, team
+names and the description of the evening are never logged. DEBUG also shows the text of questions the check rejected.
+
 ## Music
 
 Put your own files in `backend/data/audio`, named `Artist - Title.mp3` (m4a, ogg, wav and flac work too). The quiz stops

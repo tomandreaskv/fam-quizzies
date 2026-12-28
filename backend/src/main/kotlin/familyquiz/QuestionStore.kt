@@ -1,5 +1,6 @@
 package familyquiz
 
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.core.io.ClassPathResource
 import org.springframework.jdbc.core.simple.JdbcClient
@@ -28,6 +29,7 @@ class QuestionStore(
 ) {
     data class Played(val questionId: String, val timesPlayed: Int, val lastPlayedAt: Instant)
 
+    private val log = LoggerFactory.getLogger(javaClass)
     private val questionFile = JsonFile(dataDir.resolve("questions.json"), "questions", Question::class.java)
     private val privateFile = JsonFile(dataDir.resolve("private-questions.json"), "questions", Question::class.java)
     private val historyFile = JsonFile(dataDir.resolve("play-history.json"), "played", Played::class.java)
@@ -42,6 +44,7 @@ class QuestionStore(
         if (privateFile.exists()) privateFile.read().forEach(::insert)
         if (historyFile.exists()) historyFile.read().forEach(::insert)
         if (hiddenFile.exists()) hiddenCategories += hiddenFile.read()
+        log.info("The in-memory database has {} questions", db.sql("select count(*) from question").query(Int::class.java).single())
     }
 
     fun find(id: String): Question? =
@@ -99,6 +102,7 @@ class QuestionStore(
             .param("freshBefore", (now - Duration.ofDays(repeatAfterDays)).utc())
             .query(::toQuestion).list()
             .filter { it.id !in excludedIds }
+            .also { log.debug("Found {} stored questions that fit in the in-memory database", it.size) }
     }
 
     /** Adds the questions that are not already stored, and returns those. Personal ones are always added. */
@@ -109,6 +113,7 @@ class QuestionStore(
             if (isNew) insert(q)
             isNew
         }
+        log.info("Added {} questions to the in-memory database, {} were there already", added.size, questions.size - added.size)
         saveQuestions()
         return added
     }
@@ -123,6 +128,7 @@ class QuestionStore(
             where id = :id
             """,
         ).params(columns(changed)).update()
+        log.info("Changed question {} in the in-memory database", id)
         saveQuestions()
         return changed
     }
@@ -138,6 +144,7 @@ class QuestionStore(
     @Synchronized
     fun markPlayed(ids: List<String>) {
         val now = clock.instant()
+        log.info("Marking {} questions as played in the in-memory database", ids.size)
         for (id in ids) {
             val before = history("where question_id = :id", mapOf("id" to id)).firstOrNull()
             db.sql("delete from play_history where question_id = :id").param("id", id).update()

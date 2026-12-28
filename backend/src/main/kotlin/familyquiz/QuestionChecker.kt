@@ -62,7 +62,7 @@ class QuestionChecker(
     fun check(questions: List<Question>): List<Question> {
         val results = Executors.newVirtualThreadPerTaskExecutor().use { threads ->
             questions.chunked(BATCH_SIZE)
-                .map { batch -> threads.submit(Callable { checkBatch(batch) }) }
+                .map { batch -> threads.submit(Callable(withRequestId { checkBatch(batch) })) }
                 .map { runCatching { it.get() } }
         }
         val failures = results.mapNotNull { (it.exceptionOrNull() as? ExecutionException)?.cause ?: it.exceptionOrNull() }
@@ -70,6 +70,7 @@ class QuestionChecker(
         failures.find { it !is AiUnavailableException }?.let { throw it }
 
         val passed = results.flatMap { it.getOrDefault(emptyList()) }
+        log.info("{} of {} questions passed the check", passed.size, questions.size)
         if (passed.isEmpty()) failures.firstOrNull()?.let { throw it }
         return passed
     }
@@ -103,8 +104,8 @@ class QuestionChecker(
         )
         return batch.mapIndexedNotNull { i, q ->
             val finding = reply.value.findings.find { it.questionNumber == i + 1 }
+            if (finding == null) log.info("Rejected question {}: the checker did not answer", q.id)
             finding?.let { judge(q, it, reply.foundPages.keys) }
-                .also { if (it == null) log.info("Rejected \"{}\": {}", q.text, finding?.problem ?.ifBlank { "different answer or weak sources" } ?: "no finding") }
         }
     }
 
@@ -132,7 +133,18 @@ class QuestionChecker(
         }
         // The web search must really have returned the page, so a made-up link does not count.
         val sources = sourceRules.accepted(finding.sources.filter { it.reliable && it.url in foundUrls }.map { it.url })
-        if (!finding.sound || !sameAnswer || sources.isEmpty() || finding.explanation.isBlank()) return null
+        val problem = when {
+            !finding.sound -> "unclear, wrong or not confirmed"
+            !sameAnswer -> "the checker found another answer"
+            sources.isEmpty() -> "too weak sources"
+            finding.explanation.isBlank() -> "no explanation"
+            else -> null
+        }
+        if (problem != null) {
+            log.info("Rejected question {} ({}, {}): {}", q.id, q.category, q.type, problem)
+            log.debug("Rejected question {} is \"{}\". The checker says: {}", q.id, q.text, finding.problem)
+            return null
+        }
         return q.copy(
             number = q.number?.copy(value = found!!),
             written = q.written?.let { writtenAnswer(it.text, finding.writtenAnswers.take(MAX_ACCEPTED)) },

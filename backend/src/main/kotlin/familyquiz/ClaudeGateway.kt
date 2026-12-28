@@ -69,31 +69,55 @@ class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
             if (onlySite != null) search.allowedDomains(listOf(onlySite))
             request.addTool(search.build())
         }
+        // Tells who asks and for what, such as QuestionChecker.Findings.
+        val task = answerType.name.substringAfterLast('.').replace('$', '.')
+        log.info("Asking the AI for {}: model {}, effort {}, at most {} web searches", task, model, effort, maxSearches)
+        val start = System.nanoTime()
         return try {
-            send(request.outputConfig(answerType).build(), answerType)
-        } catch (e: UnauthorizedException) {
-            throw AiUnavailableException(AiProblem.KEY_REJECTED, e)
-        } catch (e: PermissionDeniedException) {
-            throw AiUnavailableException(AiProblem.KEY_REJECTED, e)
-        } catch (e: RateLimitException) {
-            throw AiUnavailableException(AiProblem.BUSY, e)
+            send(request.outputConfig(answerType).build(), answerType, task, start)
+        } catch (e: AiUnavailableException) {
+            log.warn("The AI gave no usable answer for {} after {} ms", task, millisSince(start))
+            throw e
         } catch (e: AnthropicException) {
-            log.warn("AI request failed", e)
-            throw AiUnavailableException(AiProblem.UNREACHABLE, e)
+            val problem = when (e) {
+                is UnauthorizedException, is PermissionDeniedException -> AiProblem.KEY_REJECTED
+                is RateLimitException -> AiProblem.BUSY
+                else -> AiProblem.UNREACHABLE
+            }
+            log.warn("The AI request for {} failed after {} ms: {}", task, millisSince(start), problem, e)
+            throw AiUnavailableException(problem, e)
         }
     }
 
-    private fun <T : Any> send(first: StructuredMessageCreateParams<T>, answerType: Class<T>): Reply<T> {
+    private fun <T : Any> send(
+        first: StructuredMessageCreateParams<T>,
+        answerType: Class<T>,
+        task: String,
+        start: Long,
+    ): Reply<T> {
         var params = first
+        var tokensIn = 0L
+        var tokensOut = 0L
+        var searches = 0L
         val pages = mutableMapOf<String, String>()
-        repeat(MAX_PARTS) {
+        repeat(MAX_PARTS) { part ->
             // Streamed, because a silent connection can be cut while the AI thinks and searches for minutes.
             val accumulator = BetaMessageAccumulator.create()
             client.beta().messages().createStreaming(params).use { it.stream().forEach(accumulator::accumulate) }
             val response = accumulator.message(answerType)
             pages += searchResults(response)
+            val usage = response.usage()
+            tokensIn += usage.inputTokens()
+            tokensOut += usage.outputTokens()
+            searches += usage.serverToolUse().getOrNull()?.webSearchRequests() ?: 0
+            log.debug("Part {} of {} is here, stop reason {}", part + 1, task, response.stopReason().getOrNull())
             when (val stop = response.stopReason().getOrNull()) {
-                BetaStopReason.END_TURN -> return Reply(lastText(response), pages)
+                BetaStopReason.END_TURN -> return Reply(lastText(response), pages).also {
+                    log.info(
+                        "The AI answered {} in {} ms: model {}, {} tokens in, {} tokens out, {} web searches",
+                        task, millisSince(start), response.model(), tokensIn, tokensOut, searches,
+                    )
+                }
                 BetaStopReason.PAUSE_TURN ->
                     params = params.toBuilder().addMessage(response.rawMessage).build()
                 else -> {
