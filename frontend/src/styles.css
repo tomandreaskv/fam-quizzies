@@ -14,6 +14,7 @@
 .kind-choice { background: var(--blue); color: #fff; }
 .kind-truth { background: var(--red); color: #fff; }
 .kind-closest { background: #ffc629; color: var(--ink); }
+.kind-written { background: #7a2a9a; color: #fff; }
 .kind-music { background: #ff9ec4; color: var(--ink); }
 .kind-family { background: #006d77; color: #fff; }
 
@@ -106,7 +107,7 @@ input.number { width: 130px; font-weight: 700; }
 .own-category { display: flex; gap: 8px; }
 .own-category input { width: 220px !important; min-height: 52px !important; }
 .template { background: #ddf0f0; font-weight: 600; text-align: left; padding: 10px 20px; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 12px; }
 .tile { min-height: 132px; padding: 16px; border-radius: 18px; display: flex; flex-direction: column; justify-content: space-between; line-height: 1.15; font-weight: 700; cursor: pointer; }
 .tile:not([class*=kind-]) { background: var(--grey); }
 .tile span { display: flex; justify-content: space-between; align-items: center; }
@@ -216,7 +217,10 @@ input.number { width: 130px; font-weight: 700; }
 .options.truth .option-text { flex: none; }
 .options.truth .icon { width: 1em; height: 1em; }
 .big-answer { font-size: calc(200 * var(--u)); line-height: 0.95; font-weight: 800; letter-spacing: -0.02em; }
-.ruler { flex: 1 1 0; height: 0; min-height: calc(110 * var(--u)); max-height: calc(330 * var(--u)); width: 100%; }
+.big-answer { overflow-wrap: anywhere; }
+.big-answer.long { font-size: calc(140 * var(--u)); }
+.big-answer.longest { font-size: calc(88 * var(--u)); line-height: 1.05; }
+.ruler, .paper { flex: 1 1 0; height: 0; min-height: calc(110 * var(--u)); max-height: calc(330 * var(--u)); width: 100%; }
 
 .with-song { flex: 1; display: flex; align-items: center; gap: calc(96 * var(--u)); }
 .with-song > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(32 * var(--u)); }
@@ -229,6 +233,8 @@ input.number { width: 130px; font-weight: 700; }
 .with-song .options.truth { --size: 72; }
 .with-song .options button { padding-inline: calc(32 * var(--u)); gap: calc(24 * var(--u)); }
 .with-song .big-answer { font-size: calc(170 * var(--u)); }
+.with-song .big-answer.long { font-size: calc(100 * var(--u)); }
+.with-song .big-answer.longest { font-size: calc(68 * var(--u)); }
 .with-song p { font-size: calc(40 * var(--u)); }
 .with-song .song-name { font-size: calc(60 * var(--u)); line-height: 1.1; font-weight: 800; }
 .clip-controls { display: flex; flex-wrap: wrap; align-items: center; gap: calc(32 * var(--u)); }
@@ -328,6 +334,7 @@ input.number { width: 130px; font-weight: 700; }
 .circle { min-width: 56px; height: 46px; padding: 0 16px; border-radius: 12px; background: var(--grey); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; }
 .write { display: flex; align-items: baseline; gap: 10px; font-weight: 600; }
 .write i { width: 190px; border-bottom: 2px solid var(--ink); }
+.write.wide, .write.wide i { flex: 1; }
 .circle ~ .write, .write ~ .write { flex: 1; margin-left: 10px; }
 .circle ~ .write::after, .write ~ .write::after { content: ''; flex: 1; border-bottom: 2px solid var(--ink); }
 .sheet footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 10px 20px; background: var(--ink); color: #fff; font-size: 17px; }

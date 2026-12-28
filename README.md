@@ -66,6 +66,12 @@ The trusted and blocked sites are `quiz.trusted-sites` and `quiz.blocked-sites` 
 [application.properties](backend/src/main/resources/application.properties). The editor links to the sources, because no
 check is perfect.
 
+## Questions without options
+
+With "Skriv svaret" the teams write the answer themselves, such as a name or the title of a song. Nothing is typed into the
+app. The answer sheet has a line to write on, and the answer key also lists other forms that give a point, such as just the
+last name. To remove the options from a question you already have, edit it and choose this type. The right answer is kept.
+
 ## Points, bonus and tie-breaks
 
 Write the teams or players when you start, and choose how to collect points:
@@ -124,6 +130,7 @@ Git ignores the whole folder.
   "options": [{ "id": "a", "text": "Tana" }, { "id": "b", "text": "Glomma" }],
   "correctOptionId": "b",
   "number": null,
+  "written": null,
   "explanation": "Glomma er 621 kilometer lang.",
   "music": null,
   "validUntil": null,
@@ -140,7 +147,8 @@ Git ignores the whole folder.
 ```
 
 `TRUE_FALSE` questions have the option ids `true` and `false`. `CLOSEST_NUMBER` questions have
-`"number": { "value": 2469, "unit": "meter" }` instead of options.
+`"number": { "value": 2469, "unit": "meter" }` instead of options. `WRITTEN` questions have
+`"written": { "text": "Edvard Munch", "accepted": ["Munch"] }`.
 
 ## Music
 

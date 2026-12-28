@@ -4,8 +4,11 @@ import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 
-/** With [CLOSEST_NUMBER] everyone guesses a number, and the closest guess wins. */
-enum class QuestionType { MULTIPLE_CHOICE, TRUE_FALSE, CLOSEST_NUMBER }
+/**
+ * With [CLOSEST_NUMBER] everyone guesses a number, and the closest guess wins. With [WRITTEN] there are no options, and
+ * everyone writes the answer on paper.
+ */
+enum class QuestionType { MULTIPLE_CHOICE, TRUE_FALSE, CLOSEST_NUMBER, WRITTEN }
 
 enum class Difficulty { EASY, MEDIUM, HARD }
 
@@ -25,7 +28,8 @@ enum class Source { BUNDLED, AI, OWN }
 
 /**
  * One entry in questions.json. Nothing in it depends on this app, so the file can be reused elsewhere.
- * [options] and [correctOptionId] are for the types with options, and [number] is for [QuestionType.CLOSEST_NUMBER].
+ * [options] and [correctOptionId] are for the types with options, [number] is for [QuestionType.CLOSEST_NUMBER], and
+ * [written] is for [QuestionType.WRITTEN].
  */
 data class Question(
     val id: String,
@@ -41,6 +45,7 @@ data class Question(
     val options: List<Option> = emptyList(),
     val correctOptionId: String? = null,
     val number: NumberAnswer? = null,
+    val written: WrittenAnswer? = null,
     val explanation: String,
     val music: Music? = null,
     /** Last day the answer is known to hold, for facts that change. */
@@ -58,6 +63,9 @@ data class Question(
 data class Option(val id: String, val text: String)
 
 data class NumberAnswer(val value: BigDecimal, val unit: String = "")
+
+/** [accepted] holds other spellings and shorter forms that also give a point. The quizmaster does the marking. */
+data class WrittenAnswer(val text: String, val accepted: List<String> = emptyList())
 
 /** Gives the options the ids a, b, c and d. */
 fun optionsOf(texts: List<String>) = texts.mapIndexed { i, text -> Option(('a' + i).toString(), text) }

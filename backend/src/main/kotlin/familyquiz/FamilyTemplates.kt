@@ -50,7 +50,8 @@ class FamilyTemplates(
             |- Write ___ (three underscores) for each blank, with one or two blanks in each template.
             |- MULTIPLE_CHOICE templates have a guest as the answer, such as "Who in the family once ___?"
             |- TRUE_FALSE templates are statements. CLOSEST_NUMBER templates ask for a number about a guest.
-            |- Use a mix of the three types. Keep them warm and funny, never embarrassing or hurtful, and avoid
+            |- WRITTEN templates have no options, and ask for one name, place or word that the guests may remember.
+            |- Use a mix of the four types. Keep them warm and funny, never embarrassing or hurtful, and avoid
             |  health, money, weight, relationships and alcohol.
             |- The guests are ${if (audience == Audience.ADULTS) "adults" else "children and adults together"}.
             |- Write in natural ${languageName(language)}.

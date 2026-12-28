@@ -35,8 +35,11 @@ class QuizTest {
     fun `every bundled question has a source and an answer`() {
         for (q in listOf("nb", "en").flatMap { app.questions.candidates(brief(language = it, audience = Audience.ADULTS), emptyList()) }) {
             assertThat(q.audit.sources).`as`(q.id).isNotEmpty()
-            if (q.type == QuestionType.CLOSEST_NUMBER) assertThat(q.number).`as`(q.id).isNotNull()
-            else assertThat(q.options.map { it.id }).`as`(q.id).contains(q.correctOptionId)
+            when (q.type) {
+                QuestionType.CLOSEST_NUMBER -> assertThat(q.number).`as`(q.id).isNotNull()
+                QuestionType.WRITTEN -> assertThat(q.written).`as`(q.id).isNotNull()
+                else -> assertThat(q.options.map { it.id }).`as`(q.id).contains(q.correctOptionId)
+            }
         }
     }
 
@@ -251,6 +254,9 @@ class QuizTest {
     fun `answers are built for each type, and nonsense is refused`() {
         assertThat(answerOf(QuestionType.TRUE_FALSE, "True", emptyList(), "", "nb")!!.correctOptionId).isEqualTo("true")
         assertThat(answerOf(QuestionType.CLOSEST_NUMBER, "24,5", emptyList(), "km", "nb")!!.number).isEqualTo(NumberAnswer("24.5".toBigDecimal(), "km"))
+        assertThat(answerOf(QuestionType.WRITTEN, " Edvard Munch ", emptyList(), "", "nb", listOf("Munch", "edvard munch", " ", "munch"))!!.written)
+            .isEqualTo(WrittenAnswer("Edvard Munch", listOf("Munch")))
+        assertThat(answerOf(QuestionType.WRITTEN, "?", emptyList(), "", "nb")).isNull()
         assertThat(answerOf(QuestionType.CLOSEST_NUMBER, "many", emptyList(), "", "nb")).isNull()
         assertThat(answerOf(QuestionType.MULTIPLE_CHOICE, "Oslo", listOf("oslo "), "", "nb")).isNull()
         assertThat(answerOf(QuestionType.MULTIPLE_CHOICE, "Oslo", emptyList(), "", "nb")).isNull()
@@ -321,7 +327,7 @@ class QuizTest {
                 else -> QuestionChecker.Findings(
                     Regex("^Question (\\d+): (.+)$", RegexOption.MULTILINE).findAll(prompt).map {
                         QuestionChecker.Finding(
-                            it.groupValues[1].toInt(), listOf("true"), "", accept(it.groupValues[2]), "Checked.", listOf(QuestionChecker.RatedSource(PAGE, "", true)), "",
+                            it.groupValues[1].toInt(), listOf("true"), "", emptyList(), accept(it.groupValues[2]), "Checked.", listOf(QuestionChecker.RatedSource(PAGE, "", true)), "",
                         )
                     }.toList(),
                 )
@@ -330,7 +336,7 @@ class QuizTest {
         }
 
         private fun draft(category: String) = QuestionWriter.Draft(
-            category, QuestionType.TRUE_FALSE, "Is this fact ${++written}?", "true", emptyList(), "", "Why.",
+            category, QuestionType.TRUE_FALSE, "Is this fact ${++written}?", "true", emptyList(), emptyList(), "", "Why.",
             Difficulty.EASY, Audience.FAMILY, emptyList(), "", if (category == "music") "Song $written" else "", "Artist", 0,
         )
     }

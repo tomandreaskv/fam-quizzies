@@ -272,6 +272,54 @@
       "text": "How many minutes does ___ spend on ___?",
       "unit": "minutes",
       "source": "BUNDLED"
+    },
+    {
+      "id": "nb-18",
+      "language": "nb",
+      "type": "WRITTEN",
+      "text": "Hvor møtte ___ og ___ hverandre?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-18",
+      "language": "en",
+      "type": "WRITTEN",
+      "text": "Where did ___ and ___ meet?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-19",
+      "language": "nb",
+      "type": "WRITTEN",
+      "text": "Hva heter gata der ___ vokste opp?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-19",
+      "language": "en",
+      "type": "WRITTEN",
+      "text": "What is the name of the street where ___ grew up?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "nb-20",
+      "language": "nb",
+      "type": "WRITTEN",
+      "text": "Hvilken film så ___ på kino da ___?",
+      "unit": "",
+      "source": "BUNDLED"
+    },
+    {
+      "id": "en-20",
+      "language": "en",
+      "type": "WRITTEN",
+      "text": "Which film did ___ see at the cinema when ___?",
+      "unit": "",
+      "source": "BUNDLED"
     }
   ]
 }

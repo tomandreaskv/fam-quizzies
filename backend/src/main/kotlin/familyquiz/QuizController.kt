@@ -99,6 +99,7 @@ class QuizController(
         /** For true or false questions, the word true or false. */
         @field:NotBlank @field:Size(max = 200) val correctAnswer: String,
         @field:Size(max = 3) val wrongAnswers: List<@Size(max = 200) String> = emptyList(),
+        @field:Size(max = 20) val acceptedAnswers: List<@Size(max = 200) String> = emptyList(),
         @field:Size(max = 40) val unit: String = "",
         @field:Size(max = 1000) val explanation: String = "",
         val music: Music? = null,
@@ -260,8 +261,9 @@ class QuizController(
     fun aiUnavailable(e: AiUnavailableException) = mapOf("problem" to e.problem)
 
     private fun apply(body: OwnQuestion, q: Question): Question {
-        val answer = answerOf(body.type, body.correctAnswer, body.wrongAnswers.filter { it.isNotBlank() }, body.unit, q.language)
-            ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+        val answer = answerOf(
+            body.type, body.correctAnswer, body.wrongAnswers.filter { it.isNotBlank() }, body.unit, q.language, body.acceptedAnswers,
+        ) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST)
         return q.copy(
             type = body.type,
             category = body.category.trim().lowercase(),
@@ -269,6 +271,7 @@ class QuizController(
             options = answer.options,
             correctOptionId = answer.correctOptionId,
             number = answer.number,
+            written = answer.written,
             explanation = body.explanation.trim(),
             music = body.music,
         )

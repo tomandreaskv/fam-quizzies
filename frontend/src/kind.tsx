@@ -2,9 +2,9 @@ import type { Question } from './api'
 import { useTexts, type Texts } from './texts'
 
 /** What a question looks like. Music and family questions stand out more than their type does. */
-export type Kind = 'choice' | 'truth' | 'closest' | 'music' | 'family'
+export type Kind = 'choice' | 'truth' | 'closest' | 'written' | 'music' | 'family'
 
-const KIND_OF_TYPE = { MULTIPLE_CHOICE: 'choice', TRUE_FALSE: 'truth', CLOSEST_NUMBER: 'closest' } as const
+const KIND_OF_TYPE = { MULTIPLE_CHOICE: 'choice', TRUE_FALSE: 'truth', CLOSEST_NUMBER: 'closest', WRITTEN: 'written' } as const
 
 export function kindOf(q: Pick<Question, 'type' | 'category' | 'music'>): Kind {
   if (q.music) return 'music'
@@ -20,6 +20,7 @@ const PATHS = {
   choice: 'M4 6h3M4 12h3M4 18h3M11 6h9M11 12h9M11 18h9',
   truth: 'M3 12l4 4 7-9M15 14l6 6M21 14l-6 6',
   closest: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8M12 12h.01',
+  written: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4M13 20h7',
   music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0',
   family: 'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',
   check: 'M4 12.5l5.5 5.5L20 7',

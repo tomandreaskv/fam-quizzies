@@ -1,8 +1,8 @@
 export type Language = 'nb' | 'en'
 export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD'
 export type Audience = 'KIDS' | 'FAMILY' | 'ADULTS'
-export type QuestionType = 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'CLOSEST_NUMBER'
-export const QUESTION_TYPES: QuestionType[] = ['MULTIPLE_CHOICE', 'TRUE_FALSE', 'CLOSEST_NUMBER']
+export type QuestionType = 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'CLOSEST_NUMBER' | 'WRITTEN'
+export const QUESTION_TYPES: QuestionType[] = ['MULTIPLE_CHOICE', 'WRITTEN', 'TRUE_FALSE', 'CLOSEST_NUMBER']
 
 export interface Brief {
   title: string
@@ -41,6 +41,8 @@ export interface Question {
   options: { id: string; text: string }[]
   correctOptionId: string | null
   number: { value: number; unit: string } | null
+  /** The answer when there are no options, and other forms that also give a point. */
+  written: { text: string; accepted: string[] } | null
   explanation: string
   music: Music | null
   personal: boolean
@@ -133,6 +135,7 @@ export interface OwnQuestion {
   text: string
   correctAnswer: string
   wrongAnswers: string[]
+  acceptedAnswers: string[]
   unit: string
   explanation: string
   music: Music | null

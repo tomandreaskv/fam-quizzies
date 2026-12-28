@@ -49,7 +49,7 @@ data class Guess(val teamId: String, val questionId: String, val value: BigDecim
 /** In a [SHOWDOWN] the closest guess wins. In [LAST_STANDING] a wrong answer puts a team out. */
 enum class TiebreakMode(val types: List<QuestionType>, val spares: Int) {
     SHOWDOWN(listOf(QuestionType.CLOSEST_NUMBER), 4),
-    LAST_STANDING(listOf(QuestionType.TRUE_FALSE, QuestionType.MULTIPLE_CHOICE), 8),
+    LAST_STANDING(listOf(QuestionType.TRUE_FALSE, QuestionType.MULTIPLE_CHOICE, QuestionType.WRITTEN), 8),
 }
 
 /** Won when only one of [teamIds] is not in [outIds]. */

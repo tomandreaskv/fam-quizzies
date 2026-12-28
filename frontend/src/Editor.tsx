@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { answerText, Sources } from './answer'
+import { alsoAccepted, answerText, Sources } from './answer'
 import { api, type OwnQuestion, type Question, type Quiz } from './api'
 import { CommentBox, useComments } from './Comments'
 import { Blocks, Icon, kindName, kindOf } from './kind'
@@ -248,7 +248,8 @@ function Summary({ question: q }: { question: Question }) {
       <h2>{q.text}</h2>
       <p className="soft">
         {kindName(t, q)}. {t.answer}: <strong>{answerText(q)}</strong>.
-        {q.type === 'MULTIPLE_CHOICE' && ` ${t.otherAnswers}: ${others.join(', ')}.`}{' '}
+        {q.type === 'MULTIPLE_CHOICE' && ` ${t.otherAnswers}: ${others.join(', ')}.`}
+        {alsoAccepted(t, q) && ` ${alsoAccepted(t, q)}.`}{' '}
         {q.personal ? t.own : q.audit.status === 'VERIFIED' ? <Sources question={q} /> : `${t.notChecked}.`}
       </p>
     </div>

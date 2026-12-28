@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
-import { answerText } from './answer'
+import { alsoAccepted, answerText } from './answer'
 import { api, type Bonus, type Question, type Quiz } from './api'
 import { Choice } from './Choice'
 import { Icon, kindOf } from './kind'
@@ -104,6 +104,7 @@ function Sheet({ round, bonuses, isKey, extraCopy }: SheetProps) {
               <div>
                 <strong>{keyText(q)}</strong>
                 {q.type === 'CLOSEST_NUMBER' && ` (${t.type.CLOSEST_NUMBER.toLowerCase()})`}
+                {alsoAccepted(t, q) && ` (${alsoAccepted(t, q)})`}
                 <span className="soft"> {q.text}</span>
                 {bonusOf(q) && <div>{t.bonusOn(bonusOf(q)!.text)}</div>}
               </div>
@@ -134,6 +135,7 @@ function keyText(q: Question) {
 
 function Field({ question: q, t }: { question: Question; t: Texts }) {
   if (q.type === 'CLOSEST_NUMBER') return <span className="write">{t.sheetNumber}<i />{q.number?.unit}</span>
+  if (q.type === 'WRITTEN') return <span className="write wide">{t.sheetAnswerField}<i /></span>
   const choices = q.type === 'TRUE_FALSE' ? [t.isTrue, t.isFalse] : q.options.map((_, i) => 'ABCD'[i])
   return choices.map((choice) => <span key={choice} className="circle">{choice}</span>)
 }

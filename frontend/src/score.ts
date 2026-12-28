@@ -4,7 +4,7 @@ export const MAX_TEAMS = 10
 
 const TIEBREAK_TYPES: Record<TiebreakMode, Question['type'][]> = {
   SHOWDOWN: ['CLOSEST_NUMBER'],
-  LAST_STANDING: ['TRUE_FALSE', 'MULTIPLE_CHOICE'],
+  LAST_STANDING: ['TRUE_FALSE', 'MULTIPLE_CHOICE', 'WRITTEN'],
 }
 
 export function totalOf(game: Game, team: Team): number {
