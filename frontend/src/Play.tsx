@@ -1,13 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { answerText, bonusText } from './answer'
+import { answerText } from './answer'
 import { api, type Game, type Question, type Quiz, type Tiebreak, type TiebreakMode } from './api'
+import { BonusButton } from './BonusButton'
 import { CommentBox, useComments } from './Comments'
 import { Blocks, kindOf } from './kind'
 import { Final } from './Final'
 import { Listen } from './Listen'
 import { Round } from './Round'
 import { interludeAfter, planOf } from './rounds'
-import { closest, endRound, nextSpare, openTiebreak, scoreGuesses, stillIn, toggleBonus, winnerOf } from './score'
+import { closest, endRound, nextSpare, openTiebreak, scoreGuesses, stillIn, winnerOf } from './score'
 import { Guesses, GuessText, ScoreBar, TeamsBar } from './ScoreBar'
 import { Scoreboard } from './Scoreboard'
 import { SheetPlay } from './SheetPlay'
@@ -224,7 +225,6 @@ export function Play({ id, index, rehearsal }: Props) {
       </>
     )
   }
-  const bonus = game && quiz.bonuses.find((b) => b.questionId === current.question.id)
   const last = index === questions.length - 1
   return withComments(
     <main className={`stage kind-${kindOf(current.question)}${game ? ' scored' : ''}`}>
@@ -242,11 +242,7 @@ export function Play({ id, index, rehearsal }: Props) {
           const scored = game && scoreGuesses(game, current.question)
           if (scored && scored !== game) save(scored)
         }}
-        extra={game && bonus && (
-          <button className={`bonus${bonus.text.length > 60 ? ' long' : ''}`} aria-pressed={game.activeBonusIds.includes(bonus.questionId)} onClick={() => save(toggleBonus(game, bonus.questionId))}>
-            {game.activeBonusIds.includes(bonus.questionId) ? bonusText(t, bonus, revealedAt === index) : t.turnOnBonus}
-          </button>
-        )}
+        extra={game && <BonusButton quiz={quiz} game={game} question={current.question} revealed={revealedAt === index} onChange={save} />}
         previous={index > 0 && <a className="previous" href={to(index - 1)}>{t.previous}</a>}
         next={interlude
           ? <button className="next" onClick={() => setStandingsAt(index)}>{t.toStandings}</button>

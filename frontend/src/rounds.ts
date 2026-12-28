@@ -115,7 +115,8 @@ export function interludeAfter(quiz: Quiz, category: string): Interlude | null {
 export function sheetLayout(questions: Question[], bonuses: Bonus[], allIn: boolean): string {
   const { main, final } = splitFinal(byCategory(questions), allIn)
   const layout = main
-    .map((q) => [q.category, q.type, q.options.length, q.number?.unit ?? '', bonuses.some((b) => b.questionId === q.id)].join(':'))
+    .map((q) => [q.category, q.type, q.options.length, q.number?.unit ?? ''].join(':'))
+    .concat(bonuses.length > 0 ? 'extra' : [])
     .join('|')
   return final ? `${layout}|final:${final.type}:${final.options.length}:${final.number?.unit ?? ''}` : layout
 }

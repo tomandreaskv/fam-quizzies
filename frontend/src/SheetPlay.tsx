@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import { answerText, bonusText } from './answer'
+import { answerText } from './answer'
 import type { Game, Quiz } from './api'
+import { BonusButton } from './BonusButton'
 import { Blocks, kindOf } from './kind'
 import { Round } from './Round'
 import { interludeAfter, type QuizRound, type Step } from './rounds'
-import { guessOf, parseGuess, roundPointsOf, scoreGuesses, setGuess, setRoundPoints, toggleBonus, totalOf } from './score'
+import { guessOf, parseGuess, roundPointsOf, scoreGuesses, setGuess, setRoundPoints, totalOf } from './score'
 import { Scoreboard } from './Scoreboard'
 import { categoryName, useLanguage, useTexts } from './texts'
 
@@ -64,7 +65,6 @@ export function SheetPlay({ quiz, game, steps, index, to, next, editTeams, onCha
   const { question, number } = step
   const asking = step.kind === 'question'
   const item = quiz.questions.find((q) => q.question.id === question.id)!
-  const bonus = quiz.bonuses.find((b) => b.questionId === question.id)
   const on = !!game?.activeBonusIds.includes(question.id)
   const goOn = asking
     ? following.kind === 'question' ? t.next : t.endRound
@@ -84,11 +84,7 @@ export function SheetPlay({ quiz, game, steps, index, to, next, editTeams, onCha
         player={item.player}
         clipSeconds={quiz.brief.clipSeconds}
         sheet={asking ? 'ask' : 'answer'}
-        extra={game && bonus && (asking || on) && (
-          <button className={`bonus${bonus.text.length > 60 ? ' long' : ''}`} aria-pressed={on} onClick={() => onChange(toggleBonus(game, question.id))}>
-            {on ? bonusText(t, bonus, !asking) : t.turnOnBonus}
-          </button>
-        )}
+        extra={game && (asking || on) && <BonusButton quiz={quiz} game={game} question={question} revealed={!asking} onChange={onChange} />}
         previous={previous}
         next={next(goOn)}
       />

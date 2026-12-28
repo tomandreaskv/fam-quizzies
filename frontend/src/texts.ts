@@ -234,7 +234,9 @@ const nb = {
   sheetNumber: 'Tall:',
   sheetAnswerField: 'Svar:',
   sheetPoints: 'Poeng:',
-  sheetBonusHelp: 'Bonusen gjelder bare hvis quizmasteren slår den på.',
+  sheetExtra: 'Ekstra:',
+  sheetExtraHelp: 'Fyll ut «Ekstra» bare når quizmasteren sier fra.',
+  keepFinalSheet: 'Behold arkene til «Alt eller ingenting» selv til finalen, så den blir en overraskelse.',
   roundIntro: (first: number, last: number) =>
     first === last ? `Spørsmål ${first}. Finn fram svararket!` : `Spørsmål ${first} til ${last}. Finn fram svararket!`,
   startRound: 'Start',
@@ -315,7 +317,7 @@ const nb = {
   keepMine: 'Behold min',
   bonusExample: 'Hvilket år var det?',
   bonusExampleSong: 'Hvem er artisten?',
-  bonusHelp: 'Bonusen gjelder først når du slår den på under quizen.',
+  bonusHelp: 'Bonusen er en overraskelse. Trykk på stjernen når spørsmålet er på skjermen, så kommer den fram. Fasiten viser hvor bonusene er.',
   turnOnBonus: 'Slå på bonus',
   bonusOn: (text: string) => `Bonus: ${text || 'ett ekstra poeng'}`,
 
@@ -631,7 +633,9 @@ const en: Texts = {
   sheetNumber: 'Number:',
   sheetAnswerField: 'Answer:',
   sheetPoints: 'Points:',
-  sheetBonusHelp: 'The bonus counts only if the quizmaster turns it on.',
+  sheetExtra: 'Extra:',
+  sheetExtraHelp: 'Fill in "Extra" only when the quizmaster says so.',
+  keepFinalSheet: 'Keep the "All or nothing" sheets yourself until the final, so it comes as a surprise.',
   roundIntro: (first, last) =>
     first === last ? `Question ${first}. Find the answer sheet!` : `Questions ${first} to ${last}. Find the answer sheet!`,
   startRound: 'Start',
@@ -712,7 +716,7 @@ const en: Texts = {
   keepMine: 'Keep mine',
   bonusExample: 'Which year was it?',
   bonusExampleSong: 'Who is the artist?',
-  bonusHelp: 'The bonus counts only when you turn it on during the quiz.',
+  bonusHelp: 'The bonus is a surprise. Press the star when the question is on the screen to bring it out. The answer key shows where the bonuses are.',
   turnOnBonus: 'Turn on bonus',
   bonusOn: (text) => `Bonus: ${text || 'one extra point'}`,
 

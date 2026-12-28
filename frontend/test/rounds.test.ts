@@ -51,6 +51,8 @@ test('the sheets are out of date when their layout changes, but not when only a 
   assert.notEqual(sheetLayout([mixed[0], mixed[2]], [], false), printed)
   assert.notEqual(sheetLayout([q('1', 'music', 'CLOSEST_NUMBER'), mixed[1], mixed[2]], [], false), printed)
   assert.notEqual(sheetLayout(mixed, [{ questionId: '1', text: '' }], false), printed)
+  // The sheets do not show which question has the bonus.
+  assert.equal(sheetLayout(mixed, [{ questionId: '1', text: '' }], false), sheetLayout(mixed, [{ questionId: '2', text: '' }], false))
 })
 
 test('with a final, the last question is played alone after the standings', () => {
