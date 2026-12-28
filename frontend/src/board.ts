@@ -7,7 +7,7 @@ export type Square = Board['columns'][number]['squares'][number]
 export type OpenSquare = { question: NonNullable<Square['question']>; bet: boolean; category: string; value: number }
 
 /** One list for each row of the board, with null where a question is missing. */
-export function rowsOf(board: Board): (OpenSquare | null)[][] {
+export function rowsOf(board: Pick<Board, 'columns'>): (OpenSquare | null)[][] {
   const rows = Math.max(0, ...board.columns.map((c) => c.squares.length))
   return Array.from({ length: rows }, (_, row) =>
     board.columns.map(({ category, squares }) => {

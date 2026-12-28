@@ -90,7 +90,8 @@ class QuizController(
         val usedIn: List<String>,
     )
 
-    data class BoardView(val columns: List<ColumnView>)
+    /** [held] is what is stored about the categories that lack questions, and why it is not used. */
+    data class BoardView(val columns: List<ColumnView>, val allowed: Set<Board.Obstacle>, val held: List<Board.Held>)
 
     data class ColumnView(val category: String, val squares: List<SquareView>)
 
@@ -159,6 +160,8 @@ class QuizController(
         /** How many squares are a chance to bet. */
         @field:Min(0) @field:Max(4) val bets: Int,
     )
+
+    data class AllowRequest(val obstacles: Set<Board.Obstacle>)
 
     data class BetRequest(val bet: Boolean)
 
@@ -231,6 +234,11 @@ class QuizController(
     @DeleteMapping("/evenings/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun forgetEvening(@PathVariable id: String) = maker.forgetEvening(id)
+
+    /** Empties the whole play history, so every question counts as new. */
+    @DeleteMapping("/evenings")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun forgetEverything() = maker.forgetEverything()
 
     /** Not validated, because it is asked for while the quizmaster is still filling in the form. */
     @PostMapping("/stock")
@@ -346,6 +354,10 @@ class QuizController(
 
     @DeleteMapping("/quizzes/{id}/board")
     fun removeBoard(@PathVariable id: String) = view(boards.remove(id))
+
+    /** Lets questions be used that are held back to be on the safe side, such as those that were played recently. */
+    @PutMapping("/quizzes/{id}/board/allowed")
+    fun allowOnBoard(@PathVariable id: String, @RequestBody body: AllowRequest) = view(boards.allow(id, body.obstacles))
 
     @PostMapping("/quizzes/{id}/board/fill-from-store")
     fun fillBoardFromStore(@PathVariable id: String) = view(boards.fillFromStore(id))
@@ -470,19 +482,20 @@ class QuizController(
         QuizView(
             it.id, it.brief, usable.map(::view), maker.filling(it.id), maker.swapping(it.id) + boards.swapping(it.id), notes, maker.revising(it.id),
             maker.findingSongs(it.id), spotify.available,
-            it.bonuses, maker.writingBonuses(it.id), it.scoring, it.answerSeconds, it.twists, questions.findUsable(it.spareIds), it.board?.let { board -> view(board, maker.boardClashes(it), ::view) },
+            it.bonuses, maker.writingBonuses(it.id), it.scoring, it.answerSeconds, it.twists, questions.findUsable(it.spareIds), it.board?.let { board -> view(board, maker.boardClashes(it), boards.held(it), ::view) },
             boards.filling(it.id), it.printedSheet, it.game,
             usable.count(it::isNew),
             it.aiCost,
         )
     }
 
-    private fun view(board: Board, clashes: Map<String, Question>, view: (Question) -> QuestionView): BoardView {
+    private fun view(board: Board, clashes: Map<String, Question>, held: List<Board.Held>, view: (Question) -> QuestionView): BoardView {
         val usable = questions.findUsable(board.questionIds).associateBy { it.id }
         return BoardView(
             board.columns.map { column ->
                 ColumnView(column.category, column.squares.map { SquareView(usable[it.questionId]?.copy(category = column.category)?.let(view), it.bet, clashes[it.questionId]?.text) })
             },
+            board.allowed, held,
         )
     }
 

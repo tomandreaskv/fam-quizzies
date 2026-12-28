@@ -482,6 +482,7 @@ input.number { width: 130px; font-weight: 700; }
 .board-link { margin-bottom: 28px; }
 .board-band :is(.button, button:not(.link)) { background: #fff; color: var(--ink); }
 .board-help { margin-top: 12px; }
+.held { margin: 4px 0 0; padding-left: 22px; }
 
 .board-grid .used .team-name { min-width: 0; }
 .board-grid .used { display: flex; align-items: center; justify-content: center; gap: calc(14 * var(--u)); }

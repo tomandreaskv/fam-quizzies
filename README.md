@@ -89,7 +89,8 @@ before you start. One press chooses the same people as last time.
 - You can also use questions that only some of the guests have heard. Those that the fewest have heard are used first.
 - The editor marks the questions someone has heard, so you can swap them. Swapping follows the same rule.
 - The dress rehearsal does not count. Tick "Dette er bare en test" when you try the quiz for real, or remove the evening
-  afterwards under "Spilte quizer" on the front page.
+  afterwards under "Spilte quizer" on the front page. There you can also empty the whole history, so every question counts
+  as new. The questions, the quizzes and the names of the guests are kept.
 - There you can also add who was there for quizzes you played before, and correct the list.
 
 The names are in `backend/data` only. They are never sent to the AI or logged.
@@ -189,6 +190,10 @@ the same, plays the same song or gives away the answer. The quiz does not get on
 without the AI, but it can miss a question in completely different words. If you change a question by hand so that it is like
 a square, the editor and the board tell you, and you can swap the square.
 
+If a square stays empty, the board shows how many stored questions there are about the category, and why they are not used.
+You can let it use those that were played recently, that you swapped out, that are true or false, or that are made for
+another age group. "Closest wins", unchecked questions and those that are like one in the quiz are never used.
+
 - The first time the board opens, the quiz draws which team starts. You can also press the team that goes first yourself. A
   reload does not draw again.
 - The teams take turns to choose a square and answer aloud. The other teams may give another answer before you show the right
@@ -218,6 +223,7 @@ Git ignores the whole folder.
 | `quizzes.json` | Saved quizzes, which point to questions by id, with the teams and points from the latest time |
 | `play-history.json` | When each question was played |
 | `evenings.json` | Each evening a quiz was played, with the names of the guests and the questions they heard |
+| `guests.json` | Names of guests from before you emptied the history |
 | `family-templates.json` | Templates the AI has added |
 | `spotify-tracks.json` | For each song, the Spotify link and where it starts, found by the AI or chosen by you |
 | `removed-questions.json` | Questions you removed because another asks the same. To get one back, move it to `questions.json` while the quiz is stopped |

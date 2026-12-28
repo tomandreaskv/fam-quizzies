@@ -117,6 +117,11 @@ export interface QuizQuestion {
   heardBy: string[]
 }
 
+/** Why a stored question is not used on the board. The quizmaster may allow the last four. */
+export type Obstacle = 'IN_USE' | 'ALIKE' | 'UNCHECKED' | 'LANGUAGE' | 'NUMBER' | AllowedObstacle
+export const ALLOWED_OBSTACLES = ['HEARD', 'REMOVED', 'TRUE_FALSE', 'AUDIENCE'] as const
+export type AllowedObstacle = (typeof ALLOWED_OBSTACLES)[number]
+
 /** A Jeopardy board. A square gives as many points as its row, counted from the top. */
 export interface Board {
   /**
@@ -124,6 +129,10 @@ export interface Board {
    * `resembles` is a question in the quiz itself that is too like it.
    */
   columns: { category: string; squares: { question: QuizQuestion | null; bet: boolean; resembles: string | null }[] }[]
+  /** What the quizmaster has said is fine, to get more stored questions. */
+  allowed: Obstacle[]
+  /** Stored questions about the categories that lack some, and why they are not used. */
+  held: { category: string; obstacles: Obstacle[]; count: number }[]
 }
 
 export interface BoardTurn {
@@ -338,6 +347,7 @@ export const api = {
   evenings: () => call<Evenings>('GET', '/evenings'),
   addEvening: (quizId: string, guests: string[]) => call<void>('POST', '/evenings', { quizId, guests }),
   setEveningGuests: (id: string, guests: string[]) => call<void>('PUT', `/evenings/${id}`, { guests }),
+  forgetEverything: () => call<void>('DELETE', '/evenings'),
   forgetEvening: (id: string) => call<void>('DELETE', `/evenings/${id}`),
   sheetPrinted: (id: string, layout: string) => call<Quiz>('PUT', `/quizzes/${id}/printed-sheet`, { layout }),
   saveGame: (id: string, game: Game) => call<void>('PUT', `/quizzes/${id}/game`, game),
@@ -356,6 +366,7 @@ export const api = {
     call<Quiz>('PUT', `/quizzes/${id}/board`, { categories, rows, bets }),
   removeBoard: (id: string) => call<Quiz>('DELETE', `/quizzes/${id}/board`),
   fillBoardFromStore: (id: string) => call<Quiz>('POST', `/quizzes/${id}/board/fill-from-store`),
+  allowOnBoard: (id: string, obstacles: Obstacle[]) => call<Quiz>('PUT', `/quizzes/${id}/board/allowed`, { obstacles }),
   fillBoardWithAi: (id: string) => call<Quiz>('POST', `/quizzes/${id}/board/fill-with-ai`),
   swapOnBoard: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/board/swap/${questionId}`),
   setBet: (id: string, questionId: string, bet: boolean) => call<Quiz>('PUT', `/quizzes/${id}/board/bets/${questionId}`, { bet }),

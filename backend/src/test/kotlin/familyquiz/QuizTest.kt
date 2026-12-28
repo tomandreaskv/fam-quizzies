@@ -539,6 +539,59 @@ class QuizTest {
     }
 
     @Test
+    fun `a board that is empty because of test plays tells why, and fills up when that is allowed or forgotten`() {
+        val all = app.questions.forBoard("film", brief()).map { it.first.id }
+        app.questions.markPlayed(all)
+        val quiz = app.maker.create(brief(listOf("norway"), count = 2), emptyList())
+        app.maker.setGuests(quiz.id, listOf("Kari"))
+        val empty = app.boards.make(quiz.id, listOf("film", "science"), rows = 4, bets = 0)!!
+        assertThat(empty.board!!.columns[0].squares.mapNotNull { it.questionId }).isEmpty()
+
+        val held = app.boards.held(empty)
+        assertThat(held.map { it.category }).containsOnly("film")
+        assertThat(held.sumOf { it.count }).isEqualTo(all.size)
+        assertThat(held.filter { it.obstacles == setOf(Board.Obstacle.HEARD) }.sumOf { it.count }).isGreaterThan(4)
+        assertThat(held.map { it.obstacles }).contains(setOf(Board.Obstacle.NUMBER), setOf(Board.Obstacle.HEARD, Board.Obstacle.TRUE_FALSE))
+
+        val allowed = app.boards.allow(quiz.id, setOf(Board.Obstacle.HEARD, Board.Obstacle.NUMBER))!!
+        assertThat(allowed.board!!.allowed).containsExactly(Board.Obstacle.HEARD)
+        val film = app.questions.findUsable(allowed.board!!.columns[0].squares.mapNotNull { it.questionId })
+        assertThat(film).hasSize(4).allMatch { it.type in Board.TYPES }
+        assertThat(app.boards.held(allowed)).isEmpty()
+
+        val evening = app.maker.start(quiz.id, TEAMS, Scoring.SHEETS)!!
+        app.maker.setGuests(quiz.id, listOf("Per"))
+        assertThat(app.evenings.find(evening.eveningId)!!.guests).containsExactly("Per")
+        app.maker.setGuests(quiz.id, emptyList())
+        app.maker.setEveningGuests(evening.eveningId!!, listOf("Per"))
+        val before = app.quizzes.find(quiz.id)
+        app.maker.forgetEverything()
+
+        val restarted = App(NOW)
+        assertThat(restarted.evenings.all()).isEmpty()
+        assertThat(restarted.questions.lastPlayed(all)).isNull()
+        assertThat(restarted.maker.guestNames()).containsExactly("Per")
+        assertThat(restarted.quizzes.find(quiz.id)).isEqualTo(before)
+        val fresh = restarted.maker.create(brief(listOf("norway")), emptyList())
+        assertThat(restarted.boards.make(fresh.id, listOf("film", "science"), rows = 4, bets = 0)!!.board!!.questionIds).hasSize(8)
+    }
+
+    @Test
+    fun `questions kept for a tie-break give way to the board, and those in the quiz never do`() {
+        val quiz = app.fromStore(brief(listOf("norway"), count = 30))
+        val spares = app.maker.fillSpares(quiz.id)!!.spareIds
+        assertThat(spares).isNotEmpty()
+        val made = app.boards.make(quiz.id, listOf("norway", "film", "science"), rows = 5, bets = 0)!!
+        val after = app.boards.allow(quiz.id, Board.Obstacle.entries.toSet())!!
+
+        assertThat(made.board!!.columns.drop(1).flatMap { it.squares }).allMatch { it.questionId != null }
+        assertThat(after.board!!.questionIds).doesNotContainAnyElementsOf(quiz.questionIds).doesNotContainAnyElementsOf(after.spareIds)
+        assertThat(app.boards.held(made).flatMap { it.obstacles }).contains(Board.Obstacle.IN_USE).doesNotContain(Board.Obstacle.HEARD)
+        assertThat(app.maker.boardClashes(after)).isEmpty()
+        assertThat(ai.prompts).isEmpty()
+    }
+
+    @Test
     fun `AI fills only the empty squares of a board, and keeps the rest`() {
         ai.type = QuestionType.WRITTEN
         val quiz = app.maker.create(brief(listOf("film")), emptyList())

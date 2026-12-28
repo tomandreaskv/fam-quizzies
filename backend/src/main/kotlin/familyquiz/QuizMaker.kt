@@ -135,6 +135,19 @@ class QuizMaker(
     /** Stored questions that the quiz itself can't get, also because they are too like one on the board. */
     fun takenForQuiz(quiz: Quiz): Set<String> = quiz.takenIds().toSet() + questions.clashingIds(onBoard(quiz))
 
+    /**
+     * What will be asked, or has been, that evening. The questions kept for a tie-break are not in it until they are
+     * shown, because the quiz finds new ones when it starts.
+     */
+    fun inUse(quiz: Quiz): List<Question> =
+        askedIn(quiz) + onBoard(quiz) + questions.findUsable(quiz.game?.usedSpareIds.orEmpty())
+
+    /** Takes out those kept for a tie-break that are the same as [chosen], or too like them. */
+    fun withoutSpares(quiz: Quiz, chosen: List<Question>): Quiz {
+        val clashing = questions.clashingIds(chosen) - quiz.game?.usedSpareIds.orEmpty().toSet()
+        return quiz.copy(spareIds = quiz.spareIds.filter { it !in clashing })
+    }
+
     /** Stored questions that the board can't get, also because they are too like another one that evening. */
     fun takenForBoard(quiz: Quiz): Set<String> =
         quiz.takenIds().toSet() + questions.clashingIds(askedIn(quiz) + onBoard(quiz) + questions.findUsable(quiz.spareIds))
@@ -469,7 +482,7 @@ class QuizMaker(
 
     /** Everyone who has been a guest, or will be. */
     fun guestNames(): List<String> =
-        (evenings.all().flatMap { it.guests } + quizzes.all().flatMap { it.brief.guests }).distinct().sortedBy { it.lowercase() }
+        (evenings.names() + quizzes.all().flatMap { it.brief.guests }).distinct().sortedBy { it.lowercase() }
 
     /** "kari" is the same guest as "Kari". */
     private fun sameSpelling(guests: List<String>): List<String> {
@@ -492,6 +505,12 @@ class QuizMaker(
 
     fun setEveningGuests(id: String, guests: List<String>): Evening? =
         evenings.find(id)?.let { evenings.save(it.copy(guests = sameSpelling(guests))) }
+
+    /** Everything so far was only tests. The questions, the quizzes and the names of the guests are kept. */
+    fun forgetEverything() {
+        evenings.clear()
+        questions.clearHistory()
+    }
 
     /** It was only a test, so nobody has heard the questions. */
     fun forgetEvening(id: String) {

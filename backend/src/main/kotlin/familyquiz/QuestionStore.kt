@@ -105,6 +105,31 @@ class QuestionStore(
         usable(brief, excludedIds).filter { fits(it, brief) }.sortedBy { it.familiarity }.map { it.question }
             .filter { themesOf(it, brief).isEmpty() && it.category !in hiddenCategories }
 
+    /**
+     * Every stored question about the category, in random order, with what stops it from being used on a board. It has
+     * the category it would get there.
+     */
+    fun forBoard(category: String, brief: Brief): List<Pair<Question, Set<Board.Obstacle>>> {
+        val now = clock.instant()
+        val heard = evenings.heardBy(brief.guests)
+        val guestsKnown = if (brief.guests.isEmpty()) emptySet() else evenings.questionsWithGuests()
+        val recent = history().filter { it.lastPlayedAt >= now - Duration.ofDays(repeatAfterDays) }.map { it.questionId }.toSet()
+        val today = LocalDate.ofInstant(now, ZoneOffset.UTC)
+        // There are few questions for children only, so family questions make up the rest.
+        val audiences = brief.audience.suitable + Audience.FAMILY.suitable
+        return shared().filter { themesOf(it, brief.copy(categories = listOf(category))).isNotEmpty() }.shuffled().map { q ->
+            val usable = Usable(q, heard[q.id]?.size ?: 0, q.id in recent && q.id !in guestsKnown)
+            q.copy(category = category) to setOfNotNull(
+                Board.Obstacle.UNCHECKED.takeIf { q.audit.status != Audit.Status.VERIFIED || q.validUntil?.isBefore(today) == true },
+                Board.Obstacle.LANGUAGE.takeIf { q.language != brief.language },
+                Board.Obstacle.NUMBER.takeIf { q.type == QuestionType.CLOSEST_NUMBER },
+                Board.Obstacle.TRUE_FALSE.takeIf { q.type == QuestionType.TRUE_FALSE },
+                Board.Obstacle.HEARD.takeIf { !fits(usable, brief) },
+                Board.Obstacle.AUDIENCE.takeIf { q.audience !in audiences },
+            )
+        }
+    }
+
     /** How many of the stored questions about these categories the guests have heard. */
     fun heard(brief: Brief): Heard {
         val found = usable(brief, emptyList()).filter { themesOf(it.question, brief).isNotEmpty() }
@@ -237,6 +262,14 @@ class QuestionStore(
         historyFile.write(history("order by question_id"))
     }
 
+    /** As if no question had ever been played. */
+    @Synchronized
+    fun clearHistory() {
+        db.sql("delete from play_history").update()
+        historyFile.write(emptyList())
+        log.info("Emptied the play history")
+    }
+
     fun lastPlayed(ids: Collection<String>): Instant? =
         if (ids.isEmpty()) null
         else history("where question_id in (:ids)", mapOf("ids" to ids)).maxOfOrNull { it.lastPlayedAt }
@@ -347,7 +380,7 @@ class QuestionStore(
         privateFile.write(personal)
     }
 
-    private fun history(rest: String, params: Map<String, Any> = emptyMap()): List<Played> =
+    private fun history(rest: String = "", params: Map<String, Any> = emptyMap()): List<Played> =
         db.sql("select * from play_history $rest").params(params).query { rs, _ ->
             Played(
                 rs.getString("question_id"),
