@@ -87,13 +87,82 @@ class QuizTest {
         assertThat(quiz.questionIds).hasSize(20)
 
         app.maker.start(quiz.id, emptyList(), Scoring.SHEETS)
-        assertThat(app.maker.stock(brief(count = 60)).playedRecently).isPositive()
+        assertThat(app.maker.stock(brief(count = 120)).playedRecently).isPositive()
         val again = app.withAi(brief(listOf("norway"), count = 16).copy(reuse = Reuse.PLAYED_TOO))
         assertThat(again.questionIds).hasSize(16)
         assertThat(ai.prompts).isEmpty()
 
         val new = app.withAi(brief(count = 2).copy(reuse = Reuse.NONE))
         assertThat(new.questionIds).hasSize(2).allMatch { app.questions.find(it)!!.source == Source.AI }
+    }
+
+    @Test
+    fun `new guests get questions that others have heard, and those who were there do not`() {
+        val norway = brief(listOf("norway"), count = 16)
+        fun left(vararg guests: String, reuse: Reuse = Reuse.UNPLAYED) =
+            app.questions.candidates(norway.copy(guests = guests.toList(), reuse = reuse, categories = listOf("norway")), emptyList()).filter { it.id.startsWith("nb-norway") }.size
+
+        val quiz = app.fromStore(norway.copy(count = 10, guests = listOf("Kari", "Ola")))
+        app.maker.start(quiz.id, emptyList(), Scoring.SHEETS)
+
+        assertThat(left("Per")).isEqualTo(16)
+        assertThat(left("Kari", "Per")).isEqualTo(6)
+        assertThat(left("Kari", "Per", reuse = Reuse.PLAYED_TOO)).isEqualTo(16)
+        assertThat(left("Kari", "Ola", reuse = Reuse.PLAYED_TOO)).isEqualTo(6)
+        assertThat(left()).isEqualTo(6)
+        val later = App(NOW + Duration.ofDays(400))
+        assertThat(later.questions.heard(norway.copy(guests = listOf("Kari", "Per"))).bySome).isEqualTo(10)
+        assertThat(later.questions.heard(norway.copy(guests = listOf("Kari", "Ola"))).byEveryone).isEqualTo(10)
+
+        val swapped = app.maker.create(norway.copy(guests = listOf("kari ")), emptyList())
+        assertThat(swapped.brief.guests).containsExactly("Kari")
+        assertThat(app.maker.fillFromStore(swapped.id)!!.questionIds).doesNotContainAnyElementsOf(quiz.questionIds)
+        assertThat(ai.prompts).isEmpty()
+    }
+
+    @Test
+    fun `a test does not count, and an evening can be taken back or get its guests later`() {
+        val quiz = app.fromStore(brief(listOf("norway"), count = 5))
+        val id = quiz.questionIds.first()
+        app.maker.start(quiz.id, TEAMS, Scoring.LIVE, test = true)
+        assertThat(app.evenings.all()).isEmpty()
+        assertThat(app.questions.lastPlayed(quiz.questionIds)).isNull()
+
+        app.maker.start(quiz.id, TEAMS, Scoring.LIVE)
+        val started = app.maker.start(quiz.id, TEAMS, Scoring.LIVE)!!
+        val spare = started.spareIds.first()
+        app.maker.saveGame(quiz.id, started.game!!.copy(usedSpareIds = listOf(spare)))
+        assertThat(app.evenings.all().single().questionIds).containsExactlyElementsOf(quiz.questionIds + spare)
+        app.maker.setGuests(quiz.id, listOf("Kari"))
+        assertThat(App(NOW).evenings.heardBy(listOf("Per", "Kari"))[id]).containsExactly("Kari")
+
+        app.maker.forgetEvening(app.evenings.all().single().id)
+        assertThat(app.questions.lastPlayed(quiz.questionIds + spare)).isNull()
+        app.questions.markPlayed(quiz.questionIds)
+        assertThat(app.questions.heard(brief(listOf("norway")).copy(guests = listOf("Per"))).unknown).isEqualTo(5)
+        app.maker.addEvening(quiz.id, listOf("Kari", " "))
+        assertThat(app.questions.heard(brief(listOf("norway")).copy(guests = listOf("Per"))).unknown).isZero()
+        assertThat(app.evenings.heardBy(listOf("Kari"))).containsKey(id)
+    }
+
+    @Test
+    fun `whoever heard an edited question has heard the stored one`() {
+        val quiz = app.fromStore(brief(listOf("norway"), count = 16).copy(guests = listOf("Kari")))
+        app.maker.edit(quiz.id, "nb-norway-02") { it.copy(text = "Hva heter den lengste elva i Norge, folkens?") }
+        app.maker.start(quiz.id, emptyList(), Scoring.SHEETS)
+        assertThat(app.evenings.heardBy(listOf("Kari"))).containsKey("nb-norway-02")
+    }
+
+    @Test
+    fun `half of the questions are new when the quizmaster asks for it, and the guests are never sent to the AI`() {
+        val half = brief(count = 10).copy(reuse = Reuse.HALF, guests = listOf("Solveig", "Birger"))
+        assertThat(app.maker.stock(half).categories.sumOf { it.stored }).isEqualTo(5)
+        val quiz = app.withAi(half)
+        assertThat(app.questions.findUsable(quiz.questionIds).count(quiz::isNew)).isEqualTo(5)
+        assertThat(app.categoriesOf(quiz).values).allMatch { it in 2..3 }
+        app.maker.start(quiz.id, emptyList(), Scoring.SHEETS)
+        app.withAi(half.copy(occasion = "Party", reuse = Reuse.PLAYED_TOO))
+        assertThat(ai.prompts).isNotEmpty().noneMatch { it.contains("Solveig") || it.contains("Birger") }
     }
 
     @Test
@@ -499,13 +568,14 @@ class QuizTest {
         private val db = JdbcClient.create(
             EmbeddedDatabaseBuilder().setType(EmbeddedDatabaseType.H2).generateUniqueName(true).addScript("schema.sql").build(),
         )
-        val questions = QuestionStore(db, clock, dir, repeatAfterDays = 30)
+        val evenings = EveningStore(dir)
+        val questions = QuestionStore(db, clock, evenings, dir, repeatAfterDays = 30)
         val quizzes = QuizStore(db, dir)
         val songs = SongLibrary(ai, "w", dir)
         private val writer = QuestionWriter(questions, ai, clock, "w")
         private val checker = QuestionChecker(ai, clock, SourceRules(listOf("example.org"), emptyList()), "c")
         val maker = QuizMaker(
-            quizzes, questions, writer, checker, songs, SpotifyPlayer(Path.of("no-osascript")), clock,
+            quizzes, questions, writer, checker, songs, SpotifyPlayer(Path.of("no-osascript")), clock, evenings,
         )
 
         val boards = BoardMaker(maker, quizzes, questions, writer, checker)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, QUESTION_TYPES, REUSES, type Answer, type Audience, type Brief, type Difficulty, type FollowUp, type Language, type QuestionType, type Reuse, type Stock } from './api'
 import { Choice, MultiChoice } from './Choice'
+import { GuestPicker } from './GuestPicker'
 import { Icon, kindOf } from './kind'
 import { Status } from './Status'
 import { categoryName, useLanguage, useTexts } from './texts'
@@ -27,6 +28,7 @@ export function Create() {
     count: 20,
     clipSeconds: 20,
     reuse: 'UNPLAYED',
+    guests: [],
   })
   const stock = useStock(brief)
   const change = (part: Partial<Brief>) => setBrief({ ...brief, ...part })
@@ -183,10 +185,14 @@ export function Create() {
           </div>
         </div>
         <div>
+          <GuestPicker label={t.guests.title} guests={brief.guests} onChange={(guests) => change({ guests })} />
+          <p className="soft stock">{t.guests.help}</p>
+        </div>
+        <div>
           <Choice<Reuse>
             label={t.reuse}
             value={brief.reuse}
-            options={REUSES.map((value) => ({ value, text: t.reuses[value] }))}
+            options={REUSES.map((value) => ({ value, text: (brief.guests.length > 0 ? t.reusesWithGuests : t.reuses)[value] }))}
             onChange={(reuse) => change({ reuse })}
           />
           {stock && <StockText stock={stock} reuse={brief.reuse} />}
@@ -222,13 +228,15 @@ function useStock({ title: _title, occasion: _occasion, ...rest }: Brief) {
 function StockText({ stock, reuse }: { stock: Stock; reuse: Reuse }) {
   const t = useTexts()
   const wanted = stock.categories.reduce((sum, c) => sum + c.wanted, 0)
-  const stored = reuse === 'NONE' ? 0 : stock.categories.reduce((sum, c) => sum + c.stored, 0)
+  const stored = stock.categories.reduce((sum, c) => sum + c.stored, 0)
   if (wanted === 0) return null
   const missing = stock.categories.filter((c) => c.stored < c.wanted)
     .map((c) => `${categoryName(t, c.category).toLowerCase()} ${c.wanted - c.stored}`).join(', ')
   return (
     <p className="soft stock" role="status">
       {stored === 0 ? t.stockNone(wanted) : stored === wanted ? t.stockAll(wanted) : t.stockSome(stored, wanted, missing)}
+      {stock.heard && ` ${t.guests.heard(stock.heard.byNobody, stock.heard.bySome, stock.heard.byEveryone)}`}
+      {stock.heard && stock.heard.unknown > 0 && <> {t.guests.unknown(stock.heard.unknown)} <a href="#/evenings">{t.guests.addGuests}</a></>}
       {reuse === 'UNPLAYED' && stock.playedRecently > 0 && ` ${t.stockPlayed(stock.playedRecently)}`}
     </p>
   )

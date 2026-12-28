@@ -22,8 +22,8 @@ interface Props {
 export function Songs({ quiz, locked, onClipSeconds, statusAt, onChange }: Props) {
   const t = useTexts()
   const [copied, setCopied] = useState('')
-  const songs = quiz.questions.flatMap(({ question, player, spotifyTrackId, needsStart }, i) =>
-    question.music ? [{ question, music: question.music, position: i + 1, player, spotifyTrackId, needsStart }] : [],
+  const songs = quiz.questions.flatMap((item, i) =>
+    item.question.music ? [{ ...item, music: item.question.music, position: i + 1 }] : [],
   )
   const { clipSeconds } = quiz.brief
   const mac = quiz.spotifyAvailable

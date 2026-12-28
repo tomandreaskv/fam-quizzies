@@ -3,6 +3,7 @@ import { alsoAccepted, answerText, Sources } from './answer'
 import { api, type OwnQuestion, type Question, type Quiz } from './api'
 import { BonusBox } from './BonusBox'
 import { CommentBox, useComments } from './Comments'
+import { GuestPicker } from './GuestPicker'
 import { Blocks, Icon, kindName, kindOf } from './kind'
 import { Listen } from './Listen'
 import { QuestionForm } from './QuestionForm'
@@ -136,8 +137,13 @@ export function Editor({ id }: { id: string }) {
             <Status {...statusAt('fill')} />
           </div>
         )}
+        <div className="notice">
+          <GuestPicker label={t.guests.title} guests={brief.guests} disabled={locked} onChange={(guests) => change('guests', () => api.setGuests(id, guests))} />
+          {quiz.questions.some((q) => q.heardBy.length > 0) && <p role="status">{t.guests.heardCount(quiz.questions.filter((q) => q.heardBy.length > 0).length)}</p>}
+          <Status {...statusAt('guests')} />
+        </div>
         <ol className="questions">
-          {quiz.questions.map(({ question: q, player, spotifyTrackId }, i) => {
+          {quiz.questions.map(({ question: q, player, spotifyTrackId, heardBy }, i) => {
             const beingSwapped = quiz.swapping[q.id]?.running ?? false
             const fixed = locked || beingSwapped
             return (
@@ -153,7 +159,7 @@ export function Editor({ id }: { id: string }) {
                 />
               ) : (
                 <>
-                  <Summary question={q} />
+                  <Summary question={q} heardBy={heardBy} />
                   <div className="tools">
                     <Listen question={q} player={player} spotifyTrackId={spotifyTrackId} clipSeconds={brief.clipSeconds} />
                     {!noteOf(q) && !commenting.includes(q.id) && (
@@ -261,12 +267,13 @@ export function Editor({ id }: { id: string }) {
   )
 }
 
-export function Summary({ question: q }: { question: Question }) {
+export function Summary({ question: q, heardBy = [] }: { question: Question; heardBy?: string[] }) {
   const t = useTexts()
   const others = q.options.filter((o) => o.id !== q.correctOptionId).map((o) => o.text)
   return (
     <div className="summary">
       <h2>{q.text}</h2>
+      {heardBy.length > 0 && <p className="heard">{t.guests.heardBy(heardBy.join(', '))}</p>}
       <p className="soft">
         {kindName(t, q)}. {t.answer}: <strong>{answerText(q)}</strong>.
         {q.type === 'MULTIPLE_CHOICE' && ` ${t.otherAnswers}: ${others.join(', ')}.`}

@@ -15,16 +15,35 @@ export interface Brief {
   count: number
   clipSeconds: number
   reuse: Reuse
+  /** Names. Never sent to the AI. */
+  guests: string[]
 }
 
-/** How stored questions are used when the AI makes the quiz. The AI writes only what is missing, except with NONE. */
-export const REUSES = ['UNPLAYED', 'PLAYED_TOO', 'NONE'] as const
+/**
+ * How stored questions are used when the AI makes the quiz. Without guests it depends on when a question was played. The
+ * AI writes what is missing, at least half with HALF, and everything with NONE.
+ */
+export const REUSES = ['UNPLAYED', 'PLAYED_TOO', 'HALF', 'NONE'] as const
 export type Reuse = (typeof REUSES)[number]
 
 /** What a quiz can get from the stored questions. `playedRecently` more would fit if they had not been played. */
 export interface Stock {
   categories: { category: string; wanted: number; stored: number }[]
   playedRecently: number
+  /** How many stored questions about the categories the guests have heard. Null without guests. */
+  heard: { byNobody: number; bySome: number; byEveryone: number; unknown: number } | null
+}
+
+/** Everyone who has been a guest, and the latest guest lists. */
+export interface Guests {
+  names: string[]
+  groups: { title: string; guests: string[] }[]
+}
+
+export interface Evenings {
+  evenings: { id: string; title: string; playedAt: string; guests: string[]; questions: number }[]
+  /** Quizzes without an evening. They may have been played before the app asked who was there. */
+  notPlayed: { id: string; title: string }[]
 }
 
 /** Two stored questions that ask nearly the same, with the names of the quizzes that use them. */
@@ -94,6 +113,8 @@ export interface QuizQuestion {
   player: Player | null
   spotifyTrackId: string | null
   needsStart: boolean
+  /** The guests who heard it another evening. */
+  heardBy: string[]
 }
 
 /** A Jeopardy board. A square gives as many points as its row, counted from the top. */
@@ -299,7 +320,14 @@ export const api = {
     call<Quiz>('PUT', `/quizzes/${id}`, { title, clipSeconds, questionIds }),
   delete: (id: string) => call<void>('DELETE', `/quizzes/${id}`),
   swap: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/swap/${questionId}`),
-  start: (id: string, teams: Team[], scoring: Scoring) => call<Quiz>('POST', `/quizzes/${id}/start`, { teams, scoring }),
+  /** With `test`, the questions do not count as heard. */
+  start: (id: string, teams: Team[], scoring: Scoring, test: boolean) => call<Quiz>('POST', `/quizzes/${id}/start`, { teams, scoring, test }),
+  guests: () => call<Guests>('GET', '/guests'),
+  setGuests: (id: string, guests: string[]) => call<Quiz>('PUT', `/quizzes/${id}/guests`, { guests }),
+  evenings: () => call<Evenings>('GET', '/evenings'),
+  addEvening: (quizId: string, guests: string[]) => call<void>('POST', '/evenings', { quizId, guests }),
+  setEveningGuests: (id: string, guests: string[]) => call<void>('PUT', `/evenings/${id}`, { guests }),
+  forgetEvening: (id: string) => call<void>('DELETE', `/evenings/${id}`),
   sheetPrinted: (id: string, layout: string) => call<Quiz>('PUT', `/quizzes/${id}/printed-sheet`, { layout }),
   saveGame: (id: string, game: Game) => call<void>('PUT', `/quizzes/${id}/game`, game),
   saveBonus: (id: string, questionId: string, text: string, answer: string) =>

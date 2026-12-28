@@ -13,7 +13,7 @@ import org.springframework.web.filter.OncePerRequestFilter
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-// Never log the API key, or the text of personal questions, comments, bonuses, team names or the description of the
+// Never log the API key, or the text of personal questions, comments, bonuses, names of teams and guests, or the description of the
 // evening. Ids and counts are enough. Text from the AI is logged on DEBUG only, because it can repeat what was sent.
 
 /** The id that every line about the same request has in common. */

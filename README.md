@@ -62,14 +62,29 @@ The AI writes only the questions that are not already stored. While you fill in 
   gets the questions about space that are stored under science. The quiz shows them under the theme you chose.
 - If that is not enough for a theme of your own, or if you have described the people, the AI chooses among the stored
   questions first. That is one small request without web searches.
-- Questions played in the last 30 days are left out, unless you choose "Også nylig spilte". Choose "Lag bare nye" to get
-  only new questions.
+- Say who will be there, and they do not get questions they have heard before. See [who has heard what](#who-has-heard-what).
+- Without guests, questions played in the last 30 days are left out, unless you choose "Også nylig spilte".
+- Choose "Minst halvparten nye" for a mix, or "Lag bare nye" to get only new questions.
 
 A new question that asks nearly the same as a stored one, also in other words, is dropped before the check, which is the
 part that costs the most. The comparison is done without AI, so it misses questions that are worded in a completely
 different way. If some of the questions you have already look alike, the front page links to a list where you choose which
 to keep. A question that is used in a saved quiz can't be removed there. When the AI changes a question after your comment,
 the new version replaces the old one, unless another quiz uses it.
+
+## Who has heard what
+
+When you start a quiz, the app saves who was there and which questions they heard. Next time, new guests can get questions
+that others have heard, and the same guests get others. Choose the guests when you make the quiz, in the editor, or just
+before you start. One press chooses the same people as last time.
+
+- You can also use questions that only some of the guests have heard. Those that the fewest have heard are used first.
+- The editor marks the questions someone has heard, so you can swap them. Swapping follows the same rule.
+- The dress rehearsal does not count. Tick "Dette er bare en test" when you try the quiz for real, or remove the evening
+  afterwards under "Spilte quizer" on the front page.
+- There you can also add who was there for quizzes you played before, and correct the list.
+
+The names are in `backend/data` only. They are never sent to the AI or logged.
 
 ## How an answer is checked
 
@@ -155,7 +170,8 @@ Git ignores the whole folder.
 | `questions.json` | Shared questions, both bundled and from the AI |
 | `private-questions.json` | Your own questions, in the same format |
 | `quizzes.json` | Saved quizzes, which point to questions by id, with the teams and points from the latest time |
-| `play-history.json` | When each question was played. It is not suggested again for 30 days |
+| `play-history.json` | When each question was played |
+| `evenings.json` | Each evening a quiz was played, with the names of the guests and the questions they heard |
 | `family-templates.json` | Templates the AI has added |
 | `spotify-tracks.json` | For each song, the Spotify link and where it starts, found by the AI or chosen by you |
 | `removed-questions.json` | Questions you removed because another asks the same. To get one back, move it to `questions.json` while the quiz is stopped |

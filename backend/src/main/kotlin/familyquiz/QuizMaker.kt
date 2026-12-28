@@ -3,6 +3,7 @@ package familyquiz
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import java.time.Clock
+import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -16,6 +17,7 @@ class QuizMaker(
     private val songs: SongLibrary,
     private val spotify: SpotifyPlayer,
     private val clock: Clock,
+    private val evenings: EveningStore,
 ) {
     /** What the AI is doing now. The screens have a text for each, in every language. */
     enum class AiStep { CHOOSING, WRITING, CHECKING }
@@ -23,8 +25,11 @@ class QuizMaker(
     /** How it goes with a longer AI job. A [problem] means that it stopped early. */
     data class AiJob(val running: Boolean, val problem: AiProblem? = null, val step: AiStep? = null)
 
-    /** How many questions a quiz can get from the store. [playedRecently] more would be there without the repeat period. */
-    data class Stock(val categories: List<Category>, val playedRecently: Int) {
+    /**
+     * How many questions a quiz can get from the store. [playedRecently] more would be there without the repeat period.
+     * [heard] is null if the brief has no guests.
+     */
+    data class Stock(val categories: List<Category>, val playedRecently: Int, val heard: QuestionStore.Heard? = null) {
         data class Category(val category: String, val wanted: Int, val stored: Int)
     }
 
@@ -103,7 +108,10 @@ class QuizMaker(
         val categories = brief.categories.map(Themes::canonical).distinct()
         questions.showCategories(categories)
         return quizzes.add(
-            Quiz(UUID.randomUUID().toString(), brief.copy(categories = categories), answers, createdAt = clock.instant()),
+            Quiz(
+                UUID.randomUUID().toString(), brief.copy(categories = categories, guests = sameSpelling(brief.guests)), answers,
+                createdAt = clock.instant(),
+            ),
         )
     }
 
@@ -118,14 +126,20 @@ class QuizMaker(
     fun stock(brief: Brief): Stock {
         val categories = brief.categories.map(Themes::canonical).distinct()
         val wanted = spread(categories, brief.count, emptyMap())
+        val fromStore = when (brief.reuse) {
+            Reuse.UNPLAYED, Reuse.PLAYED_TOO -> wanted
+            Reuse.HALF -> spread(categories, brief.count / 2, emptyMap())
+            Reuse.NONE -> emptyMap()
+        }
         fun stored(reuse: Reuse) =
-            questions.candidates(brief.copy(categories = categories, reuse = reuse), emptyList()).upTo(wanted).groupingBy { it.category }.eachCount()
+            questions.candidates(brief.copy(categories = categories, reuse = reuse), emptyList()).upTo(fromStore).groupingBy { it.category }.eachCount()
 
         val stored = stored(brief.reuse)
-        val alsoPlayed = if (brief.reuse == Reuse.UNPLAYED) stored(Reuse.PLAYED_TOO) else stored
+        val alsoPlayed = if (brief.reuse == Reuse.UNPLAYED && brief.guests.isEmpty()) stored(Reuse.PLAYED_TOO) else stored
         return Stock(
             categories.map { Stock.Category(it, wanted.getValue(it), stored[it] ?: 0) },
             alsoPlayed.values.sum() - stored.values.sum(),
+            if (brief.guests.isEmpty()) null else questions.heard(brief.copy(categories = categories)),
         )
     }
 
@@ -134,7 +148,7 @@ class QuizMaker(
      * something about the people, or if there may be some about an own theme under another category.
      */
     fun chooseStored(brief: Brief, answers: List<Answer>, takenIds: Collection<String>, needed: Map<String, Int>): List<Question> {
-        if (brief.reuse == Reuse.NONE) return emptyList()
+        if (brief.reuse == Reuse.NONE || needed.values.sum() == 0) return emptyList()
         val candidates = questions.candidates(brief, takenIds)
         val enough = candidates.upTo(needed)
         val short = needed.filter { (category, n) -> category !in DEFAULT_CATEGORIES && enough.count { it.category == category } < n }
@@ -153,7 +167,7 @@ class QuizMaker(
         var quiz = quizzes.find(id) ?: return null
         if (needed(quiz).values.sum() == 0) return quiz
         report(AiStep.CHOOSING)
-        quiz = append(id, chooseStored(quiz.brief, quiz.answers, quiz.takenIds(), needed(quiz))) ?: return null
+        quiz = append(id, chooseStored(quiz.brief, quiz.answers, quiz.takenIds(), neededFromStore(quiz))) ?: return null
 
         val rejected = mutableListOf<Question>()
         val maxRounds = Math.ceilDiv(needed(quiz).values.sum(), WRITE_AT_ONCE) + EXTRA_ROUNDS
@@ -341,8 +355,11 @@ class QuizMaker(
         else q.copy(spareIds = q.spareIds - questionId, removedIds = q.removedIds + questionId)
     }
 
-    /** Starts the quiz from the beginning, with no points. Without teams there is no scoreboard. */
-    fun start(id: String, teams: List<Team>, scoring: Scoring): Quiz? {
+    /**
+     * Starts the quiz from the beginning, with no points. Without teams there is no scoreboard. The questions count as
+     * heard by the guests, unless it is only a [test].
+     */
+    fun start(id: String, teams: List<Team>, scoring: Scoring, test: Boolean = false): Quiz? {
         val quiz = quizzes.update(id) { q ->
             val used = q.game?.usedSpareIds.orEmpty()
             q.copy(
@@ -351,8 +368,66 @@ class QuizMaker(
                 removedIds = (q.removedIds + used).distinct(),
             )
         } ?: return null
-        questions.markPlayed(quiz.questionIds)
-        return if (teams.isEmpty()) quiz else fillSpares(id)
+        val evening = if (test) null else remember(quiz, currentEvening(quiz), quiz.questionIds)
+        val started = quizzes.update(id) { it.copy(eveningId = evening?.id) }
+        return if (teams.isEmpty()) started else fillSpares(id)
+    }
+
+    /** The evening the quiz is being played. A new start soon after belongs to the same one. */
+    fun currentEvening(quiz: Quiz): Evening? =
+        evenings.find(quiz.eveningId)?.takeIf { it.playedAt > clock.instant() - SAME_EVENING }
+
+    /** Saves that the guests have heard the questions. Goes on with [evening] if there is one. */
+    private fun remember(quiz: Quiz, evening: Evening?, ids: List<String>): Evening {
+        val before = evening ?: Evening(UUID.randomUUID().toString(), quiz.id, quiz.brief.title, clock.instant())
+        val new = (ids + sharedVersions(ids)).distinct() - before.questionIds.toSet()
+        questions.markPlayed(new)
+        return evenings.save(before.copy(title = quiz.brief.title, guests = quiz.brief.guests, questionIds = before.questionIds + new))
+    }
+
+    /** An edited question is a personal copy. Whoever has heard it has heard the stored one that asks the same. */
+    private fun sharedVersions(ids: List<String>): List<String> =
+        ids.mapNotNull(questions::find).filter { it.personal }.mapNotNull { questions.sameAs(it, exceptId = it.id)?.id }
+
+    /** Changes who is there, also for the evening that is going on. */
+    fun setGuests(id: String, guests: List<String>): Quiz? {
+        val names = sameSpelling(guests)
+        val quiz = quizzes.update(id) { it.copy(brief = it.brief.copy(guests = names)) } ?: return null
+        currentEvening(quiz)?.let { evenings.save(it.copy(guests = names)) }
+        return quiz
+    }
+
+    /** Everyone who has been a guest, or will be. */
+    fun guestNames(): List<String> =
+        (evenings.all().flatMap { it.guests } + quizzes.all().flatMap { it.brief.guests }).distinct().sortedBy { it.lowercase() }
+
+    /** "kari" is the same guest as "Kari". */
+    private fun sameSpelling(guests: List<String>): List<String> {
+        val known = guestNames().associateBy { it.lowercase() }
+        return guests.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.map { known[it.lowercase()] ?: it }
+    }
+
+    /** For a quiz that was played before the app asked who was there. */
+    fun addEvening(quizId: String, guests: List<String>): Evening? {
+        val quiz = quizzes.find(quizId) ?: return null
+        val shown = quiz.questionIds + quiz.game?.usedSpareIds.orEmpty() + quiz.game?.boardTurns.orEmpty().map { it.questionId }
+        val ids = (shown + sharedVersions(shown)).distinct()
+        return evenings.save(
+            Evening(
+                UUID.randomUUID().toString(), quizId, quiz.brief.title, questions.lastPlayed(ids) ?: quiz.createdAt,
+                sameSpelling(guests), ids, inHistory = false,
+            ),
+        )
+    }
+
+    fun setEveningGuests(id: String, guests: List<String>): Evening? =
+        evenings.find(id)?.let { evenings.save(it.copy(guests = sameSpelling(guests))) }
+
+    /** It was only a test, so nobody has heard the questions. */
+    fun forgetEvening(id: String) {
+        val evening = evenings.find(id) ?: return
+        evenings.delete(id)
+        if (evening.inHistory) questions.unmarkPlayed(evening.questionIds)
     }
 
     fun setScoring(id: String, scoring: Scoring): Quiz? = quizzes.update(id) { it.copy(scoring = scoring) }
@@ -363,10 +438,12 @@ class QuizMaker(
 
     fun saveGame(id: String, game: Game): Quiz? {
         val before = quizzes.find(id) ?: return null
-        questions.markPlayed(game.usedSpareIds.filter { it in before.spareIds } - before.game?.usedSpareIds.orEmpty().toSet())
+        val spares = game.usedSpareIds.filter { it in before.spareIds } - before.game?.usedSpareIds.orEmpty().toSet()
         val onBoard = before.board?.questionIds.orEmpty()
         val opened = game.boardTurns.map { it.questionId } - before.game?.boardTurns.orEmpty().map { it.questionId }.toSet()
-        questions.markPlayed(opened.filter { it in onBoard })
+        val shown = spares + opened.filter { it in onBoard }
+        val evening = evenings.find(before.eveningId)
+        if (evening != null && shown.isNotEmpty()) remember(before, evening, shown)
         return quizzes.update(id) { it.copy(game = game) }
     }
 
@@ -420,6 +497,15 @@ class QuizMaker(
         return spread(quiz.brief.categories, quiz.brief.count - used.size, used.groupingBy { it.category }.eachCount())
     }
 
+    /** Like [needed], but at most half of the quiz is stored questions if the quizmaster asked for that. */
+    private fun neededFromStore(quiz: Quiz): Map<String, Int> {
+        val needed = needed(quiz)
+        if (quiz.brief.reuse != Reuse.HALF) return needed
+        val stored = questions.findUsable(quiz.questionIds).filter { !it.personal && !quiz.isNew(it) }.map(quiz::themed)
+        val half = spread(quiz.brief.categories, quiz.brief.count / 2 - stored.size, stored.groupingBy { it.category }.eachCount())
+        return needed.mapValues { (category, n) -> minOf(n, half.getValue(category)) }
+    }
+
     private fun spread(categories: List<String>, count: Int, inCategory: Map<String, Int>): Map<String, Int> {
         val needed = categories.associateWith { 0 }.toMutableMap()
         repeat(maxOf(0, count)) {
@@ -439,6 +525,7 @@ class QuizMaker(
 
     private companion object {
         const val WRITE_AT_ONCE = 8
+        val SAME_EVENING: Duration = Duration.ofHours(12)
         const val EXTRA_ROUNDS = 2
         const val SWAP_CHOICES = 2
     }

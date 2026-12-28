@@ -7,8 +7,12 @@ import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import java.time.Instant
 
-/** How stored questions are used when the AI makes a quiz. The AI writes only what is missing, except with [NONE]. */
-enum class Reuse { UNPLAYED, PLAYED_TOO, NONE }
+/**
+ * How stored questions are used when the AI makes a quiz. With [UNPLAYED] they are those that none of the guests have
+ * heard, and with [PLAYED_TOO] also those that only some have heard. Without guests it depends on when a question was last
+ * played. The AI writes what is missing, at least half with [HALF], and everything with [NONE].
+ */
+enum class Reuse { UNPLAYED, PLAYED_TOO, HALF, NONE }
 
 /** What the quizmaster asked for. A null difficulty means mixed. */
 data class Brief(
@@ -24,6 +28,8 @@ data class Brief(
     @field:Min(1) @field:Max(30) val count: Int,
     @field:Min(5) @field:Max(120) val clipSeconds: Int = 20,
     val reuse: Reuse = Reuse.UNPLAYED,
+    /** The names of those who will be there. Never sent to the AI or logged. */
+    @field:Size(max = 60) val guests: List<@NotBlank @Size(max = 40) String> = emptyList(),
 )
 
 data class Answer(val question: String, val answer: String)
@@ -81,8 +87,13 @@ data class Quiz(
     val printedSheet: String? = null,
     /** The latest evening it was played with points, or null. */
     val game: Game? = null,
+    /** The latest evening it was played, or null if that was only a test. */
+    val eveningId: String? = null,
     val createdAt: Instant,
 )
+
+/** Whether the AI wrote the question after the quiz was made. */
+fun Quiz.isNew(q: Question): Boolean = q.source == Source.AI && q.createdAt >= createdAt
 
 /** The question as it is in this quiz. */
 fun Quiz.themed(q: Question): Question = themes[q.id]?.let { q.copy(category = it) } ?: q

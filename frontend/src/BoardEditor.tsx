@@ -99,7 +99,7 @@ export function BoardEditor({ id }: { id: string }) {
                     <div className={`position kind-${item ? kindOf(item.question) : 'closest'}`} title={t.board.worth(row + 1)}>{row + 1}</div>
                     {item ? (
                       <>
-                        <Summary question={item.question} />
+                        <Summary question={item.question} heardBy={item.heardBy} />
                         <div className="tools">
                           <Listen question={item.question} player={item.player} spotifyTrackId={item.spotifyTrackId} clipSeconds={quiz.brief.clipSeconds} />
                           <label className="pill" title={t.board.betSquareHelp}>

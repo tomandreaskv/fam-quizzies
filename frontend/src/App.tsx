@@ -3,6 +3,7 @@ import type { Language } from './api'
 import { BoardEditor } from './BoardEditor'
 import { Create } from './Create'
 import { Duplicates } from './Duplicates'
+import { Evenings } from './Evenings'
 import { Editor } from './Editor'
 import { FamilyQuestion } from './FamilyQuestion'
 import { Home } from './Home'
@@ -58,6 +59,7 @@ export function App() {
       </header>
       {screen === 'new' ? <Create />
         : screen === 'duplicates' ? <Duplicates />
+        : screen === 'evenings' ? <Evenings />
         : screen === 'quiz' && action === 'family' ? <FamilyQuestion key={id} id={id} />
         : screen === 'quiz' && action === 'review' ? <Review key={id} id={id} />
         : screen === 'quiz' && action === 'board' ? <BoardEditor key={id} id={id} />

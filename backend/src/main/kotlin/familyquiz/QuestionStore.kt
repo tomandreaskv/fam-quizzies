@@ -26,6 +26,7 @@ import java.time.ZoneOffset
 class QuestionStore(
     private val db: JdbcClient,
     private val clock: Clock,
+    private val evenings: EveningStore,
     @Value("\${quiz.data-dir}") dataDir: Path,
     @Value("\${quiz.repeat-after-days}") private val repeatAfterDays: Long,
 ) {
@@ -89,27 +90,62 @@ class QuestionStore(
     /**
      * Verified questions that suit the brief, in random order. Each one has the category it would get in the quiz, and
      * those that are stored under that category come first. A question that fits several of the categories is there once
-     * for each. Whether played ones are included depends on the brief.
+     * for each. Whether played ones are included depends on the brief, and those the guests know best come last.
      */
     fun candidates(brief: Brief, excludedIds: Collection<String>): List<Question> =
         usable(brief, excludedIds)
-            .flatMap { q -> themesOf(q, brief).map { theme -> (q.category == theme) to q.copy(category = theme) } }
-            .sortedByDescending { (exact, _) -> exact }
+            .filter { fits(it, brief) }
+            .flatMap { u -> themesOf(u.question, brief).map { theme -> u to u.question.copy(category = theme) } }
+            .sortedWith(compareBy({ (u, _) -> u.familiarity }, { (u, q) -> u.question.category != q.category }))
             .map { (_, q) -> q }
             .also { log.debug("Found {} stored questions that fit in the in-memory database", it.size) }
 
     /** Like [candidates], but those that do not seem to be about any of the categories. They keep their own. */
     fun others(brief: Brief, excludedIds: Collection<String>): List<Question> =
-        usable(brief, excludedIds).filter { themesOf(it, brief).isEmpty() && it.category !in hiddenCategories }
+        usable(brief, excludedIds).filter { fits(it, brief) }.sortedBy { it.familiarity }.map { it.question }
+            .filter { themesOf(it, brief).isEmpty() && it.category !in hiddenCategories }
+
+    /** How many of the stored questions about these categories the guests have heard. */
+    fun heard(brief: Brief): Heard {
+        val found = usable(brief, emptyList()).filter { themesOf(it.question, brief).isNotEmpty() }
+        return Heard(
+            byNobody = found.count { it.heardBy == 0 && !it.playedRecently },
+            bySome = found.count { it.heardBy in 1 until brief.guests.size },
+            byEveryone = found.count { it.heardBy > 0 && it.heardBy == brief.guests.size },
+            unknown = found.count { it.heardBy == 0 && it.playedRecently },
+        )
+    }
+
+    /** With [unknown] it was played recently, but nobody has said who was there. */
+    data class Heard(val byNobody: Int, val bySome: Int, val byEveryone: Int, val unknown: Int)
+
+    private data class Usable(
+        val question: Question,
+        /** How many of the guests in the brief have heard it. */
+        val heardBy: Int,
+        /** Played in the repeat period. If there are guests, only when it is not known who was there. */
+        val playedRecently: Boolean,
+    ) {
+        val familiarity = heardBy + if (playedRecently) 1 else 0
+    }
+
+    private fun fits(u: Usable, brief: Brief): Boolean = when {
+        brief.reuse != Reuse.PLAYED_TOO -> u.familiarity == 0
+        brief.guests.isEmpty() -> true
+        else -> u.heardBy < brief.guests.size
+    }
 
     private fun themesOf(q: Question, brief: Brief): List<String> =
         brief.categories.filter { it == q.category || (q.category !in hiddenCategories && Themes.covers(it, q)) }
 
-    private fun usable(brief: Brief, excludedIds: Collection<String>): List<Question> {
+    private fun usable(brief: Brief, excludedIds: Collection<String>): List<Usable> {
         val now = clock.instant()
+        val heard = evenings.heardBy(brief.guests)
+        val guestsKnown = if (brief.guests.isEmpty()) emptySet() else evenings.questionsWithGuests()
         return db.sql(
             """
-            select q.body from question q left join play_history h on h.question_id = q.id
+            select q.body, coalesce(h.last_played_at >= :freshBefore, false) as recent
+            from question q left join play_history h on h.question_id = q.id
             where q.language = :language
               and q.audience in (:audiences)
               and q.difficulty in (:difficulties)
@@ -117,7 +153,6 @@ class QuestionStore(
               and not q.personal
               and q.status = 'VERIFIED'
               and (q.valid_until is null or q.valid_until >= :today)
-              and (:playedToo or h.last_played_at is null or h.last_played_at < :freshBefore)
             order by case when h.last_played_at >= :freshBefore then h.last_played_at end nulls first, rand()
             """,
         )
@@ -126,10 +161,10 @@ class QuestionStore(
             .param("audiences", brief.audience.suitable.map { it.name })
             .param("difficulties", (brief.difficulty?.let(::listOf) ?: Difficulty.entries).map { it.name })
             .param("today", LocalDate.ofInstant(now, ZoneOffset.UTC))
-            .param("playedToo", brief.reuse == Reuse.PLAYED_TOO)
             .param("freshBefore", (now - Duration.ofDays(repeatAfterDays)).utc())
-            .query(::toQuestion).list()
-            .filter { it.id !in excludedIds }
+            .query { rs, row -> toQuestion(rs, row) to rs.getBoolean("recent") }.list()
+            .filter { (q, _) -> q.id !in excludedIds }
+            .map { (q, recent) -> Usable(q, heard[q.id]?.size ?: 0, recent && q.id !in guestsKnown) }
     }
 
     /** Leaves out questions that ask nearly the same as a stored one, or as an earlier one in the list. */
@@ -190,6 +225,22 @@ class QuestionStore(
         return new
     }
 
+    /** Takes back one time that [markPlayed] counted, because it was only a test. */
+    @Synchronized
+    fun unmarkPlayed(ids: List<String>) {
+        for (id in ids) {
+            val before = history("where question_id = :id", mapOf("id" to id)).firstOrNull() ?: continue
+            db.sql("delete from play_history where question_id = :id").param("id", id).update()
+            val last = evenings.all().find { id in it.questionIds }?.playedAt
+            if (before.timesPlayed > 1) insert(Played(id, before.timesPlayed - 1, last ?: before.lastPlayedAt))
+        }
+        historyFile.write(history("order by question_id"))
+    }
+
+    fun lastPlayed(ids: Collection<String>): Instant? =
+        if (ids.isEmpty()) null
+        else history("where question_id in (:ids)", mapOf("ids" to ids)).maxOfOrNull { it.lastPlayedAt }
+
     /** Pairs that ask nearly the same. Leaves out rejected questions, and pairs where the quizmaster wants both. */
     fun samePairs(): List<Pair<Question, Question>> =
         shared().filter { it.audit.status != Audit.Status.REJECTED }.groupBy { it.language }.values.flatMap { all ->
@@ -222,6 +273,7 @@ class QuestionStore(
             insert(Played(keptId, played.sumOf { it.timesPlayed }, played.maxOf { it.lastPlayedAt }))
             historyFile.write(history("order by question_id"))
         }
+        evenings.replaceQuestion(id, keptId)
         log.info("Removed question {}, which asks the same as {}", id, keptId)
     }
 
