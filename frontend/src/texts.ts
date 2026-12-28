@@ -292,6 +292,8 @@ const nb = {
   toResult: 'Se resultatet',
 
   standings: 'Stillingen',
+  standingsAfterWheel: 'Stillingen etter lykkehjulet',
+  standingsAfterBoard: 'Stillingen etter Jeopardy-brettet',
   goOn: 'Gå videre',
   backToQuestion: 'Tilbake til spørsmålet',
   writeGuesses: 'Skriv hva hvert lag gjetter',
@@ -939,6 +941,8 @@ const en: Texts = {
   toResult: 'See the result',
 
   standings: 'Standings',
+  standingsAfterWheel: 'Standings after the wheel',
+  standingsAfterBoard: 'Standings after the Jeopardy board',
   goOn: 'Go on',
   backToQuestion: 'Back to the question',
   writeGuesses: 'Write what each team guesses',
