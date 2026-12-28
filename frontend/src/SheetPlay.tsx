@@ -1,13 +1,15 @@
 import { useState, type ReactNode } from 'react'
-import { answerText } from './answer'
+import { activeBonus, answerText } from './answer'
 import type { Game, Quiz } from './api'
 import { BonusButton } from './BonusButton'
 import { Blocks, kindOf } from './kind'
 import { Round } from './Round'
 import { interludeAfter, type QuizRound, type Step } from './rounds'
+import { outlineOf } from './scene'
 import { guessOf, parseGuess, roundPointsOf, scoreGuesses, setGuess, setRoundPoints, totalOf } from './score'
 import { Scoreboard } from './Scoreboard'
 import { categoryName, useLanguage, useTexts } from './texts'
+import { OnTv } from './tvLink'
 
 interface Props {
   quiz: Quiz
@@ -51,11 +53,15 @@ export function SheetPlay({ quiz, game, steps, index, to, next, editTeams, onCha
   if (!('question' in step)) {
     const intro = step.kind === 'intro'
     const [first, last] = [round.questions[0].number, round.questions.at(-1)!.number]
+    const colour = kindOf(round.questions[0].question)
+    const title = intro ? name : t.collectTitle
+    const text = intro ? t.roundIntro(first, last) : following?.round === round ? t.collectHelp(name) : t.collectAllHelp
     return (
-      <main className={`stage between kind-${kindOf(round.questions[0].question)}`}>
+      <main className={`stage between kind-${colour}`}>
+        <OnTv scene={{ kind: 'text', colour, title, text }} />
         <div className="round">
-          <h1 className="huge">{intro ? name : t.collectTitle}</h1>
-          <p>{intro ? t.roundIntro(first, last) : following?.round === round ? t.collectHelp(name) : t.collectAllHelp}</p>
+          <h1 className="huge">{title}</h1>
+          <p>{text}</p>
           <div className="stage-bottom"><div /><div>{previous}{next(intro ? t.startRound : t.showAnswers)}</div></div>
         </div>
       </main>
@@ -72,11 +78,13 @@ export function SheetPlay({ quiz, game, steps, index, to, next, editTeams, onCha
     : following?.kind === 'points' ? t.toPoints
     : following ? t.nextCategory
     : t.goOn
+  const top = asking ? t.sheetQuestion(name, number) : t.sheetAnswer(name, number)
+  const blocks = { questions: round.questions.map((q) => outlineOf(q.question)), current: number - round.questions[0].number }
   return (
     <main className={`stage kind-${kindOf(question)}`}>
       <div className="stage-top">
-        <span>{asking ? t.sheetQuestion(name, number) : t.sheetAnswer(name, number)}</span>
-        <Blocks questions={round.questions.map((q) => q.question)} current={number - round.questions[0].number} />
+        <span>{top}</span>
+        <Blocks {...blocks} />
       </div>
       <Round
         key={step.kind + question.id}
@@ -84,6 +92,7 @@ export function SheetPlay({ quiz, game, steps, index, to, next, editTeams, onCha
         player={item.player}
         clipSeconds={quiz.brief.clipSeconds}
         sheet={asking ? 'ask' : 'answer'}
+        tv={{ colour: kindOf(question), top, blocks, bonus: activeBonus(t, quiz, game, question, !asking) }}
         extra={game && (asking || on) && <BonusButton quiz={quiz} game={game} question={question} revealed={!asking} onChange={onChange} />}
         previous={previous}
         next={next(goOn)}
@@ -109,6 +118,7 @@ function RoundPoints({ game, round, name, onChange, children }: RoundPointsProps
   const most = others + bonuses
   return (
     <main className="stage scored kind-closest">
+      <OnTv scene={{ kind: 'text', colour: 'closest', title: name, text: t.tv.counting }} />
       <div className="round">
         <h1 className="medium">{t.pointsIn(name)}</h1>
         {closest.length > 0 && <p className="points-help">{t.closestFromSheets}</p>}

@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Audience, Difficulty, Language, Problem, QuestionType, Reuse, Scoring, TiebreakMode, WheelField, InterludeKind } from './api'
+import type { TvState } from './tvLink'
 import type { SoundProblem } from './useSound'
 
 const nb = {
@@ -429,6 +430,33 @@ const nb = {
     howMany: (most: number) => `Hvor mange? (1 til ${most})`,
     bets: (name: string, n: number) => `${name} satser ${n}`,
     showQuestion: 'Vis spørsmålet',
+  },
+
+  tv: {
+    clickHere: 'Klikk her',
+    dragFirst: 'Dra først vinduet over til TV-en. Klikk så her for å fylle hele skjermen.',
+    clickToFill: 'Klikk for fullskjerm',
+    waiting: 'Quizen begynner snart!',
+    counting: 'Quizmasteren teller poengene …',
+  },
+  control: {
+    title: 'Kontrollpanel',
+    tv: {
+      closed: 'TV-vinduet er ikke åpent.',
+      window: 'TV-vinduet er åpent. Dra det til TV-en, og klikk på det for fullskjerm.',
+      fullscreen: 'TV-en viser quizen i fullskjerm.',
+    } satisfies Record<TvState, string>,
+    openTv: 'Åpne TV-vinduet',
+    next: 'Neste',
+    result: 'Resultatet',
+    end: 'Slutten på quizen',
+    leave: 'Avslutt og gå til quizene',
+    betSquare: 'satserute',
+    screens: 'Hvordan viser du quizen?',
+    two: 'TV-vindu og kontrollpanel',
+    one: 'Alt i ett vindu',
+    twoHelp: 'Du styrer sanger, svar og poeng herfra. TV-en viser bare quizen, i et eget vindu i fullskjerm. Utvid skjermen til TV-en, ikke speil den.',
+    oneHelp: 'Knappene er på samme skjerm som spørsmålene. Bruk dette hvis du speiler skjermen til TV-en.',
   },
 
   fileFailed: 'Lydfilen kunne ikke spilles av.',
@@ -878,6 +906,33 @@ const en: Texts = {
     howMany: (most) => `How many? (1 to ${most})`,
     bets: (name, n) => `${name} bets ${n}`,
     showQuestion: 'Show the question',
+  },
+
+  tv: {
+    clickHere: 'Click here',
+    dragFirst: 'First drag this window to the TV. Then click here to fill the whole screen.',
+    clickToFill: 'Click for full screen',
+    waiting: 'The quiz starts soon!',
+    counting: 'The quizmaster is counting the points …',
+  },
+  control: {
+    title: 'Control panel',
+    tv: {
+      closed: 'The TV window is not open.',
+      window: 'The TV window is open. Drag it to the TV, and click it for full screen.',
+      fullscreen: 'The TV shows the quiz in full screen.',
+    },
+    openTv: 'Open the TV window',
+    next: 'Next',
+    result: 'The result',
+    end: 'The end of the quiz',
+    leave: 'Stop and go to the quizzes',
+    betSquare: 'bet square',
+    screens: 'How do you show the quiz?',
+    two: 'TV window and control panel',
+    one: 'Everything in one window',
+    twoHelp: 'You control songs, answers and points from here. The TV shows only the quiz, in a full-screen window of its own. Extend the desktop to the TV, do not mirror it.',
+    oneHelp: 'The buttons are on the same screen as the questions. Use this if you mirror the screen to the TV.',
   },
 
   fileFailed: 'The audio file could not be played.',

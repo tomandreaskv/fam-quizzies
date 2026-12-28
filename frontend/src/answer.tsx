@@ -1,4 +1,4 @@
-import type { Bonus, Question } from './api'
+import type { Bonus, Game, Question, Quiz } from './api'
 import { useTexts, type Texts } from './texts'
 
 /** The right answer as text. Years are written without a space or comma. */
@@ -18,6 +18,12 @@ export function alsoAccepted(t: Texts, q: Pick<Question, 'written'>): string {
 /** What is shown on the TV when a bonus is on. The answer is only for when the other answer is shown too. */
 export function bonusText(t: Texts, bonus: Pick<Bonus, 'text' | 'answer'>, showAnswer: boolean): string {
   return t.bonusOn(bonus.text) + (showAnswer && bonus.answer ? ` ${t.answer}: ${bonus.answer.text}` : '')
+}
+
+/** The bonus on this question, or null while it is still a surprise. */
+export function activeBonus(t: Texts, quiz: Quiz, game: Game | null, question: Question, revealed: boolean): string | null {
+  if (!game?.activeBonusIds.includes(question.id)) return null
+  return bonusText(t, quiz.bonuses.find((b) => b.questionId === question.id) ?? { text: '', answer: null }, revealed)
 }
 
 export function Sources({ urls }: { urls: string[] }) {

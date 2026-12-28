@@ -3,9 +3,12 @@ import type { Board, BoardTurn, Game, Quiz } from './api'
 import { mostToBet, nextPicker, rowsOf, saveTurn, settleBet, toggleWinner, turnOf, type OpenSquare } from './board'
 import { kindOf } from './kind'
 import { Round } from './Round'
+import { teamsOf } from './scene'
 import { totalOf } from './score'
 import { TeamsBar } from './ScoreBar'
 import { categoryName, useTexts } from './texts'
+import { OnTv, useTvLink } from './tvLink'
+import { useKept } from './useKept'
 
 interface Props {
   quiz: Quiz
@@ -24,10 +27,14 @@ interface Props {
  */
 export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props) {
   const t = useTexts()
-  const [open, setOpen] = useState<OpenSquare | null>(null)
-  const [bet, setBet] = useState<number | null>(null)
+  const [open, setOpen] = useKept<OpenSquare | null>('open-square', null)
+  const [bet, setBet] = useKept<number | null>('open-bet', null)
   /** Set when the quizmaster lets another team choose. */
-  const [chosen, setChosen] = useState<string | null>(null)
+  const [chosen, setChosen] = useKept<string | null>('chosen-team', null)
+
+  const link = useTvLink()
+  // Only when the guests look at another window.
+  const showsBets = link !== null && link.tv !== 'closed'
 
   // A category that never got any questions is left out.
   const columns = board.columns.filter((c) => c.squares.some((s) => s.question))
@@ -48,11 +55,13 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
     const { question: { question, player }, value, category } = open
     const stake = turn ? turn.bet : bet
     const who = turn?.pickedBy ?? pickerId
+    const worth = stake === null ? t.board.worth(value) : t.board.bets(nameOf(who), stake)
+    const lit = turn ? turn.points > 0 && turn.scoredBy : who
     return (
       <main className={`stage scored kind-${kindOf(question)}`}>
         <div className="stage-top">
           <span>{categoryName(t, category)}</span>
-          <span>{stake === null ? t.board.worth(value) : t.board.bets(nameOf(who), stake)}</span>
+          <span>{worth}</span>
         </div>
         <Round
           key={question.id}
@@ -60,6 +69,7 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
           player={player}
           clipSeconds={quiz.brief.clipSeconds}
           aloud
+          tv={{ colour: kindOf(question), top: categoryName(t, category), side: worth, teams: teamsOf(game, null, false).map((team) => ({ ...team, on: team.id === lit })) }}
           sheet={turn ? 'answer' : undefined}
           onReveal={() => {
             onChange(saveTurn(game, { questionId: question.id, pickedBy: pickerId, scoredBy: null, points: 0, bet }))
@@ -87,11 +97,26 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
   }
 
   const left = rows.flat().filter((square) => square && !turnOf(game, square.question.question.id)).length
+  const chooses = left > 0 ? t.board.chooses(nameOf(pickerId)) : t.board.empty
   return (
     <main className="stage scored board kind-choice">
+      <OnTv
+        scene={{
+          kind: 'board',
+          title: t.board.title,
+          side: chooses,
+          categories: columns.map(({ category }) => categoryName(t, category)),
+          rows: rows.map((row) => row.map((square) => {
+            if (!square) return null
+            const used = turnOf(game, square.question.question.id)
+            return { value: square.value, winner: used && (used.scoredBy && used.points > 0 ? nameOf(used.scoredBy) : '') }
+          })),
+          teams: teamsOf(game, null, false).map((team) => ({ ...team, on: left > 0 && team.id === pickerId })),
+        }}
+      />
       <div className="stage-top">
         <span>{t.board.title}</span>
-        <span>{left > 0 ? t.board.chooses(nameOf(pickerId)) : t.board.empty}</span>
+        <span>{chooses}</span>
       </div>
       <div className="round">
         <div className={rows.length > 4 || columns.length > 4 ? 'board-grid tight' : 'board-grid'} style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))`, gridTemplateRows: `auto repeat(${rows.length}, minmax(0, 1fr))` }}>
@@ -105,6 +130,7 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
             return (
               <button key={key} className={used ? 'used' : ''} aria-label={used ? t.board.seeAgain(label) : label} onClick={() => setOpen(square)}>
                 {used ? <span className="team-name">{used.scoredBy && used.points > 0 ? nameOf(used.scoredBy) : '–'}</span> : value}
+                {showsBets && square.bet && !used && <span className="bet-mark">{t.control.betSquare}</span>}
               </button>
             )
           }))}
@@ -174,6 +200,7 @@ function Bet({ square, name, most, onBack, onBet }: {
   const valid = bet !== null && bet >= 1 && bet <= most
   return (
     <main className="stage kind-closest">
+      <OnTv scene={{ kind: 'text', colour: 'closest', title: t.board.betTitle, strong: categoryName(t, square.category), text: t.board.betHelp(name) }} question={square.question.question} />
       <div className="stage-top"><span>{categoryName(t, square.category)}</span></div>
       <form
         className="round"

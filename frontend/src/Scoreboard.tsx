@@ -1,8 +1,10 @@
-import { useState } from 'react'
 import type { Game, Interlude, Quiz, TiebreakMode } from './api'
 import { BoardPlay } from './BoardPlay'
+import { placesOf } from './scene'
 import { adjust, standings } from './score'
 import { useTexts } from './texts'
+import { OnTv } from './tvLink'
+import { useKept } from './useKept'
 import { Wheel } from './Wheel'
 
 interface Props {
@@ -24,8 +26,8 @@ interface Props {
 /** The standings, or the result after the last question. The quizmaster can correct the points and settle a tie. */
 export function Scoreboard({ game, quiz, interlude, busy, previous, midway, editTeams, onChange, onTiebreak }: Props) {
   const t = useTexts()
-  const [spinning, setSpinning] = useState(false)
-  const [onBoard, setOnBoard] = useState(false)
+  const [spinning, setSpinning] = useKept(`spinning-${interlude?.afterCategory}`, false)
+  const [onBoard, setOnBoard] = useKept(`board-${interlude?.afterCategory}`, false)
   const spin = interlude && game.spins.find((s) => s.afterCategory === interlude.afterCategory)
   const nameOf = (id: string) => game.teams.find((team) => team.id === id)?.name ?? ''
   if (quiz && interlude?.kind === 'WHEEL' && spinning) {
@@ -47,16 +49,20 @@ export function Scoreboard({ game, quiz, interlude, busy, previous, midway, edit
   }
   const places = standings(game)
   const [first] = places
+  const title = midway ? t.standings : first.teams.length === 1 ? t.winner(first.teams[0].name) : t.tiedFirst
+  const text = midway ? '' : first.wonBy ? t.wonTiebreak : first.teams.length === 1 ? t.doneText : t.tiedHelp
+  const spun = spin && `${t.wheel}: ${spin.changes.map((c) => `${nameOf(c.teamId)} ${signed(c.points)}`).join(', ')}`
   return (
     <main className="stage result kind-closest">
+      <OnTv scene={{ kind: 'standings', title, text: spun || text, places: placesOf(game) }} />
       <div className="result-text">
-        <h1>{midway ? t.standings : first.teams.length === 1 ? t.winner(first.teams[0].name) : t.tiedFirst}</h1>
-        {!midway && <p>{first.wonBy ? t.wonTiebreak : first.teams.length === 1 ? t.doneText : t.tiedHelp}</p>}
+        <h1>{title}</h1>
+        {text && <p>{text}</p>}
         {interlude?.kind === 'WHEEL' && !spin && <button className="clip" onClick={() => setSpinning(true)}>{t.spinWheel}</button>}
         {board && <button className="clip" onClick={() => setOnBoard(true)}>{t.board.open}</button>}
         {spin && (
           <p className="last-spin">
-            {t.wheel}: {spin.changes.map((c) => `${nameOf(c.teamId)} ${signed(c.points)}`).join(', ')}{' '}
+            {spun}{' '}
             <button className="previous" onClick={() => onChange({ ...game, spins: game.spins.filter((s) => s !== spin) })}>{t.undo}</button>
           </p>
         )}

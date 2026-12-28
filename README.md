@@ -104,6 +104,25 @@ With "Skriv svaret" the teams write the answer themselves, such as a name or the
 app. The answer sheet has a line to write on, and the answer key also lists other forms that give a point, such as just the
 last name. To remove the options from a question you already have, edit it and choose this type. The right answer is kept.
 
+## The TV window and the control panel
+
+When you start a quiz, choose how to show it. "TV-vindu og kontrollpanel" uses two windows of the same browser:
+
+- **The control panel** (`#/quiz/<id>/control/0`) stays on your own screen. Here you go to the next question, start and stop
+  songs, show answers, enter points, and run the wheel, the board, the final and tie-breaks. Beside the screen you see the
+  answer, the song, the bonus, what comes next and the standings.
+- **The TV window** (`#/tv`) shows only the quiz, with nothing to press. It never gets an answer, a song title or a hidden
+  bonus before you show it. While you enter points, it says that you are counting.
+
+Extend the desktop to the TV, do not mirror it. Press "Åpne TV-vinduet", drag the new window to the TV and click in it once.
+It then fills the whole screen without the address bar, which a browser only allows after a click. On a Mac, keep
+"Displays have separate Spaces" on in System Settings, Desktop & Dock. Otherwise your own screen goes black.
+
+You can reload either window without losing your place. After reloading the TV window, click in it again for full screen.
+Until the TV window is open, the control panel hides the answer behind a button.
+
+With one screen, or if you mirror it, choose "Alt i ett vindu". Then the buttons are on the same screen as the questions.
+
 ## Points, bonus and tie-breaks
 
 Choose when the answers come, in the editor or when you write the teams. The dress rehearsal follows the same order:
@@ -244,7 +263,8 @@ songs have one, the AI finds the rest with a web search, and you can paste a lin
 editor before the evening. The first time, macOS asks whether the quiz may control Spotify. If you say no, turn it on
 under System Settings, Privacy & Security, Automation. Spotify comes to the front when a song starts, and its
 window shows the title. The quiz hides it and gives the focus back to the browser, but it can be visible for a moment. So
-extend the desktop to the TV instead of mirroring it, with the quiz on the TV and Spotify on the Mac's own screen. The quiz
+extend the desktop to the TV instead of mirroring it, with the [TV window](#the-tv-window-and-the-control-panel) on the TV
+and Spotify on the Mac's own screen. The quiz
 uses the scripting built into macOS and the Spotify app ([spotify.js](backend/src/main/resources/spotify.js)).
 
 On other computers, play the songs from your own phone. The editor lists them with links and start times to copy and send

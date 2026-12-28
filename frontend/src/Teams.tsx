@@ -19,6 +19,7 @@ export function Teams({ id }: { id: string }) {
   const [teams, setTeams] = useState<Team[]>([])
   const [name, setName] = useState('')
   const [test, setTest] = useState(false)
+  const [screens, setScreens] = useState(() => (localStorage.getItem('screens') === 'one' ? 'one' : 'two'))
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -44,7 +45,7 @@ export function Teams({ id }: { id: string }) {
   const outdated = quiz?.printedSheet && quiz.printedSheet !== sheetLayout(questions, quiz.bonuses, quiz.twists.allIn)
 
   const open = (index: number) => {
-    location.hash = `#/quiz/${id}/play/${index}`
+    location.hash = `#/quiz/${id}/${screens === 'two' ? 'control' : 'play'}/${index}`
   }
   const start = (who: Team[]) =>
     run(t.working, async () => {
@@ -124,6 +125,26 @@ export function Teams({ id }: { id: string }) {
               </label>
               <p className="soft stock">{t.guests.testHelp}</p>
             </div>
+            <fieldset>
+              <legend>{t.control.screens}</legend>
+              <div className="pills">
+                {(['two', 'one'] as const).map((choice) => (
+                  <label key={choice} className="pill">
+                    <input
+                      type="radio"
+                      name="screens"
+                      checked={screens === choice}
+                      onChange={() => {
+                        localStorage.setItem('screens', choice)
+                        setScreens(choice)
+                      }}
+                    />
+                    {t.control[choice]}
+                  </label>
+                ))}
+              </div>
+              <p className="soft stock">{screens === 'two' ? t.control.twoHelp : t.control.oneHelp}</p>
+            </fieldset>
             {(game ?? quiz).scoring !== 'LIVE' && outdated && <p className="error" role="alert">{t.sheetsOutdated}</p>}
             <div className="row">
               {game ? (
