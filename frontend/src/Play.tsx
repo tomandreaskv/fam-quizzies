@@ -5,7 +5,7 @@ import { BonusButton } from './BonusButton'
 import { CommentBox, useComments } from './Comments'
 import { ControlPanel } from './ControlPanel'
 import { Cover } from './Cover'
-import { Blocks, colourOfCategory, kindOf } from './kind'
+import { Blocks, colourOfCategory, Icon, kindOf } from './kind'
 import { Final } from './Final'
 import { Listen } from './Listen'
 import { Round } from './Round'
@@ -387,7 +387,7 @@ function TiebreakRound({ game, tiebreak, answerSeconds, question, busy, onChange
                 disabled={!left.includes(team.id)}
                 onClick={() => setSafe(safe.includes(team.id) ? safe.filter((other) => other !== team.id) : [...safe, team.id])}
               >
-                <span className="team-name">{team.name}</span>
+                <span className="team-name">{safe.includes(team.id) && <Icon name="check" />}{team.name}</span>
                 <GuessText game={game} team={team} question={question} />
                 {!left.includes(team.id) && <span>{t.out}</span>}
               </button>

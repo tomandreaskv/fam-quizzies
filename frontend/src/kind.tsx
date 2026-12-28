@@ -16,12 +16,15 @@ export function kindName(t: Texts, q: Pick<Question, 'type' | 'category' | 'musi
   return kind === 'music' || kind === 'family' ? t.category[kind] : t.type[q.type]
 }
 
-const OTHER_COLOURS = ['choice', 'truth', 'written', 'closest'] as const
+/** Every other one is dark, so the ones beside each other differ in more than the colour itself. */
+const OTHER_COLOURS = ['choice', 'closest', 'truth', 'sky', 'written', 'orange'] as const
 
-/** The colour of the screens for a category. Two categories after each other never share one, unless they are both music. */
-export function colourOfCategory(category: string, index: number): Kind {
+/** The colour of the screens for a category. Two categories after each other never share one. */
+export function colourOfCategory(category: string, index: number): Kind | 'sky' | 'orange' {
   return category === 'music' || category === 'family' ? category : OTHER_COLOURS[index % OTHER_COLOURS.length]
 }
+
+export type IconName = keyof typeof PATHS
 
 const PATHS = {
   choice: 'M4 6h3M4 12h3M4 18h3M11 6h9M11 12h9M11 18h9',
@@ -34,12 +37,18 @@ const PATHS = {
   cross: 'M5 5l14 14M19 5L5 19',
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6',
+  // What the fields on the wheel do.
+  get: 'M12 4v16M4 12h16',
+  lose: 'M4 12h16',
+  steal: 'M20 12H5M11 5l-7 7 7 7',
+  swap: 'M4 8h15M14 3l5 5-5 5M20 17H5M10 12l-5 5 5 5',
+  star: 'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2 6.4 20.3l1.2-6.3L3 9.6l6.3-.8z',
   lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
 }
 
-export function Icon({ name }: { name: keyof typeof PATHS }) {
+export function Icon({ name, ...at }: { name: IconName; x?: number; y?: number; width?: number; height?: number }) {
   return (
-    <svg className="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg className="icon" {...at} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
       <path d={PATHS[name]} />
     </svg>
   )

@@ -15,6 +15,7 @@ export function AnswerClock({ clock: { left, total, paused } }: { clock: ClockTi
       {paused && <span>{t.answerTime.paused}</span>}
       <svg key={left <= SOON ? left : 'calm'} aria-hidden="true" viewBox="0 0 120 120">
         <circle className="face" cx="60" cy="60" r="52" />
+        <circle className="track" cx="60" cy="60" r="52" />
         <circle
           className="ring" cx="60" cy="60" r="52" transform="rotate(-90 60 60)"
           strokeDasharray={RING} strokeDashoffset={RING * (1 - Math.min(1, left / total))}

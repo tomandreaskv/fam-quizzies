@@ -18,7 +18,7 @@ export type Scene =
   | { kind: 'joker'; title: string; category: string; text: string }
   | { kind: 'board'; title: string; side: string; categories: string[]; rows: (SceneSquare | null)[][]; teams: SceneTeam[] }
 
-export type Colour = Kind | 'final'
+export type Colour = Kind | 'final' | 'sky' | 'orange'
 
 /** A screen with a drawing and no question. */
 export interface Cover {

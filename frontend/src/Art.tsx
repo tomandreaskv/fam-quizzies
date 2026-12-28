@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Sofa } from './Sofa'
 
 const INK = '#1B1730'
-const [BLUE, RED, YELLOW, PINK, TEAL, WHITE] = ['#2340D9', '#C9341E', '#FFC629', '#FF9EC4', '#006D77', '#FFFFFF']
+const [BLUE, RED, YELLOW, PINK, TEAL, WHITE] = ['#2340D9', '#BE2E19', '#FFC629', '#FF9EC4', '#006D77', '#FFFFFF']
 
 export type ArtName = 'sofa' | 'record' | 'planet' | 'film' | 'mountains' | 'house' | 'cards' | 'sheets' | 'tally' | 'podium'
 

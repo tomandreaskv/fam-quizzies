@@ -159,7 +159,8 @@ function Options({ question: q, revealed, picked, onPick }: OptionsProps) {
           <button key={o.id} className={right ? 'right' : revealed ? 'faded' : ''} disabled={revealed || !onPick} onClick={() => onPick?.(o.id)}>
             {isTruth ? <Icon name={o.id === 'true' ? 'check' : 'cross'} /> : <span className="letter">{'ABCD'[i]}</span>}
             <span className="option-text">{o.text}</span>
-            {right && <span className="visually-hidden">{t.correct}</span>}
+            {/* The right one may be the cross, so a check mark would be confusing. */}
+            {right && <span className={isTruth ? 'chosen' : 'visually-hidden'}>{t.correct}</span>}
             {right && !isTruth && <Icon name="check" />}
             {revealed && !right && o.id === picked && <span className="chosen">{t.chosen}</span>}
           </button>
@@ -186,11 +187,11 @@ function Closest({ question: q, revealed }: { question: Question; revealed: bool
           ))}
           {revealed ? (
             <>
-              <path d="M1074 0h144v84l-72 58-72-58z" fill="#C9341E" />
+              <path d="M1074 0h144v84l-72 58-72-58z" fill="#BE2E19" />
               <path d="M1114 48l22 22 42-44" fill="none" stroke="#FFFFFF" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />
             </>
           ) : (
-            [[234, '#2340D9'], [654, '#006D77'], [1074, '#C9341E'], [1410, '#1B1730']].map(([x, colour]) => (
+            [[234, '#2340D9'], [654, '#006D77'], [1074, '#BE2E19'], [1410, '#1B1730']].map(([x, colour]) => (
               <g key={x} transform={`translate(${x} 0)`}>
                 <path d="M0 0h144v84l-72 58-72-58z" fill={String(colour)} />
                 <text x="72" y="72" textAnchor="middle" fontSize="76" fontWeight="800" fill="#FFFFFF">?</text>
@@ -221,7 +222,7 @@ function Written({ question: q, revealed, aloud }: { question: Question; reveale
             <path d="M0 0l56-30v60z" fill="#F3D9B1" />
             <path d="M0 0l20-11v22z" fill="#1B1730" />
             <path d="M56-30h190v60H56z" fill="#FFC629" />
-            <path d="M246-30h34a10 10 0 0 1 10 10v40a10 10 0 0 1-10 10h-34z" fill="#C9341E" />
+            <path d="M246-30h34a10 10 0 0 1 10 10v40a10 10 0 0 1-10 10h-34z" fill="#BE2E19" />
           </g>
         </svg>
       )}
@@ -240,7 +241,7 @@ function Disc({ left, total }: { left: number | null; total: number }) {
       {[150, 175, 200, 225, 250].map((r) => <circle key={r} cx="300" cy="300" r={r} fill="none" stroke="#3B3458" strokeWidth="3" />)}
       <path d="M300 300L395 70A249 249 0 0 1 500 152Z" fill="#4A426C" opacity=".6" />
       <circle
-        cx="300" cy="300" r="286" fill="none" stroke="#C9341E" strokeWidth="20" transform="rotate(-90 300 300)"
+        cx="300" cy="300" r="286" fill="none" stroke="#BE2E19" strokeWidth="20" transform="rotate(-90 300 300)"
         strokeDasharray={RING} strokeDashoffset={RING * (1 - seconds / total)}
       />
       <circle cx="300" cy="300" r="122" fill="#FFC629" />

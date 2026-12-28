@@ -23,7 +23,7 @@ export function Sofa() {
       <circle cx="282" cy="260" r="7" fill="#FFFFFF" />
       <ellipse cx="382" cy="288" rx="35" ry="38" fill="#8A3B1E" />
       <circle cx="382" cy="244" r="19" fill="#8A3B1E" />
-      <path d="M0 346Q0 328 20 328H460Q480 328 480 346V400H0Z" fill="#C9341E" />
+      <path d="M0 346Q0 328 20 328H460Q480 328 480 346V400H0Z" fill="#BE2E19" />
       <path d="M240 328V400" stroke="#96210F" strokeWidth="4" />
       <path d="M0 386H480V400H0Z" fill="#96210F" />
     

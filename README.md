@@ -141,6 +141,12 @@ Until the TV window is open, the control panel hides the answer behind a button.
 
 With one screen, or if you mirror it, choose "Alt i ett vindu". Then the buttons are on the same screen as the questions.
 
+### Colours
+
+The colours are chosen to work for people who are colour blind or see poorly. All text on a coloured background meets WCAG AA (4.5 to 1),
+and `test/colours.test.ts` checks it. The test also simulates the three kinds of colour blindness on the wheel of fortune. Never let a colour
+be the only sign of something: give it a word, a symbol or a different shape too.
+
 ## Points, bonus and tie-breaks
 
 Choose when the answers come, in the editor or when you write the teams. The dress rehearsal follows the same order:
