@@ -29,6 +29,10 @@ cd ../backend && ./gradlew bootRun   # Windows: gradlew.bat bootRun
 
 Open http://127.0.0.1:8080. Without a key you can still make quizzes from the stored questions.
 
+The AI uses credit from the [Claude Console](https://platform.claude.com/spending/billing). Claude Max, Ultra and Team plans
+[include some each month](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers), but you have to link it
+to your Console organization first. The app says so when the credit is used up.
+
 Only the backend talks to the AI, so the key never reaches the browser. Claude Opus 5.6 needs 30-day data retention on
 the Anthropic account. Each new question uses up to three web searches, which cost extra.
 

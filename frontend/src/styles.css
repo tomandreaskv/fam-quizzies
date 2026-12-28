@@ -30,6 +30,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .icon { width: 1.3em; height: 1.3em; flex: none; display: block; }
 .soft { color: var(--soft); }
 .error { color: #a5210d; font-weight: 600; }
+.problem { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.problem .error { flex: 1 1 100%; }
+.problem a { font-weight: 700; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 button, .button {

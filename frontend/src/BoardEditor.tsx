@@ -5,7 +5,7 @@ import { Summary } from './Editor'
 import { kindOf } from './kind'
 import { Listen } from './Listen'
 import { Songs } from './Songs'
-import { AiStatus, Progress, Replaced, Status, useReplaced } from './Status'
+import { AiStatus, ProblemText, Progress, Replaced, Status, useReplaced } from './Status'
 import { categoryName, useTexts } from './texts'
 import { useTask, type TaskStatus } from './useTask'
 
@@ -82,7 +82,7 @@ export function BoardEditor({ id }: { id: string }) {
           />
           {!filling && missing > 0 && (
             <div className="notice">
-              {quiz.fillingBoard?.problem && <p className="error" role="alert">{t.problem[quiz.fillingBoard.problem]}</p>}
+              {quiz.fillingBoard?.problem && <ProblemText problem={quiz.fillingBoard.problem} />}
               <p>{t.board.missing(missing)}</p>
               <div className="row">
                 <button disabled={locked} onClick={() => change('fill', () => api.fillBoardWithAi(id), t.working)}>{t.fillWithAi}</button>

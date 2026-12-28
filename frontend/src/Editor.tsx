@@ -10,7 +10,7 @@ import { QuestionForm } from './QuestionForm'
 import { categoriesBeforeBreak } from './rounds'
 import { ScoringChoice } from './ScoringChoice'
 import { Songs } from './Songs'
-import { AiStatus, Progress, Replaced, Status, useReplaced } from './Status'
+import { AiStatus, ProblemText, Progress, Replaced, Status, useReplaced } from './Status'
 import { useTexts } from './texts'
 import { TwistSettings } from './TwistSettings'
 import { useTask } from './useTask'
@@ -128,7 +128,7 @@ export function Editor({ id }: { id: string }) {
         <Progress job={quiz.filling} text={t.filling(have, brief.count)} done={t.filled(have)} have={have} want={brief.count} />
         {!filling && missing > 0 && (
           <div className="notice">
-            {quiz.filling?.problem && <p className="error" role="alert">{t.problem[quiz.filling.problem]}</p>}
+            {quiz.filling?.problem && <ProblemText problem={quiz.filling.problem} />}
             <p>{t.missing(missing)}{nothingStored && ` ${t.nothingStored}`}</p>
             <div className="row">
               <button disabled={locked} onClick={() => change('fill', () => api.fillWithAi(id), t.working)}>{t.fillWithAi}</button>
