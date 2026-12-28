@@ -30,6 +30,8 @@ export function Scoreboard({ game, quiz, interlude, busy, previous, midway, edit
   const t = useTexts()
   const [spinning, setSpinning] = useKept(`spinning-${interlude?.afterCategory}`, false)
   const [onBoard, setOnBoard] = useKept(`board-${interlude?.afterCategory}`, false)
+  /** How many squares were used when the board was opened in this break. */
+  const [usedBefore, setUsedBefore] = useKept<number | null>(`board-from-${interlude?.afterCategory}`, null)
   const spin = (interlude && game.spins.find((s) => s.afterCategory === interlude.afterCategory)) ?? null
   const otherSpins = game.spins.filter((s) => s !== spin)
   const nameOf = (id: string) => game.teams.find((team) => team.id === id)?.name ?? ''
@@ -47,22 +49,33 @@ export function Scoreboard({ game, quiz, interlude, busy, previous, midway, edit
   }
   const board = interlude?.kind === 'BOARD' ? quiz?.board : null
   if (quiz && board && midway && onBoard) {
-    return <BoardPlay quiz={quiz} board={board} game={game} next={midway.next} onClose={() => setOnBoard(false)} onChange={onChange} />
+    return <BoardPlay quiz={quiz} board={board} game={game} onClose={() => setOnBoard(false)} onChange={onChange} />
   }
   const places = standings(game)
   const [first] = places
-  const title = midway ? t.standings : first.teams.length === 1 ? t.winner(first.teams[0].name) : t.tiedFirst
+  const turns = usedBefore === null ? [] : game.boardTurns.slice(usedBefore)
+  const after = spin ? t.standingsAfterWheel : turns.length > 0 ? t.standingsAfterBoard : null
+  const title = midway ? after ?? t.standings : first.teams.length === 1 ? t.winner(first.teams[0].name) : t.tiedFirst
   const text = midway ? '' : first.wonBy ? t.wonTiebreak : first.teams.length === 1 ? t.doneText : t.tiedHelp
-  const spun = spin && `${t.wheel}: ${spin.changes.map((c) => `${nameOf(c.teamId)} ${signed(c.points)}`).join(', ') || t.noPointsMoved}`
+  const openBoard = () => {
+    setUsedBefore(usedBefore ?? game.boardTurns.length)
+    setOnBoard(true)
+  }
+  const spun = spin && (spin.changes.map((c) => `${nameOf(c.teamId)} ${signed(c.points)}`).join(', ') || t.noPointsMoved)
+  const won = game.teams
+    .map(({ id, name }) => ({ name, points: turns.reduce((sum, turn) => (turn.scoredBy === id ? sum + turn.points : sum), 0) }))
+    .filter(({ points }) => points !== 0)
+    .map(({ name, points }) => `${name} ${signed(points)}`)
+    .join(', ')
   return (
     <main className="stage result kind-closest">
-      <OnTv scene={{ kind: 'standings', title, text: spun || text, places: placesOf(game) }} />
+      <OnTv scene={{ kind: 'standings', title, text: spun || won || text, places: placesOf(game) }} />
       <div className="result-text">
         <Art name="podium" />
         <h1>{title}</h1>
-        {text && <p>{text}</p>}
+        {(won || text) && <p>{won || text}</p>}
         {interlude?.kind === 'WHEEL' && !spin && <button className="clip" onClick={() => setSpinning(true)}>{t.spinWheel}</button>}
-        {board && <button className="clip" onClick={() => setOnBoard(true)}>{t.board.open}</button>}
+        {board && turns.length === 0 && <button className="clip" onClick={openBoard}>{t.board.open}</button>}
         {spin && (
           <p className="last-spin">
             {spun}{' '}
@@ -73,6 +86,7 @@ export function Scoreboard({ game, quiz, interlude, busy, previous, midway, edit
           {midway ? (
             <>
               <a className="next" href={midway.next}>{t.goOn}</a>
+              {board && turns.length > 0 && <button className="previous" onClick={openBoard}>{t.board.back}</button>}
               {midway.onBack && <button className="previous" onClick={midway.onBack}>{t.backToQuestion}</button>}
               {previous && <a className="previous" href={previous}>{t.previous}</a>}
             </>
