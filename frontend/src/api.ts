@@ -14,6 +14,23 @@ export interface Brief {
   types: QuestionType[]
   count: number
   clipSeconds: number
+  reuse: Reuse
+}
+
+/** How stored questions are used when the AI makes the quiz. The AI writes only what is missing, except with NONE. */
+export const REUSES = ['UNPLAYED', 'PLAYED_TOO', 'NONE'] as const
+export type Reuse = (typeof REUSES)[number]
+
+/** What a quiz can get from the stored questions. `playedRecently` more would fit if they had not been played. */
+export interface Stock {
+  categories: { category: string; wanted: number; stored: number }[]
+  playedRecently: number
+}
+
+/** Two stored questions that ask nearly the same, with the names of the quizzes that use them. */
+export interface SamePair {
+  first: { question: Question; usedIn: string[] }
+  second: { question: Question; usedIn: string[] }
 }
 
 export interface FollowUp {
@@ -117,6 +134,8 @@ export interface Quiz {
   printedSheet: string | null
   /** The scoreboard, or null when it is played without one. */
   game: Game | null
+  /** How many of the questions the AI has written since the quiz was made. */
+  newFromAi: number
 }
 
 /** A question with a chance of an extra point, and what gives it. */
@@ -262,6 +281,10 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 export const api = {
   categories: () => call<string[]>('GET', '/categories'),
   hideCategory: (name: string) => call<void>('DELETE', `/categories?name=${encodeURIComponent(name)}`),
+  stock: (brief: Brief) => call<Stock>('POST', '/stock', brief),
+  duplicates: () => call<SamePair[]>('GET', '/duplicates'),
+  removeDuplicate: (id: string, keepId: string) => call<void>('DELETE', `/duplicates/${id}?keep=${keepId}`),
+  keepBoth: (id: string, otherId: string) => call<void>('POST', `/duplicates/${id}/keep-both?other=${otherId}`),
   quizzes: () => call<QuizSummary[]>('GET', '/quizzes'),
   quiz: (id: string) => call<Quiz>('GET', `/quizzes/${id}`),
   followUps: (brief: Brief) => call<FollowUp[]>('POST', '/follow-ups', brief),

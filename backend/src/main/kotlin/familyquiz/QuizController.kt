@@ -67,6 +67,17 @@ class QuizController(
         val fillingBoard: QuizMaker.AiJob?,
         val printedSheet: String?,
         val game: Game?,
+        /** How many of the questions the AI has written since the quiz was made. */
+        val newFromAi: Int,
+    )
+
+    /** Two stored questions that ask nearly the same. */
+    data class SamePair(val first: PairSide, val second: PairSide)
+
+    data class PairSide(
+        val question: Question,
+        /** The names of the quizzes that use it. */
+        val usedIn: List<String>,
     )
 
     data class BoardView(val columns: List<ColumnView>)
@@ -149,9 +160,35 @@ class QuizController(
         questions.hideCategory(name)
     }
 
+    /** Not validated, because it is asked for while the quizmaster is still filling in the form. */
+    @PostMapping("/stock")
+    fun stock(@RequestBody brief: Brief) =
+        if (brief.types.isEmpty()) QuizMaker.Stock(emptyList(), 0) else maker.stock(brief.copy(count = brief.count.coerceIn(0, 30)))
+
+    @GetMapping("/duplicates")
+    fun duplicates(): List<SamePair> {
+        val all = quizzes.all()
+        fun side(q: Question) = PairSide(q, all.filter { q.id in it.usedIds() }.map { it.brief.title })
+        return questions.samePairs().map { (first, second) -> SamePair(side(first), side(second)) }
+    }
+
+    /** Refused while a quiz uses the question, so nothing disappears from a saved quiz. */
+    @DeleteMapping("/duplicates/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun removeDuplicate(@PathVariable id: String, @RequestParam keep: String) {
+        found(questions.find(id))
+        found(questions.find(keep))
+        if (id == keep || quizzes.all().any { id in it.usedIds() }) throw ResponseStatusException(HttpStatus.CONFLICT)
+        questions.removeSame(id, keep)
+    }
+
+    @PostMapping("/duplicates/{id}/keep-both")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun keepBoth(@PathVariable id: String, @RequestParam other: String) = questions.keepBoth(id, other)
+
     @GetMapping("/quizzes")
     fun list() = quizzes.all().map {
-        val outline = questions.findUsable(it.questionIds).map { q -> Outline(q.id, q.type, q.category, q.music) }
+        val outline = questions.findUsable(it.questionIds).map(it::themed).map { q -> Outline(q.id, q.type, q.category, q.music) }
         QuizSummary(it.id, it.brief.title, outline)
     }
 
@@ -349,13 +386,14 @@ class QuizController(
     }
 
     private fun view(quiz: Quiz?): QuizView = found(quiz).let {
-        val usable = questions.findUsable(it.questionIds)
+        val usable = questions.findUsable(it.questionIds).map(it::themed)
         val notes = it.notes.filter { note -> usable.any { q -> q.id == note.questionId } }
         QuizView(
             it.id, it.brief, usable.map(::view), maker.filling(it.id), notes, maker.revising(it.id),
             maker.findingSongs(it.id), spotify.available,
             it.bonuses, maker.writingBonuses(it.id), it.scoring, it.twists, questions.findUsable(it.spareIds), it.board?.let(::view),
             boards.filling(it.id), it.printedSheet, it.game,
+            usable.count { q -> q.source == Source.AI && q.createdAt >= it.createdAt },
         )
     }
 
@@ -363,7 +401,7 @@ class QuizController(
         val usable = questions.findUsable(board.questionIds).associateBy { it.id }
         return BoardView(
             board.columns.map { column ->
-                ColumnView(column.category, column.squares.map { SquareView(usable[it.questionId]?.let(::view), it.bet) })
+                ColumnView(column.category, column.squares.map { SquareView(usable[it.questionId]?.copy(category = column.category)?.let(::view), it.bet) })
             },
         )
     }

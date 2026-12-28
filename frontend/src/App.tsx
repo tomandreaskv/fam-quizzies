@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Language } from './api'
 import { BoardEditor } from './BoardEditor'
 import { Create } from './Create'
+import { Duplicates } from './Duplicates'
 import { Editor } from './Editor'
 import { FamilyQuestion } from './FamilyQuestion'
 import { Home } from './Home'
@@ -56,6 +57,7 @@ export function App() {
         <button className="link" lang={other} onClick={() => setLanguage(other)}>{other === 'en' ? 'English' : 'Norsk'}</button>
       </header>
       {screen === 'new' ? <Create />
+        : screen === 'duplicates' ? <Duplicates />
         : screen === 'quiz' && action === 'family' ? <FamilyQuestion key={id} id={id} />
         : screen === 'quiz' && action === 'review' ? <Review key={id} id={id} />
         : screen === 'quiz' && action === 'board' ? <BoardEditor key={id} id={id} />

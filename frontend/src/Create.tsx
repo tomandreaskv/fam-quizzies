@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, QUESTION_TYPES, type Answer, type Audience, type Brief, type Difficulty, type FollowUp, type Language, type QuestionType } from './api'
+import { api, QUESTION_TYPES, REUSES, type Answer, type Audience, type Brief, type Difficulty, type FollowUp, type Language, type QuestionType, type Reuse, type Stock } from './api'
 import { Choice, MultiChoice } from './Choice'
 import { Icon, kindOf } from './kind'
 import { Status } from './Status'
@@ -26,7 +26,9 @@ export function Create() {
     types: QUESTION_TYPES,
     count: 20,
     clipSeconds: 20,
+    reuse: 'UNPLAYED',
   })
+  const stock = useStock(brief)
   const change = (part: Partial<Brief>) => setBrief({ ...brief, ...part })
 
   useEffect(() => {
@@ -180,6 +182,15 @@ export function Create() {
             />
           </div>
         </div>
+        <div className="field">
+          <Choice<Reuse>
+            label={t.reuse}
+            value={brief.reuse}
+            options={REUSES.map((value) => ({ value, text: t.reuses[value] }))}
+            onChange={(reuse) => change({ reuse })}
+          />
+          {stock && <StockText stock={stock} reuse={brief.reuse} />}
+        </div>
         <Status busy={busy} problem={problem} />
         <div className="row">
           <button className="primary big" disabled={!ready}>{t.makeWithAi}</button>
@@ -187,6 +198,39 @@ export function Create() {
         </div>
       </form>
     </main>
+  )
+}
+
+/** Asks again a moment after the last change, and keeps the old answer until then. */
+function useStock({ title: _title, occasion: _occasion, ...rest }: Brief) {
+  const [stock, setStock] = useState<Stock | null>(null)
+  // The name and the description do not change the answer, so typing in them does not ask again.
+  const wanted = JSON.stringify({ title: '', occasion: '', ...rest })
+  useEffect(() => {
+    let current = true
+    const timer = setTimeout(() => {
+      api.stock(JSON.parse(wanted)).then((found) => current && setStock(found), () => current && setStock(null))
+    }, 300)
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
+  }, [wanted])
+  return stock
+}
+
+function StockText({ stock, reuse }: { stock: Stock; reuse: Reuse }) {
+  const t = useTexts()
+  const wanted = stock.categories.reduce((sum, c) => sum + c.wanted, 0)
+  const stored = reuse === 'NONE' ? 0 : stock.categories.reduce((sum, c) => sum + c.stored, 0)
+  if (wanted === 0) return null
+  const missing = stock.categories.filter((c) => c.stored < c.wanted)
+    .map((c) => `${categoryName(t, c.category).toLowerCase()} ${c.wanted - c.stored}`).join(', ')
+  return (
+    <p className="soft" role="status">
+      {stored === 0 ? t.stockNone(wanted) : stored === wanted ? t.stockAll(wanted) : t.stockSome(stored, wanted, missing)}
+      {reuse === 'UNPLAYED' && stock.playedRecently > 0 && ` ${t.stockPlayed(stock.playedRecently)}`}
+    </p>
   )
 }
 

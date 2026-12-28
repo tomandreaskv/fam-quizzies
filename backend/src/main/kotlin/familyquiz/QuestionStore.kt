@@ -9,6 +9,7 @@ import tools.jackson.module.kotlin.readValue
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.ResultSet
+import java.sql.Types
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -18,7 +19,8 @@ import java.time.ZoneOffset
 
 /**
  * Questions are searched in an in-memory database. It is filled from the files in the data folder at startup, and
- * every change is written back. Bundled questions missing from questions.json are added at startup.
+ * every change is written back. Bundled questions missing from questions.json are added at startup, unless the
+ * quizmaster has removed them.
  */
 @Component
 class QuestionStore(
@@ -27,6 +29,9 @@ class QuestionStore(
     @Value("\${quiz.data-dir}") dataDir: Path,
     @Value("\${quiz.repeat-after-days}") private val repeatAfterDays: Long,
 ) {
+    /** Two questions that look alike, where the quizmaster wants both. */
+    data class KeptPair(val first: String, val second: String)
+
     data class Played(val questionId: String, val timesPlayed: Int, val lastPlayedAt: Instant)
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -35,15 +40,20 @@ class QuestionStore(
     private val historyFile = JsonFile(dataDir.resolve("play-history.json"), "played", Played::class.java)
     private val hiddenFile = JsonFile(dataDir.resolve("hidden-categories.json"), "categories", String::class.java)
     private val hiddenCategories = mutableSetOf<String>()
+    private val removedFile = JsonFile(dataDir.resolve("removed-questions.json"), "questions", Question::class.java)
+    private val keptPairsFile = JsonFile(dataDir.resolve("kept-pairs.json"), "pairs", KeptPair::class.java)
+    private val keptPairs = mutableSetOf<KeptPair>()
 
     init {
         Files.createDirectories(dataDir)
         if (questionFile.exists()) questionFile.read().forEach(::insert)
+        val removed = removed().map { it.id }.toSet()
         questionFile.parse(ClassPathResource("bundled-questions.json").contentAsByteArray)
-            .filter { find(it.id) == null }.forEach(::insert)
+            .filter { find(it.id) == null && it.id !in removed }.forEach(::insert)
         if (privateFile.exists()) privateFile.read().forEach(::insert)
         if (historyFile.exists()) historyFile.read().forEach(::insert)
         if (hiddenFile.exists()) hiddenCategories += hiddenFile.read()
+        if (keptPairsFile.exists()) keptPairs += keptPairsFile.read()
         log.info("The in-memory database has {} questions", db.sql("select count(*) from question").query(Int::class.java).single())
     }
 
@@ -70,49 +80,78 @@ class QuestionStore(
         if (hiddenCategories.removeAll(categories.toSet())) hiddenFile.write(hiddenCategories.sorted())
     }
 
-    /** Newest first, rejected ones included and personal ones left out. */
-    fun inCategories(categories: List<String>, limit: Int): List<Question> =
-        db.sql("select body from question where category in (:categories) and not personal order by seq desc limit :limit")
-            .param("categories", categories).param("limit", limit).query(::toQuestion).list()
+    /** For the AI that writes, so it does not repeat them. Those about the themes come first, then the newest. */
+    fun known(brief: Brief, limit: Int): List<Question> =
+        shared(brief.language).asReversed()
+            .sortedByDescending { q -> brief.categories.any { Themes.covers(it, q) } }
+            .take(limit)
 
-    /** Verified questions that suit the brief and were not played recently, in random order. */
-    fun candidates(brief: Brief, excludedIds: Collection<String>): List<Question> {
+    /**
+     * Verified questions that suit the brief, in random order. Each one has the category it would get in the quiz, and
+     * those that are stored under that category come first. A question that fits several of the categories is there once
+     * for each. Whether played ones are included depends on the brief.
+     */
+    fun candidates(brief: Brief, excludedIds: Collection<String>): List<Question> =
+        usable(brief, excludedIds)
+            .flatMap { q -> themesOf(q, brief).map { theme -> (q.category == theme) to q.copy(category = theme) } }
+            .sortedByDescending { (exact, _) -> exact }
+            .map { (_, q) -> q }
+            .also { log.debug("Found {} stored questions that fit in the in-memory database", it.size) }
+
+    /** Like [candidates], but those that do not seem to be about any of the categories. They keep their own. */
+    fun others(brief: Brief, excludedIds: Collection<String>): List<Question> =
+        usable(brief, excludedIds).filter { themesOf(it, brief).isEmpty() && it.category !in hiddenCategories }
+
+    private fun themesOf(q: Question, brief: Brief): List<String> =
+        brief.categories.filter { it == q.category || (q.category !in hiddenCategories && Themes.covers(it, q)) }
+
+    private fun usable(brief: Brief, excludedIds: Collection<String>): List<Question> {
         val now = clock.instant()
         return db.sql(
             """
             select q.body from question q left join play_history h on h.question_id = q.id
             where q.language = :language
-              and q.category in (:categories)
               and q.audience in (:audiences)
               and q.difficulty in (:difficulties)
               and q.type in (:types)
               and not q.personal
               and q.status = 'VERIFIED'
               and (q.valid_until is null or q.valid_until >= :today)
-              and (h.last_played_at is null or h.last_played_at < :freshBefore)
-            order by rand()
+              and (:playedToo or h.last_played_at is null or h.last_played_at < :freshBefore)
+            order by case when h.last_played_at >= :freshBefore then h.last_played_at end nulls first, rand()
             """,
         )
             .param("language", brief.language)
-            .param("categories", brief.categories)
             .param("types", brief.types.map { it.name })
             .param("audiences", brief.audience.suitable.map { it.name })
             .param("difficulties", (brief.difficulty?.let(::listOf) ?: Difficulty.entries).map { it.name })
             .param("today", LocalDate.ofInstant(now, ZoneOffset.UTC))
+            .param("playedToo", brief.reuse == Reuse.PLAYED_TOO)
             .param("freshBefore", (now - Duration.ofDays(repeatAfterDays)).utc())
             .query(::toQuestion).list()
             .filter { it.id !in excludedIds }
-            .also { log.debug("Found {} stored questions that fit in the in-memory database", it.size) }
+    }
+
+    /** Leaves out questions that ask nearly the same as a stored one, or as an earlier one in the list. */
+    fun withoutKnown(questions: List<Question>): List<Question> {
+        val new = mutableListOf<Question>()
+        for ((language, sameLanguage) in questions.groupBy { it.language }) {
+            val stored = shared(language)
+            val same = SameQuestion(stored)
+            for (q in sameLanguage) {
+                val known = same.find(q, stored + new)
+                if (known == null) new += q else log.info("Left out question {}, which asks the same as {}", q.id, known.id)
+            }
+        }
+        return new
     }
 
     /** Adds the questions that are not already stored, and returns those. Personal ones are always added. */
     @Synchronized
     fun addNew(questions: List<Question>): List<Question> {
-        val added = questions.filter { q ->
-            val isNew = q.personal || duplicateOf(q) == null
-            if (isNew) insert(q)
-            isNew
-        }
+        val (personal, shared) = questions.partition { it.personal }
+        val added = personal + withoutKnown(shared)
+        added.forEach(::insert)
         log.info("Added {} questions to the in-memory database, {} were there already", added.size, questions.size - added.size)
         saveQuestions()
         return added
@@ -124,7 +163,7 @@ class QuestionStore(
         db.sql(
             """
             update question set type = :type, category = :category, language = :language, audience = :audience,
-                difficulty = :difficulty, status = :status, valid_until = :validUntil, dedupe_key = :key, body = :body
+                difficulty = :difficulty, status = :status, valid_until = :validUntil, body = :body
             where id = :id
             """,
         ).params(columns(changed)).update()
@@ -134,12 +173,59 @@ class QuestionStore(
     }
 
     /**
-     * Stores a new version of a question. If the text is the same, the stored question is changed, so there are never
-     * two alike. Otherwise the old one is kept for other quizzes. Returns null if yet another question is the same.
+     * Stores a new version of a question. If it still asks nearly the same, the stored question is changed, so there
+     * are not two alike. With [keepOld] that happens only if the text is the same, because another quiz uses the old
+     * one. Returns null if yet another question asks the same.
      */
     @Synchronized
-    fun addRevision(oldId: String, new: Question): Question? =
-        if (duplicateOf(new)?.id == oldId) update(oldId) { new.copy(id = oldId) } else addNew(listOf(new)).firstOrNull()
+    fun addRevision(oldId: String, new: Question, keepOld: Boolean): Question? {
+        val old = find(oldId) ?: return null
+        if (sameAs(new, exceptId = oldId) != null) return null
+        val sameText = normalize(new.text) == normalize(old.text) && new.music?.title == old.music?.title
+        if (sameText || (!keepOld && SameQuestion(shared(old.language)).find(new, listOf(old)) != null)) {
+            return update(oldId) { new.copy(id = oldId) }
+        }
+        insert(new)
+        saveQuestions()
+        return new
+    }
+
+    /** Pairs that ask nearly the same. Leaves out rejected questions, and pairs where the quizmaster wants both. */
+    fun samePairs(): List<Pair<Question, Question>> =
+        shared().filter { it.audit.status != Audit.Status.REJECTED }.groupBy { it.language }.values.flatMap { all ->
+            val same = SameQuestion(all)
+            all.flatMapIndexed { i, q ->
+                all.drop(i + 1).filter { pairOf(q.id, it.id) !in keptPairs && same.find(q, listOf(it)) != null }.map { q to it }
+            }
+        }
+
+    @Synchronized
+    fun keepBoth(id: String, otherId: String) {
+        if (keptPairs.add(pairOf(id, otherId))) keptPairsFile.write(keptPairs.toList())
+    }
+
+    private fun pairOf(id: String, otherId: String) = KeptPair(minOf(id, otherId), maxOf(id, otherId))
+
+    /**
+     * Moves a question to removed-questions.json, because [keptId] asks nearly the same. The one that is kept takes over
+     * the play history, so it is not suggested as if it were new.
+     */
+    @Synchronized
+    fun removeSame(id: String, keptId: String) {
+        val removed = find(id)?.takeIf { !it.personal } ?: return
+        removedFile.write(removed() + removed)
+        db.sql("delete from question where id = :id").param("id", id).update()
+        saveQuestions()
+        val played = history("where question_id in (:ids)", mapOf("ids" to listOf(id, keptId)))
+        if (played.any { it.questionId == id }) {
+            db.sql("delete from play_history where question_id in (:ids)").param("ids", listOf(id, keptId)).update()
+            insert(Played(keptId, played.sumOf { it.timesPlayed }, played.maxOf { it.lastPlayedAt }))
+            historyFile.write(history("order by question_id"))
+        }
+        log.info("Removed question {}, which asks the same as {}", id, keptId)
+    }
+
+    private fun removed(): List<Question> = if (removedFile.exists()) removedFile.read() else emptyList()
 
     @Synchronized
     fun markPlayed(ids: List<String>) {
@@ -153,16 +239,20 @@ class QuestionStore(
         historyFile.write(history("order by question_id"))
     }
 
-    /** The stored question that asks the same, if there is one. Personal ones do not count. */
-    fun duplicateOf(q: Question): Question? =
-        db.sql("select body from question where language = :language and dedupe_key = :key and not personal")
-            .param("language", q.language).param("key", dedupeKey(q)).query(::toQuestion).list().firstOrNull()
+    /** A stored question that asks nearly the same, if there is one. Personal ones do not count. */
+    fun sameAs(q: Question, exceptId: String): Question? =
+        shared(q.language).let { stored -> SameQuestion(stored).find(q, stored.filter { it.id != exceptId }) }
+
+    /** Everything but the personal ones, oldest first. */
+    private fun shared(language: String? = null): List<Question> =
+        db.sql("select body from question where not personal and (:language is null or language = :language) order by seq")
+            .param("language", language, Types.VARCHAR).query(::toQuestion).list()
 
     private fun insert(q: Question) {
         db.sql(
             """
-            insert into question (id, type, personal, category, language, audience, difficulty, status, valid_until, dedupe_key, body)
-            values (:id, :type, :personal, :category, :language, :audience, :difficulty, :status, :validUntil, :key, :body)
+            insert into question (id, type, personal, category, language, audience, difficulty, status, valid_until, body)
+            values (:id, :type, :personal, :category, :language, :audience, :difficulty, :status, :validUntil, :body)
             """,
         ).params(columns(q)).update()
     }
@@ -182,12 +272,8 @@ class QuestionStore(
         "difficulty" to q.difficulty.name,
         "status" to q.audit.status.name,
         "validUntil" to q.validUntil,
-        "key" to dedupeKey(q),
         "body" to fileJson.writeValueAsString(q),
     )
-
-    /** "What film is this from?" is a different question for a different song. */
-    private fun dedupeKey(q: Question) = normalize(q.text) + "|" + normalize(q.music?.title.orEmpty())
 
     private fun saveQuestions() {
         val (personal, shared) =

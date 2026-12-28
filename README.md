@@ -54,6 +54,23 @@ that the quiz starts without internet if you leave out `--build`.
 While you work on the frontend, keep the backend running and use `npm run dev`. Run the tests with `./gradlew test`
 in `backend` and `npm test` in `frontend`.
 
+## Stored questions first
+
+The AI writes only the questions that are not already stored. While you fill in a new quiz, you see how many you have.
+
+- A theme also finds questions stored under other categories, by their tags and by the words in the question. So "romfart"
+  gets the questions about space that are stored under science. The quiz shows them under the theme you chose.
+- If that is not enough for a theme of your own, or if you have described the people, the AI chooses among the stored
+  questions first. That is one small request without web searches.
+- Questions played in the last 30 days are left out, unless you choose "Også nylig spilte". Choose "Lag bare nye" to get
+  only new questions.
+
+A new question that asks nearly the same as a stored one, also in other words, is dropped before the check, which is the
+part that costs the most. The comparison is done without AI, so it misses questions that are worded in a completely
+different way. If some of the questions you have already look alike, the front page links to a list where you choose which
+to keep. A question that is used in a saved quiz can't be removed there. When the AI changes a question after your comment,
+the new version replaces the old one, unless another quiz uses it.
+
 ## How an answer is checked
 
 - The checker sees the question but not which answer the writer marked. It searches the web and answers by itself.
@@ -140,6 +157,8 @@ Git ignores the whole folder.
 | `play-history.json` | When each question was played. It is not suggested again for 30 days |
 | `family-templates.json` | Templates the AI has added |
 | `spotify-tracks.json` | For each song, the Spotify link and where it starts, found by the AI or chosen by you |
+| `removed-questions.json` | Questions you removed because another asks the same. To get one back, move it to `questions.json` while the quiz is stopped |
+| `kept-pairs.json` | Questions that look alike, where you chose to keep both |
 | `hidden-categories.json` | Categories you removed. Their questions are kept, and using the name again brings it back |
 
 `questions.json` can be used in other apps. Each file has a `schemaVersion`, and a question looks like this:

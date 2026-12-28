@@ -7,6 +7,9 @@ import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import java.time.Instant
 
+/** How stored questions are used when the AI makes a quiz. The AI writes only what is missing, except with [NONE]. */
+enum class Reuse { UNPLAYED, PLAYED_TOO, NONE }
+
 /** What the quizmaster asked for. A null difficulty means mixed. */
 data class Brief(
     @field:NotBlank @field:Size(max = 100) val title: String,
@@ -20,6 +23,7 @@ data class Brief(
     /** How many questions about the world. Family questions come in addition. */
     @field:Min(1) @field:Max(30) val count: Int,
     @field:Min(5) @field:Max(120) val clipSeconds: Int = 20,
+    val reuse: Reuse = Reuse.UNPLAYED,
 )
 
 data class Answer(val question: String, val answer: String)
@@ -58,6 +62,11 @@ data class Quiz(
     val brief: Brief,
     val answers: List<Answer> = emptyList(),
     val questionIds: List<String> = emptyList(),
+    /**
+     * The category a question counts as in this quiz, by its id, when it is stored under another. A question about
+     * space may be stored under science, and still be used for the theme "romfart".
+     */
+    val themes: Map<String, String> = emptyMap(),
     /** Questions the quizmaster took out, so they are not suggested again for this quiz. */
     val removedIds: List<String> = emptyList(),
     val notes: List<Note> = emptyList(),
@@ -74,6 +83,13 @@ data class Quiz(
     val game: Game? = null,
     val createdAt: Instant,
 )
+
+/** The question as it is in this quiz. */
+fun Quiz.themed(q: Question): Question = themes[q.id]?.let { q.copy(category = it) } ?: q
+
+/** Every stored question the quiz points to, now or in the latest game. */
+fun Quiz.usedIds(): Set<String> =
+    (questionIds + spareIds + board?.questionIds.orEmpty() + game?.usedSpareIds.orEmpty() + game?.boardTurns.orEmpty().map { it.questionId }).toSet()
 
 /** Questions that must not be suggested for this quiz, because it has them already or had them taken out. */
 fun Quiz.takenIds(): List<String> = questionIds + removedIds + spareIds + board?.questionIds.orEmpty()

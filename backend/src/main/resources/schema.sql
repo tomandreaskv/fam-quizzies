@@ -11,7 +11,6 @@ create table question (
     difficulty  varchar(10)   not null,
     status      varchar(10)   not null,
     valid_until date,
-    dedupe_key  varchar(4000) not null,
     body        clob          not null
 );
 create index question_search on question (language, category, status);

@@ -102,7 +102,7 @@ export function Editor({ id }: { id: string }) {
                   else if (title !== brief.title) arrange(ids, title)
                 }}
               />
-              <p>{t.questionCount(questions.length)}. {t.saved}</p>
+              <p>{t.questionCount(questions.length)}. {quiz.newFromAi > 0 && `${t.origin(have - quiz.newFromAi, quiz.newFromAi)} `}{t.saved}</p>
             </div>
             <div className="row">
               {ids.length > 0 && <a className="button big" href={`#/quiz/${id}/rehearse/0`}>{t.rehearse}</a>}

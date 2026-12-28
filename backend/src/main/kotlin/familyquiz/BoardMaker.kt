@@ -22,7 +22,7 @@ class BoardMaker(
 
     /** Makes a new board in place of any old one, with stored questions. The rest is left empty. */
     fun make(id: String, categories: List<String>, rows: Int, bets: Int): Quiz? {
-        val names = categories.map { it.trim().lowercase() }.distinct()
+        val names = categories.map(Themes::canonical).distinct()
         questions.showCategories(names)
         // Never in the top row, where the question is easy and few points are at stake.
         val places = names.flatMap { name -> (1 until rows).map { name to it } }.shuffled().take(bets).toSet()
@@ -48,8 +48,9 @@ class BoardMaker(
         fillWithAi(id).also { maker.startFindSongs(id) }
     }
 
-    /** Writes and checks questions for the gaps, one difficulty at a time. What is done is kept if the AI fails. */
+    /** Uses stored questions first. Then writes and checks questions for the gaps, one difficulty at a time. What is done is kept if the AI fails. */
     fun fillWithAi(id: String): Quiz? {
+        fillWithChosen(id) ?: return null
         val rejected = mutableListOf<Question>()
         for (difficulty in Difficulty.entries) {
             for (round in 1..ROUNDS) {
@@ -59,7 +60,7 @@ class BoardMaker(
                 val brief = quiz.brief.copy(categories = needed.keys.toList(), difficulty = difficulty, types = Board.TYPES)
                 // One more in each category, because some will not pass the check.
                 val written = writer.write(brief, quiz.answers, needed.mapValues { it.value + 1 }, rejected)
-                val passed = checker.check(written)
+                val passed = checker.check(questions.withoutKnown(written))
                 rejected += written.filter { w -> passed.none { it.id == w.id } }
                 val stored = questions.addNew(passed).groupBy { it.category }
                 quizzes.update(id) { q ->
@@ -73,10 +74,24 @@ class BoardMaker(
         return quiz
     }
 
+    /** Lets the AI find stored questions about the themes that are stored under other categories. */
+    private fun fillWithChosen(id: String): Quiz? {
+        val quiz = fillFromStore(id) ?: return null
+        val needed = gapsIn(quiz).groupingBy { it.category }.eachCount()
+        if (needed.isEmpty()) return quiz
+        val brief = quiz.brief.copy(categories = needed.keys.toList(), difficulty = null, types = Board.TYPES, reuse = Reuse.UNPLAYED)
+        val chosen = maker.chooseStored(brief, quiz.answers, quiz.takenIds(), needed).groupBy { it.category }
+        return quizzes.update(id) { q ->
+            val gaps = gapsIn(q).groupBy { it.category }
+            place(q, gaps.flatMap { (category, column) -> column.zip(chosen[category].orEmpty().sortedBy { it.difficulty }) })
+        }
+    }
+
     /** Puts another question in the same square. The AI writes one if no stored question fits. */
     fun swap(id: String, questionId: String): Quiz? {
         val quiz = quizzes.find(id)?.takeIf { questionId in it.board?.questionIds.orEmpty() } ?: return null
-        val old = questions.find(questionId) ?: return null
+        val category = quiz.board!!.columns.first { column -> column.squares.any { it.questionId == questionId } }.category
+        val old = questions.find(questionId)?.copy(category = category) ?: return null
         val brief = quiz.brief.copy(categories = listOf(old.category), difficulty = old.difficulty, types = Board.TYPES)
         val new = candidates(quiz, old.category).closestTo(old.difficulty) ?: maker.writeForSwap(brief, quiz.answers, old)
         return quizzes.update(id) { q ->
