@@ -182,9 +182,60 @@ class QuizTest {
     }
 
     @Test
+    fun `spares for a tie-break are not in the quiz, and used ones are not kept for the next evening`() {
+        val quiz = app.fromStore(brief(count = 20))
+        val started = app.maker.start(quiz.id, TEAMS, Scoring.LIVE)!!
+        val spares = app.questions.findUsable(started.spareIds)
+
+        assertThat(started.spareIds).doesNotContainAnyElementsOf(quiz.questionIds)
+        assertThat(spares).noneMatch { it.music != null }
+        for (mode in TiebreakMode.entries) assertThat(spares.count { it.type in mode.types }).isEqualTo(mode.spares)
+        assertThat(app.maker.fillSpares(quiz.id)!!.spareIds).isEqualTo(started.spareIds)
+
+        val used = started.spareIds.first()
+        app.maker.saveGame(quiz.id, started.game!!.copy(usedSpareIds = listOf(used)))
+        val again = app.maker.start(quiz.id, TEAMS, Scoring.LIVE)!!
+        assertThat(again.spareIds).doesNotContain(used)
+        assertThat(again.game).isEqualTo(Game(Scoring.LIVE, TEAMS))
+        assertThat(app.questions.candidates(brief(count = 20), emptyList()).map { it.id }).doesNotContain(used)
+    }
+
+    @Test
+    fun `children get family questions when there are too few of their own`() {
+        val quiz = app.maker.create(brief(audience = Audience.KIDS), emptyList())
+        val spares = app.questions.findUsable(app.maker.fillSpares(quiz.id)!!.spareIds)
+        assertThat(spares.filter { it.type == QuestionType.CLOSEST_NUMBER }).hasSize(4).allMatch { it.audience == Audience.FAMILY }
+    }
+
+    @Test
+    fun `a bonus follows an edited question, and goes away with a swapped one`() {
+        val quiz = app.fromStore(brief(listOf("film"), count = 3))
+        val (first, second) = quiz.questionIds
+        app.maker.setBonus(quiz.id, first, Bonus(first, "Name the director too"))
+        app.maker.setBonus(quiz.id, second, Bonus(second))
+
+        val edited = app.maker.edit(quiz.id, first) { it.copy(text = "New text?") }!!
+        assertThat(edited.bonuses).containsExactly(Bonus(edited.questionIds[0], "Name the director too"), Bonus(second))
+        assertThat(app.maker.swap(quiz.id, second)!!.bonuses).hasSize(1)
+    }
+
+    @Test
+    fun `the names of the teams are never sent to the AI`() {
+        val quiz = app.maker.create(brief(listOf("football"), count = 3), emptyList())
+        app.maker.start(quiz.id, listOf(Team("a", "Solveig"), Team("b", "Birger")), Scoring.SHEETS)
+        app.maker.fillWithAi(quiz.id)
+        assertThat(ai.prompts).isNotEmpty().noneMatch { it.contains("Solveig") || it.contains("Birger") }
+    }
+
+    @Test
     fun `everything is still there after a restart`() {
         val quiz = app.fromStore(brief())
-        val withOwn = app.maker.addPersonal(quiz.id) { ownQuestion("Mine?") }!!
+        app.maker.addPersonal(quiz.id) { ownQuestion("Mine?") }
+        app.maker.start(quiz.id, TEAMS, Scoring.LIVE)
+        val tiebreak = Tiebreak(TiebreakMode.SHOWDOWN, listOf("a", "b"), listOf("b"), "q")
+        val withOwn = app.maker.saveGame(quiz.id, Game(
+            Scoring.SHEETS, TEAMS, listOf(Point("a", "q", bonus = true)), listOf(RoundPoints("b", "film", 4)), listOf(Guess("a", "q", "2.5".toBigDecimal())), listOf("q"), listOf(tiebreak),
+        ))!!
         app.questions.markPlayed(quiz.questionIds)
         app.questions.update("nb-film-01") { it.copy(audit = Audit(Audit.Status.REJECTED)) }
 
@@ -286,6 +337,7 @@ class QuizTest {
 
     private companion object {
         val NOW: Instant = Instant.parse("2027-01-01T12:00:00Z")
+        val TEAMS = listOf(Team("a", "Team A"), Team("b", "Team B", adjustment = 1))
         const val PAGE = "https://example.org/page"
 
         fun brief(

@@ -57,6 +57,10 @@ class QuizController(
         val findingSongs: QuizMaker.AiJob?,
         /** Whether this computer can play songs in Spotify. */
         val spotifyAvailable: Boolean,
+        val bonuses: List<Bonus>,
+        val spares: List<Question>,
+        val printedSheet: String?,
+        val game: Game?,
     )
 
     /** The answer is included, since the first version trusts players not to look. */
@@ -80,6 +84,12 @@ class QuizController(
     data class LinkRequest(@field:Size(max = 500) val link: String)
 
     data class CommentRequest(@field:Size(max = 500) val comment: String)
+
+    data class BonusRequest(@field:Size(max = 80) val text: String = "")
+
+    data class StartRequest(@field:Size(max = 10) val teams: List<@Valid Team> = emptyList(), val scoring: Scoring = Scoring.SHEETS)
+
+    data class PrintedRequest(@field:NotBlank @field:Size(max = 10000) val layout: String)
 
     /** What the quizmaster writes, for a new question or a changed one. */
     data class OwnQuestion(
@@ -140,12 +150,33 @@ class QuizController(
     @PostMapping("/quizzes/{id}/swap/{questionId}")
     fun swap(@PathVariable id: String, @PathVariable questionId: String) = view(maker.swap(id, questionId))
 
-    /** Called when a quiz starts, so its questions are not suggested again soon. */
-    @PostMapping("/quizzes/{id}/played")
+    /** Starts from the beginning, and marks the questions as played, so they are not suggested again soon. */
+    @PostMapping("/quizzes/{id}/start")
+    fun start(@PathVariable id: String, @Valid @RequestBody body: StartRequest) = view(maker.start(id, body.teams, body.scoring))
+
+    @PutMapping("/quizzes/{id}/printed-sheet")
+    fun sheetPrinted(@PathVariable id: String, @Valid @RequestBody body: PrintedRequest) =
+        view(maker.sheetPrinted(id, body.layout))
+
+    @PutMapping("/quizzes/{id}/game")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun played(@PathVariable id: String) {
-        questions.markPlayed(found(quizzes.find(id)).questionIds)
+    fun saveGame(@PathVariable id: String, @Valid @RequestBody game: Game) {
+        found(maker.saveGame(id, game))
     }
+
+    @PutMapping("/quizzes/{id}/bonuses/{questionId}")
+    fun addBonus(@PathVariable id: String, @PathVariable questionId: String, @Valid @RequestBody body: BonusRequest) =
+        view(maker.setBonus(id, questionId, Bonus(questionId, body.text.trim())))
+
+    @DeleteMapping("/quizzes/{id}/bonuses/{questionId}")
+    fun removeBonus(@PathVariable id: String, @PathVariable questionId: String) =
+        view(maker.setBonus(id, questionId, null))
+
+    @PostMapping("/quizzes/{id}/spares")
+    fun fillSpares(@PathVariable id: String) = view(maker.fillSpares(id))
+
+    @DeleteMapping("/quizzes/{id}/spares/{questionId}")
+    fun removeSpare(@PathVariable id: String, @PathVariable questionId: String) = view(maker.removeSpare(id, questionId))
 
     @PostMapping("/quizzes/{id}/questions")
     fun addOwn(@PathVariable id: String, @Valid @RequestBody body: OwnQuestion) = view(
@@ -249,6 +280,7 @@ class QuizController(
         QuizView(
             it.id, it.brief, usable.map(::view), maker.filling(it.id), notes, maker.revising(it.id),
             maker.findingSongs(it.id), spotify.available,
+            it.bonuses, questions.findUsable(it.spareIds), it.printedSheet, it.game,
         )
     }
 

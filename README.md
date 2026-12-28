@@ -9,7 +9,7 @@ are in Norwegian by default, and also available in English.
 4. You reorder, swap, edit or remove questions, and add your own about the family.
 5. Comment on questions, in the editor or while you rehearse alone. The AI suggests new versions, which go through the same check, and you
    accept or refuse each one.
-6. Play the saved quiz. This needs no AI.
+6. Play the saved quiz, with or without points. This needs no AI.
 
 The backend is Kotlin with Spring Boot, built with Gradle, and the frontend is React with TypeScript.
 
@@ -51,7 +51,8 @@ that the quiz starts without internet if you leave out `--build`.
 
 ### While you develop
 
-While you work on the frontend, keep the backend running and use `npm run dev`. Run the tests with `./gradlew test`.
+While you work on the frontend, keep the backend running and use `npm run dev`. Run the tests with `./gradlew test`
+in `backend` and `npm test` in `frontend`.
 
 ## How an answer is checked
 
@@ -64,6 +65,25 @@ While you work on the frontend, keep the backend running and use `npm run dev`. 
 The trusted and blocked sites are `quiz.trusted-sites` and `quiz.blocked-sites` in
 [application.properties](backend/src/main/resources/application.properties). The editor links to the sources, because no
 check is perfect.
+
+## Points, bonus and tie-breaks
+
+Write the teams or players when you start, and choose how to collect points:
+
+- **With answer sheets.** Say how many teams there are, and print them all at once, one for each
+  team and category. The sheets show the numbers, but not the
+  questions. The quiz is played one category at a time, and the answers come when the sheets are handed in. You enter one
+  total per team, and their numbers in closest wins, where the quiz finds the closest. There is an answer key to print too.
+- **After each question.** The answer comes at once, and you press the ones who were right.
+
+Printing the sheets puts the questions in order by category. If the quiz changes afterwards, you are told to print again.
+The standings are saved as you go, so a reload loses nothing.
+
+Tick "Bonus" on a question in the editor if it has a chance of an extra point, such as naming the artist too. It counts
+only when you turn it on during the quiz.
+
+If it is a tie, choose between two ways to settle it. In a showdown the closest guess wins, and in last one standing a
+wrong answer puts you out. They use stored questions that are not in the quiz. You can look them over in the editor.
 
 ## Family questions
 
@@ -82,7 +102,7 @@ Git ignores the whole folder.
 |---|---|
 | `questions.json` | Shared questions, both bundled and from the AI |
 | `private-questions.json` | Your own questions, in the same format |
-| `quizzes.json` | Saved quizzes, which point to questions by id |
+| `quizzes.json` | Saved quizzes, which point to questions by id, with the teams and points from the latest time |
 | `play-history.json` | When each question was played. It is not suggested again for 30 days |
 | `family-templates.json` | Templates the AI has added |
 | `spotify-tracks.json` | Spotify links found by the AI or pasted by you |
