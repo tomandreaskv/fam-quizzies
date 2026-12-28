@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Game, Spin, Team, Twists, WheelField } from './api'
 import { WHEEL_COLOURS } from './colours'
-import { Icon, type IconName } from './kind'
 import { ScoreChange, type TeamChange } from './ScoreChange'
 import { lastPlace, spinResult, spinTotals, totalOf } from './score'
 import { useTexts } from './texts'
@@ -10,11 +9,8 @@ import { useKept } from './useKept'
 
 const SPIN_MS = 4500
 const FULL_TURNS = 5
-/** With few kinds of fields each one comes more than once, so it still looks like a wheel. */
-const LEAST_SEGMENTS = 8
-
-/** What a field does can also be seen without reading it, and without telling the colours apart. */
-const ICONS: Record<WheelField, IconName> = { PLUS_TWO: 'get', STEAL_ONE: 'steal', SWAP: 'swap', MINUS_ONE: 'lose', DARE: 'star' }
+/** With few kinds of fields each one comes more than once, so it still looks like a wheel. Never more than six, so the words stay large. */
+const LEAST_SEGMENTS = 4
 
 interface Props {
   game: Game
@@ -165,7 +161,7 @@ export function WheelText({ title, text, legend, names, changes }: WheelTextProp
         <ul className="wheel-legend">
           {legend.map((field) => (
             <li key={field}>
-              <span style={{ background: WHEEL_COLOURS[field].background, color: WHEEL_COLOURS[field].ink }}><Icon name={ICONS[field]} /></span>
+              <span style={{ background: WHEEL_COLOURS[field].background }} />
               {t.wheelField[field]}
             </li>
           ))}
@@ -193,16 +189,14 @@ export function WheelDisc({ segments, landed }: { segments: WheelField[]; landed
       >
         <circle r="300" fill="#1B1730" />
         {segments.map((kind, i) => (
-          <g key={i} transform={`rotate(${i * size})`} color={WHEEL_COLOURS[kind].ink}>
-            <path d={segmentPath(size)} fill={WHEEL_COLOURS[kind].background} stroke="#1B1730" strokeWidth="12" strokeLinejoin="round" />
-            <path d={segmentPath(size)} fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinejoin="round" />
-            <Icon name={ICONS[kind]} x={-25} y={-176} width={50} height={50} />
-            <text textAnchor="middle" fontSize="30" fontWeight="800" fill="currentColor">
-              {t.wheelLabel[kind].map((line, row) => <tspan key={line} x="0" y={-226 + row * 30}>{line}</tspan>)}
+          <g key={i} transform={`rotate(${i * size})`}>
+            <path d={segmentPath(size)} fill={WHEEL_COLOURS[kind].background} stroke="#FFFFFF" strokeWidth="6" />
+            <text textAnchor="middle" fontSize="44" fontWeight="800" fill={WHEEL_COLOURS[kind].ink}>
+              {t.wheelLabel[kind].map((line, row) => <tspan key={line} x="0" y={-200 + row * 46}>{line}</tspan>)}
             </text>
           </g>
         ))}
-        <circle r="52" fill="#FFFFFF" />
+        <circle r="40" fill="#FFFFFF" />
       </g>
       <path d="M-30 -326H30L0 -262Z" fill="#1B1730" stroke="#FFFFFF" strokeWidth="6" strokeLinejoin="round" />
     </svg>

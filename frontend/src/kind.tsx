@@ -37,18 +37,12 @@ const PATHS = {
   cross: 'M5 5l14 14M19 5L5 19',
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6',
-  // What the fields on the wheel do.
-  get: 'M12 4v16M4 12h16',
-  lose: 'M4 12h16',
-  steal: 'M20 12H5M11 5l-7 7 7 7',
-  swap: 'M4 8h15M14 3l5 5-5 5M20 17H5M10 12l-5 5 5 5',
-  star: 'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2 6.4 20.3l1.2-6.3L3 9.6l6.3-.8z',
   lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
 }
 
-export function Icon({ name, ...at }: { name: IconName; x?: number; y?: number; width?: number; height?: number }) {
+export function Icon({ name }: { name: IconName }) {
   return (
-    <svg className="icon" {...at} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg className="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
       <path d={PATHS[name]} />
     </svg>
   )
