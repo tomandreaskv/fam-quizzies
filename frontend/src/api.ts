@@ -195,6 +195,8 @@ export interface Team {
   id: string
   name: string
   adjustment: number
+  /** The guests on the team, if the quizmaster has said who they are. */
+  members: string[]
 }
 
 /** In a showdown the closest guess wins. In last one standing a wrong answer puts a team out. */
@@ -252,6 +254,8 @@ export type Scoring = (typeof SCORINGS)[number]
 
 export interface Game {
   scoring: Scoring
+  /** Everyone plays alone, so each team is one person. */
+  solo: boolean
   teams: Team[]
   points: { teamId: string; questionId: string; bonus: boolean }[]
   /** The teams that were right on a question on the sheets, marked one by one. */
@@ -341,7 +345,7 @@ export const api = {
   delete: (id: string) => call<void>('DELETE', `/quizzes/${id}`),
   swap: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/swap/${questionId}`),
   /** With `test`, the questions do not count as heard. */
-  start: (id: string, teams: Team[], scoring: Scoring, test: boolean) => call<Quiz>('POST', `/quizzes/${id}/start`, { teams, scoring, test }),
+  start: (id: string, teams: Team[], scoring: Scoring, test: boolean, solo: boolean) => call<Quiz>('POST', `/quizzes/${id}/start`, { teams, scoring, test, solo }),
   guests: () => call<Guests>('GET', '/guests'),
   setGuests: (id: string, guests: string[]) => call<Quiz>('PUT', `/quizzes/${id}/guests`, { guests }),
   evenings: () => call<Evenings>('GET', '/evenings'),

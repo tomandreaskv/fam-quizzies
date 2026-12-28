@@ -4,6 +4,7 @@ import { api, type Bonus, type Question, type Quiz } from './api'
 import { Choice } from './Choice'
 import { Icon, kindOf } from './kind'
 import { byCategory, isByCategory, pagesOf, printedKind, roundsOf, sheetKindsFor, sheetLayout, splitFinal, type PagePart, type QuizRound, type SheetKind } from './rounds'
+import { keptLineup } from './lineup'
 import { MAX_TEAMS } from './score'
 import { Status } from './Status'
 import { categoryName, useTexts, type Texts } from './texts'
@@ -31,7 +32,8 @@ export function Sheets({ id }: { id: string }) {
       const loaded = await groupedQuiz(id)
       setQuiz(loaded)
       setChosenKind(printedKind(loaded.printedSheet))
-      setCopies(String(loaded.game?.teams.length ?? ''))
+      const kept = keptLineup(id)
+      setCopies(String((kept ? (kept.solo ? loaded.brief.guests : kept.teams) : loaded.game?.teams)?.length || ''))
     })
     // Only when the screen opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps

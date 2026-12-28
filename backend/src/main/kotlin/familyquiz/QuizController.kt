@@ -134,7 +134,12 @@ class QuizController(
         @field:Size(max = 200) val answer: String = "",
     )
 
-    data class StartRequest(@field:Size(max = 10) val teams: List<@Valid Team> = emptyList(), val scoring: Scoring = Scoring.SHEETS, val test: Boolean = false)
+    data class StartRequest(
+        @field:Size(max = 10) val teams: List<@Valid Team> = emptyList(),
+        val scoring: Scoring = Scoring.SHEETS,
+        val test: Boolean = false,
+        val solo: Boolean = false,
+    )
 
     data class GuestsRequest(@field:Size(max = 60) val guests: List<@NotBlank @Size(max = 40) String>)
 
@@ -303,7 +308,7 @@ class QuizController(
 
     /** Starts from the beginning, and marks the questions as played, so they are not suggested again soon. */
     @PostMapping("/quizzes/{id}/start")
-    fun start(@PathVariable id: String, @Valid @RequestBody body: StartRequest) = view(maker.start(id, body.teams, body.scoring, body.test))
+    fun start(@PathVariable id: String, @Valid @RequestBody body: StartRequest) = view(maker.start(id, body.teams, body.scoring, body.test, body.solo))
 
     @PutMapping("/quizzes/{id}/scoring")
     fun setScoring(@PathVariable id: String, @RequestBody body: ScoringRequest) = view(maker.setScoring(id, body.scoring))

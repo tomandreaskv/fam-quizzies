@@ -38,6 +38,8 @@ data class Game(
     @field:Min(0) val position: Int = 0,
     /** The teams that were right on each question on the answer sheets. */
     @field:Size(max = 2000) val sheetMarks: List<SheetMark> = emptyList(),
+    /** Everyone plays alone, so each of the [teams] is one person. */
+    val solo: Boolean = false,
 )
 
 /**
@@ -50,9 +52,11 @@ enum class Scoring { SHEETS, SHEETS_AT_END, LIVE }
 /** A team, or one person playing alone. */
 data class Team(
     @field:NotBlank @field:Size(max = 64) val id: String,
-    @field:NotBlank @field:Size(max = 30) val name: String,
+    @field:NotBlank @field:Size(max = 40) val name: String,
     /** Points the quizmaster added or took away outside the questions. */
     val adjustment: Int = 0,
+    /** The guests on the team, if the quizmaster has said who they are. */
+    @field:Size(max = 60) val members: List<@NotBlank @Size(max = 40) String> = emptyList(),
 )
 
 data class Point(val teamId: String, val questionId: String, val bonus: Boolean = false)

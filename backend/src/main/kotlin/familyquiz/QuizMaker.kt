@@ -442,11 +442,11 @@ class QuizMaker(
      * Starts the quiz from the beginning, with no points. Without teams there is no scoreboard. The questions count as
      * heard by the guests, unless it is only a [test].
      */
-    fun start(id: String, teams: List<Team>, scoring: Scoring, test: Boolean = false): Quiz? {
+    fun start(id: String, teams: List<Team>, scoring: Scoring, test: Boolean = false, solo: Boolean = false): Quiz? {
         val quiz = quizzes.update(id) { q ->
             val used = q.game?.usedSpareIds.orEmpty()
             q.copy(
-                game = if (teams.isEmpty()) null else Game(scoring, teams),
+                game = if (teams.isEmpty()) null else Game(scoring, teams, solo = solo),
                 spareIds = q.spareIds - used.toSet(),
                 removedIds = (q.removedIds + used).distinct(),
             )

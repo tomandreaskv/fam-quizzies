@@ -86,6 +86,10 @@ When you start a quiz, the app saves who was there and which questions they hear
 that others have heard, and the same guests get others. Choose the guests when you make the quiz, in the editor, or just
 before you start. One press chooses the same people as last time.
 
+Before the quiz starts you choose whether to play individually or in teams. The people you ticked are the players, or you put
+them on teams, one by one or at random. You can write more names there, and they count as having heard the questions too. Up to
+10 teams or players can take part. The people on a team are only shown on this screen.
+
 - You can also use questions that only some of the guests have heard. Those that the fewest have heard are used first.
 - The editor marks the questions someone has heard, so you can swap them. Swapping follows the same rule.
 - The dress rehearsal does not count. Tick "Dette er bare en test" when you try the quiz for real, or remove the evening

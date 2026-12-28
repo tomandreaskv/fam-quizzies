@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, type Quiz, type Team } from './api'
+import { Choice } from './Choice'
 import { GuestPicker } from './GuestPicker'
 import { Icon } from './kind'
+import { drawTeams, keepLineup, keptLineup, newTeam, playersOf, putOnTeam, withoutTeam } from './lineup'
 import { planOf, printOutdated } from './rounds'
 import { hasStarted, MAX_TEAMS, withTeams } from './score'
 import { AnswerTimeChoice } from './AnswerTimeChoice'
@@ -17,30 +19,45 @@ export function Teams({ id }: { id: string }) {
   const t = useTexts()
   const { busy, problem, run, statusAt } = useTask()
   const [quiz, setQuiz] = useState<Quiz | null>(null)
+  const [solo, setSolo] = useState(false)
   const [teams, setTeams] = useState<Team[]>([])
-  const [name, setName] = useState('')
   const [test, setTest] = useState(false)
   const [screens, setScreens] = useState(() => (localStorage.getItem('screens') === 'one' ? 'one' : 'two'))
-  const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     run(t.loading, async () => {
       const loaded = await api.quiz(id)
       setQuiz(loaded)
-      setTeams(loaded.game?.teams ?? [])
+      const { solo, teams } = keptLineup(id) ?? loaded.game ?? { solo: false, teams: [] }
+      setSolo(solo)
+      setTeams(!solo && teams.length > 0 ? teams : [newTeam(t.lineup.team(1)), newTeam(t.lineup.team(2))])
     })
     // Only when the screen opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
-  // A name that was typed but not added yet counts too.
-  const typed = name.trim()
-  const all = typed && teams.length < MAX_TEAMS ? [...teams, { id: crypto.randomUUID(), name: typed, adjustment: 0 }] : teams
-  const named = all.map((team) => ({ ...team, name: team.name.trim() }))
-  const names = named.map((team) => team.name.toLowerCase())
-  const twice = new Set(names).size < names.length
-  const ready = !busy && !!quiz && named.length >= 2 && !twice && !names.includes('')
+  const guests = quiz?.brief.guests ?? []
   const game = quiz?.game && hasStarted(quiz.game) ? quiz.game : null
+  // Someone who was ticked off again is no longer on a team.
+  const named = teams.map((team) => ({ ...team, name: team.name.trim(), members: team.members.filter((name) => guests.includes(name)) }))
+  const playing = solo ? playersOf(guests, game?.solo ? game.teams : []) : named
+  const names = playing.map((team) => team.name.toLowerCase())
+  const twice = new Set(names).size < names.length
+  const tooMany = playing.length > MAX_TEAMS
+  const ready = !busy && !!quiz && playing.length >= 2 && !tooMany && !twice && !names.includes('')
+  const left = withoutTeam(named, guests)
+
+  const change = (next: { solo?: boolean; teams?: Team[] }) => {
+    const lineup = { solo, teams, ...next }
+    setSolo(lineup.solo)
+    setTeams(lineup.teams)
+    keepLineup(id, lineup)
+  }
+  const addTeam = () => {
+    let n = teams.length + 1
+    while (names.includes(t.lineup.team(n).toLowerCase())) n++
+    change({ teams: [...teams, newTeam(t.lineup.team(n))] })
+  }
 
   const outdated = !!quiz && printOutdated(quiz, (game ?? quiz).scoring)
 
@@ -52,14 +69,16 @@ export function Teams({ id }: { id: string }) {
       // Sheets, interludes and the final all need each category to be played in one go.
       const { scoring, twists: { interludes, allIn } } = quiz!
       if (scoring !== 'LIVE' || (who.length > 0 && (interludes.length > 0 || allIn))) await groupedQuiz(id)
-      await api.start(id, who.map((team) => ({ ...team, adjustment: 0 })), scoring, test)
+      await api.start(id, who.map((team) => ({ ...team, adjustment: 0 })), scoring, test, solo)
+      keepLineup(id, null)
       open(0)
     })
   const resume = () =>
     run(t.working, async () => {
       if (!game || !quiz) return
-      const changed = withTeams(game, named)
+      const changed = withTeams(game, playing)
       await api.saveGame(id, changed)
+      keepLineup(id, null)
       open(Math.min(changed.position, planOf(quiz, false).screens))
     })
 
@@ -76,40 +95,70 @@ export function Teams({ id }: { id: string }) {
       <section className="content">
         {quiz && (
           <>
-            <form
-              className="field"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (!typed || twice) return
-                setTeams(all)
-                setName('')
-                input.current?.focus()
-              }}
-            >
-              <label htmlFor="team-name">{t.teamName}</label>
-              <div className="team-row">
-                <input id="team-name" ref={input} autoFocus autoComplete="off" maxLength={30} disabled={teams.length >= MAX_TEAMS} value={name} onChange={(e) => setName(e.target.value)} />
-                <button className="big" disabled={!typed || twice || teams.length >= MAX_TEAMS}>{t.add}</button>
-              </div>
-              {twice ? <p className="error" role="alert">{t.nameTwice}</p> : <p className="soft">{t.teamsHelp(MAX_TEAMS)}</p>}
-            </form>
-            {teams.length > 0 && (
-              <ul className="teams">
-                {teams.map((team, i) => (
-                  <li key={team.id} className="team-row">
-                    <input
-                      aria-label={t.nameOf(i + 1)}
-                      autoComplete="off"
-                      maxLength={30}
-                      value={team.name}
-                      onChange={(e) => setTeams(teams.map((other) => (other.id === team.id ? { ...team, name: e.target.value } : other)))}
-                    />
-                    <button aria-label={t.removeTeam(team.name)} title={t.removeTeam(team.name)} onClick={() => setTeams(teams.filter((other) => other.id !== team.id))}>
-                      <Icon name="cross" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+            <div>
+              <Choice
+                label={t.lineup.title}
+                value={solo ? 'solo' : 'teams'}
+                options={[{ value: 'solo', text: t.lineup.solo }, { value: 'teams', text: t.lineup.teams }]}
+                onChange={(value) => change({ solo: value === 'solo' })}
+              />
+              <p className="soft stock">{solo ? t.lineup.soloHelp : t.lineup.teamsHelp}</p>
+              {game && game.solo !== solo && <p className="scoring-help" role="status">{t.lineup.restartToChange}</p>}
+            </div>
+            <div>
+              <GuestPicker label={t.guests.people} guests={guests} disabled={!!busy} onChange={(chosen) => run(t.saving, async () => setQuiz(await api.setGuests(id, chosen)), 'guests')} />
+              <p className="soft stock">{solo ? t.lineup.pickPlayers(MAX_TEAMS) : t.lineup.pickGuests} {t.lineup.remembers}</p>
+              {solo && tooMany && <p className="error" role="alert">{t.lineup.tooMany(guests.length, MAX_TEAMS)}</p>}
+              <Status {...statusAt('guests')} />
+            </div>
+            {!solo && (
+              <fieldset className="lineup">
+                <legend>{t.lineup.whichTeams}</legend>
+                <ul className="teams">
+                  {named.map((team, i) => (
+                    <li key={team.id}>
+                      <div className="team-row">
+                        <input
+                          aria-label={t.nameOf(i + 1)}
+                          autoComplete="off"
+                          maxLength={30}
+                          value={teams[i].name}
+                          onFocus={(e) => e.target.select()}
+                          onChange={(e) => change({ teams: teams.map((other) => (other.id === team.id ? { ...other, name: e.target.value } : other)) })}
+                        />
+                        <button type="button" aria-label={t.removeTeam(team.name)} title={t.removeTeam(team.name)} onClick={() => change({ teams: teams.filter((other) => other.id !== team.id) })}>
+                          <Icon name="cross" />
+                        </button>
+                      </div>
+                      {guests.length > 0 && (
+                        <div className="members">
+                          {team.members.map((name) => (
+                            <button key={name} type="button" className="member" aria-label={t.lineup.takeOff(name, team.name)} title={t.lineup.takeOff(name, team.name)} onClick={() => change({ teams: putOnTeam(teams, name, null) })}>
+                              {name}<Icon name="cross" />
+                            </button>
+                          ))}
+                          {team.members.length < guests.length && (
+                            <select aria-label={t.lineup.putOn(team.name)} value="" onChange={(e) => change({ teams: putOnTeam(teams, e.target.value, team.id) })}>
+                              <option value="" disabled>{t.lineup.addMember}</option>
+                              {left.map((name) => <option key={name} value={name}>{name}</option>)}
+                              {named.filter((other) => other.id !== team.id).flatMap((other) => other.members.map((name) => (
+                                <option key={name} value={name}>{t.lineup.movesFrom(name, other.name)}</option>
+                              )))}
+                            </select>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {twice && <p className="error" role="alert">{t.nameTwice}</p>}
+                {guests.length > 0 && left.length > 0 && <p role="status">{t.lineup.left(left.join(', '))}</p>}
+                <div className="row">
+                  {guests.length > 0 && teams.length > 0 && <button type="button" onClick={() => change({ teams: drawTeams(teams, guests) })}>{t.lineup.draw}</button>}
+                  <button type="button" disabled={teams.length >= MAX_TEAMS} onClick={addTeam}>{t.lineup.addTeam}</button>
+                </div>
+                <p className="soft stock">{t.teamsHelp(MAX_TEAMS)}</p>
+              </fieldset>
             )}
             <div>
               <ScoringChoice quiz={quiz} onChange={(scoring) => run(t.working, async () => setQuiz(await api.setScoring(id, scoring)))} />
@@ -117,9 +166,6 @@ export function Teams({ id }: { id: string }) {
               <AnswerTimeChoice quiz={quiz} onChange={(seconds) => run(t.working, async () => setQuiz(await api.setAnswerTime(id, seconds)))} />
             </div>
             <div>
-              <GuestPicker label={t.guests.people} guests={quiz.brief.guests} disabled={!!busy} onChange={(guests) => run(t.saving, async () => setQuiz(await api.setGuests(id, guests)), 'guests')} />
-              <p className="soft stock">{t.guests.help}</p>
-              <Status {...statusAt('guests')} />
               <label className="pill test-run">
                 <input type="checkbox" checked={test} onChange={() => setTest(!test)} />
                 {t.guests.test}
@@ -150,12 +196,12 @@ export function Teams({ id }: { id: string }) {
             <div className="row">
               {game ? (
                 <>
-                  <button className="primary big" disabled={!ready} onClick={resume}>{t.resume}</button>
-                  <button className="big" disabled={!ready} onClick={() => start(named)}>{t.restart}</button>
+                  <button className="primary big" disabled={!ready || game.solo !== solo} onClick={resume}>{t.resume}</button>
+                  <button className="big" disabled={!ready} onClick={() => start(playing)}>{t.restart}</button>
                 </>
               ) : (
                 <>
-                  <button className="primary big" disabled={!ready} onClick={() => start(named)}>{t.startQuiz}</button>
+                  <button className="primary big" disabled={!ready} onClick={() => start(playing)}>{t.startQuiz}</button>
                   <button className="big" disabled={!!busy || !quiz} onClick={() => start([])}>{t.playWithoutPoints}</button>
                 </>
               )}

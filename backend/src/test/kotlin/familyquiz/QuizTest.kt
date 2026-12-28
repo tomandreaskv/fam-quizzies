@@ -559,7 +559,12 @@ class QuizTest {
         assertThat(film).hasSize(4).allMatch { it.type in Board.TYPES }
         assertThat(app.boards.held(allowed)).isEmpty()
 
-        val evening = app.maker.start(quiz.id, TEAMS, Scoring.SHEETS)!!
+        app.maker.setGuests(quiz.id, listOf("Kari", "Per"))
+        val teams = listOf(Team("a", "North", members = listOf("Kari")), Team("b", "South", members = listOf("Per")))
+        val evening = app.maker.start(quiz.id, teams, Scoring.SHEETS)!!
+        assertThat(app.evenings.find(evening.eveningId)!!.guests).containsExactly("Kari", "Per")
+        assertThat(App(NOW).quizzes.find(quiz.id)!!.game!!.teams).isEqualTo(teams)
+        assertThat(app.maker.start(quiz.id, TEAMS, Scoring.SHEETS, solo = true)!!.game!!.solo).isTrue()
         app.maker.setGuests(quiz.id, listOf("Per"))
         assertThat(app.evenings.find(evening.eveningId)!!.guests).containsExactly("Per")
         app.maker.setGuests(quiz.id, emptyList())
