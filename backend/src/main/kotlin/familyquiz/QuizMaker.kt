@@ -25,14 +25,20 @@ class QuizMaker(
     private val revisions = ConcurrentHashMap<String, AiJob>()
     private val songSearches = ConcurrentHashMap<String, AiJob>()
 
+    /** By the id of the quiz and of the question, so several bonuses can be written at the same time. */
+    private val bonusJobs = ConcurrentHashMap<Pair<String, String>, AiJob>()
+
     fun filling(id: String): AiJob? = fillings[id]
 
     fun revising(id: String): AiJob? = revisions[id]
 
+    /** By the id of the question. */
+    fun writingBonuses(id: String): Map<String, AiJob> = bonusJobs.filterKeys { it.first == id }.mapKeys { it.key.second }
+
     fun findingSongs(id: String): AiJob? = songSearches[id]
 
     /** Prepares the songs too, so the quizmaster does not have to ask for it. */
-    fun startFillWithAi(id: String): Quiz? = start(fillings, id) {
+    fun startFillWithAi(id: String): Quiz? = start(fillings, id, id) {
         fillWithAi(id).also { startFindSongs(id) }
     }
 
@@ -40,7 +46,7 @@ class QuizMaker(
      * Finds where to start each song, and its Spotify track if Spotify can play here. Leaves out personal questions,
      * since nothing from those is sent to the AI.
      */
-    fun startFindSongs(id: String): Quiz? = start(songSearches, id) {
+    fun startFindSongs(id: String): Quiz? = start(songSearches, id, id) {
         quizzes.find(id)?.also { quiz ->
             val shared = questions.findUsable(quiz.questionIds).filter { !it.personal }
             songs.findMissingStarts(shared)
@@ -48,16 +54,16 @@ class QuizMaker(
         }
     }
 
-    fun startRevise(id: String): Quiz? = start(revisions, id, ::revise)
+    fun startRevise(id: String): Quiz? = start(revisions, id, id) { revise(id) }
 
     /** Runs the job in the background, because it can take longer than a browser waits for an answer. */
-    private fun start(jobs: ConcurrentHashMap<String, AiJob>, id: String, job: (String) -> Quiz?): Quiz? {
+    private fun <K : Any> start(jobs: ConcurrentHashMap<K, AiJob>, key: K, id: String, job: () -> Quiz?): Quiz? {
         val quiz = quizzes.find(id) ?: return null
-        val before = jobs.put(id, AiJob(running = true))
+        val before = jobs.put(key, AiJob(running = true))
         if (before?.running == true) return quiz
         Thread.startVirtualThread {
             val problem = try {
-                job(id)
+                job()
                 null
             } catch (e: AiUnavailableException) {
                 e.problem
@@ -65,7 +71,7 @@ class QuizMaker(
                 log.error("The AI job for quiz {} failed", id, e)
                 AiProblem.NO_ANSWER
             }
-            jobs[id] = AiJob(running = false, problem)
+            jobs[key] = AiJob(running = false, problem)
         }
         return quiz
     }
@@ -187,8 +193,50 @@ class QuizMaker(
         return if (stored.id == questionId) comment(id, questionId, "") else replace(id, questionId, stored.id, keepBonus = true)
     }
 
-    /** Marks a question as a chance of extra points, or takes the mark away. */
-    fun setBonus(id: String, questionId: String, bonus: Bonus?): Quiz? = quizzes.update(id) { q ->
+    /** Marks a question as a chance of extra points. What the AI confirmed no longer counts if the text is changed. */
+    fun writeOwnBonus(id: String, questionId: String, text: String, answer: String): Quiz? {
+        val before = quizzes.find(id)?.bonuses?.find { it.questionId == questionId }
+        if (before != null && before.text == text && before.answer?.text.orEmpty() == answer) return quizzes.find(id)
+        val written = if (answer.isEmpty()) null else WrittenAnswer(answer)
+        return setBonus(id, questionId, Bonus(questionId, text, written))
+    }
+
+    fun removeBonus(id: String, questionId: String): Quiz? = setBonus(id, questionId, null)
+
+    /** Lets the AI write and check a bonus question. Never for a personal question, since nothing from it is sent. */
+    fun startWriteBonus(id: String, questionId: String): Quiz? {
+        if (questions.find(questionId)?.personal != false) return quizzes.find(id)
+        return start(bonusJobs, id to questionId, id) { proposeBonus(id, questionId) }
+    }
+
+    fun proposeBonus(id: String, questionId: String): Quiz? {
+        val quiz = quizzes.find(id) ?: return null
+        val main = questions.find(questionId)?.takeIf { !it.personal } ?: return quiz
+        val bonus = quiz.bonuses.find { it.questionId == questionId } ?: return quiz
+        val written = writer.writeBonus(quiz.brief, quiz.answers, main, bonus.text)
+        // The checker needs the question it belongs to, or a bonus such as "Who directed it?" means nothing.
+        val checked = checker.check(
+            written.map { it.copy(text = "${it.text} (This is a bonus to the question \"${main.text}\", where the answer is \"${correctText(main)}\".)") },
+        )
+        val proposal = written.firstNotNullOfOrNull { w -> checked.find { it.id == w.id }?.copy(text = w.text) }
+        // If the quizmaster has written something else in the meantime, that is what counts.
+        return updateBonus(id, questionId) {
+            if (it.text != bonus.text || it.answer != bonus.answer) it else it.copy(proposal = proposal, failed = proposal == null)
+        }
+    }
+
+    fun acceptBonus(id: String, questionId: String): Quiz? = updateBonus(id, questionId) { bonus ->
+        bonus.proposal?.let { Bonus(questionId, it.text, it.written, it.audit.sources) } ?: bonus
+    }
+
+    fun refuseBonus(id: String, questionId: String): Quiz? =
+        updateBonus(id, questionId) { it.copy(proposal = null, failed = false) }
+
+    private fun updateBonus(id: String, questionId: String, change: (Bonus) -> Bonus): Quiz? =
+        quizzes.update(id) { q -> q.copy(bonuses = q.bonuses.map { if (it.questionId == questionId) change(it) else it }) }
+
+    /** Sets or takes away the bonus of a question in the quiz. */
+    private fun setBonus(id: String, questionId: String, bonus: Bonus?): Quiz? = quizzes.update(id) { q ->
         if (questionId !in q.questionIds) q
         else q.copy(bonuses = q.bonuses.filter { it.questionId != questionId } + listOfNotNull(bonus))
     }

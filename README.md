@@ -88,6 +88,10 @@ The standings are saved as you go, so a reload loses nothing.
 Tick "Bonus" on a question in the editor if it has a chance of an extra point, such as naming the artist too. It counts
 only when you turn it on during the quiz.
 
+Write what you have in mind for a bonus, and the AI makes a question and an answer of it, with the same check against web
+sources as other questions. You accept or refuse it. You can also write both yourself, without AI, and on family questions
+that is the only way, since nothing from those is sent. The answer to the bonus is in the answer key.
+
 If it is a tie, choose between two ways to settle it. In a showdown the closest guess wins, and in last one standing a
 wrong answer puts you out. They use stored questions that are not in the quiz. You can look them over in the editor.
 

@@ -230,12 +230,46 @@ class QuizTest {
     fun `a bonus follows an edited question, and goes away with a swapped one`() {
         val quiz = app.fromStore(brief(listOf("film"), count = 3))
         val (first, second) = quiz.questionIds
-        app.maker.setBonus(quiz.id, first, Bonus(first, "Name the director too"))
-        app.maker.setBonus(quiz.id, second, Bonus(second))
+        app.maker.writeOwnBonus(quiz.id, first, "Name the director too", "")
+        app.maker.writeOwnBonus(quiz.id, second, "", "")
 
         val edited = app.maker.edit(quiz.id, first) { it.copy(text = "New text?") }!!
         assertThat(edited.bonuses).containsExactly(Bonus(edited.questionIds[0], "Name the director too"), Bonus(second))
         assertThat(app.maker.swap(quiz.id, second)!!.bonuses).hasSize(1)
+    }
+
+    @Test
+    fun `the AI turns an idea into a checked bonus, which counts only when it is accepted`() {
+        val quiz = app.withAi(brief(listOf("football"), count = 1))
+        val id = quiz.questionIds.single()
+        app.maker.writeOwnBonus(quiz.id, id, "the year", "")
+        ai.accept = { !it.startsWith("the year 1?") }
+
+        val proposed = app.maker.proposeBonus(quiz.id, id)!!.bonuses.single()
+        assertThat(proposed.text).isEqualTo("the year")
+        assertThat(proposed.proposal!!.text).isEqualTo("the year 2?")
+        assertThat(ai.prompts.last()).contains(app.questions.find(id)!!.text)
+
+        val accepted = app.maker.acceptBonus(quiz.id, id)!!.bonuses.single()
+        assertThat(accepted).isEqualTo(Bonus(id, "the year 2?", WrittenAnswer("Oslo", listOf("Christiania")), listOf(PAGE)))
+        assertThat(App(NOW).quizzes.find(quiz.id)!!.bonuses).containsExactly(accepted)
+        assertThat(app.maker.writeOwnBonus(quiz.id, id, "the year 2?", "Bergen")!!.bonuses.single().sources).isEmpty()
+
+        ai.accept = { false }
+        assertThat(app.maker.proposeBonus(quiz.id, id)!!.bonuses.single()).isEqualTo(Bonus(id, "the year 2?", WrittenAnswer("Bergen"), failed = true))
+    }
+
+    @Test
+    fun `a bonus on a personal question is never sent to the AI`() {
+        val quiz = app.maker.create(brief(listOf("norway"), count = 1), emptyList())
+        val id = app.maker.addPersonal(quiz.id) { ownQuestion("Who lost Solveig's ring?") }!!.questionIds.single()
+        app.maker.writeOwnBonus(quiz.id, id, "Where did Birger find it?", "In the cake")
+        app.maker.startWriteBonus(quiz.id, id)
+        app.maker.proposeBonus(quiz.id, id)
+
+        assertThat(ai.prompts).isEmpty()
+        assertThat(app.maker.writingBonuses(quiz.id)).isEmpty()
+        assertThat(app.quizzes.find(quiz.id)!!.bonuses.single().answer).isEqualTo(WrittenAnswer("In the cake"))
     }
 
     @Test
@@ -332,6 +366,10 @@ class QuizTest {
                     pages.keys.mapIndexed { i, url -> SongLibrary.Link(i + 1, url) } +
                         SongLibrary.Link(3, "https://open.spotify.com/track/${"c".repeat(22)}"),
                 )
+                QuestionWriter.BonusDrafts::class.java -> {
+                    val idea = Regex("idea for the bonus: (.+)").find(prompt)!!.groupValues[1]
+                    QuestionWriter.BonusDrafts(List(2) { QuestionWriter.BonusDraft("$idea ${it + 1}?", "Oslo", listOf("Christiania")) })
+                }
                 QuestionWriter.Revisions::class.java -> QuestionWriter.Revisions(
                     Regex("^Question (\\d+): (.+)\\n(?:.+\\n)+?Comment from the quizmaster: (.+)$", RegexOption.MULTILINE)
                         .findAll(prompt).map {
@@ -344,7 +382,7 @@ class QuizTest {
                 else -> QuestionChecker.Findings(
                     Regex("^Question (\\d+): (.+)$", RegexOption.MULTILINE).findAll(prompt).map {
                         QuestionChecker.Finding(
-                            it.groupValues[1].toInt(), listOf("true"), "", emptyList(), accept(it.groupValues[2]), "Checked.", listOf(QuestionChecker.RatedSource(PAGE, "", true)), "",
+                            it.groupValues[1].toInt(), listOf("true"), "", listOf("Oslo", "Christiania"), accept(it.groupValues[2]), "Checked.", listOf(QuestionChecker.RatedSource(PAGE, "", true)), "",
                         )
                     }.toList(),
                 )

@@ -1,4 +1,4 @@
-import type { Question } from './api'
+import type { Bonus, Question } from './api'
 import { useTexts, type Texts } from './texts'
 
 /** The right answer as text. Years are written without a space or comma. */
@@ -11,17 +11,22 @@ export function answerText(q: Question): string {
 }
 
 /** The other forms that give a point, for the quizmaster. Empty if there are none. */
-export function alsoAccepted(t: Texts, q: Question): string {
+export function alsoAccepted(t: Texts, q: Pick<Question, 'written'>): string {
   return q.written?.accepted.length ? `${t.alsoAccepted}: ${q.written.accepted.join(', ')}` : ''
 }
 
-export function Sources({ question }: { question: Question }) {
+/** What is shown on the TV when a bonus is on. The answer is only for when the other answer is shown too. */
+export function bonusText(t: Texts, bonus: Bonus, showAnswer: boolean): string {
+  return t.bonusOn(bonus.text) + (showAnswer && bonus.answer ? ` ${t.answer}: ${bonus.answer.text}` : '')
+}
+
+export function Sources({ urls }: { urls: string[] }) {
   const t = useTexts()
-  if (question.audit.sources.length === 0) return null
+  if (urls.length === 0) return null
   return (
     <>
       {t.checkedAgainst}{' '}
-      {question.audit.sources.map((url, i) => (
+      {urls.map((url, i) => (
         <span key={url}>
           {i > 0 && ', '}
           <a href={url} target="_blank" rel="noreferrer">{new URL(url).hostname.replace(/^www\./, '')}</a>

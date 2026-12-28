@@ -296,6 +296,7 @@ input.number { width: 130px; font-weight: 700; }
 .many .guess .team-name { flex: 1; }
 .many .guess input:not([type=checkbox], [type=radio]) { width: calc(130 * var(--u)); }
 .bonus { min-height: calc(88 * var(--u)); padding: calc(8 * var(--u)) calc(32 * var(--u)); border-radius: calc(20 * var(--u)); background: #fff; color: var(--ink); font-size: calc(34 * var(--u)); line-height: 1.15; text-align: left; }
+.bonus.long { font-size: calc(27 * var(--u)); }
 .bonus[aria-pressed=true] { background: var(--ink); color: #ffc629; }
 .stage-bottom > div:last-child { flex: none; }
 .save-problem { position: fixed; inset: 0 0 auto; z-index: 1; background: #fff; text-align: center; }
@@ -369,6 +370,7 @@ input.number { width: 130px; font-weight: 700; }
 .tools .pill { min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: 17px; }
 .bonus-text { display: grid; gap: 8px; }
 .bonus-text label { font-weight: 700; }
+.bonus-proposal { display: grid; gap: 8px; padding: 16px 20px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 3px var(--blue); }
 .spares { border-top: 2px solid var(--line); }
 .spares .questions { margin: 8px auto 24px; }
 .spares > button { display: flex; margin-inline: max(0px, (100% - 1200px) / 2) auto; }

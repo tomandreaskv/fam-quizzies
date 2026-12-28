@@ -65,7 +65,7 @@ export interface Note {
 
 export type Player = 'FILE' | 'SPOTIFY'
 
-interface AiJob {
+export interface AiJob {
   running: boolean
   problem: Problem | null
 }
@@ -82,6 +82,8 @@ export interface Quiz {
   /** Whether the computer the quiz runs on can play songs in Spotify. */
   spotifyAvailable: boolean
   bonuses: Bonus[]
+  /** The AI at work on a bonus, by the id of the question. */
+  writingBonuses: Record<string, AiJob>
   /** Questions kept for a tie-break. */
   spares: Question[]
   /** The layout of the answer sheets when they were last printed. */
@@ -94,6 +96,11 @@ export interface Quiz {
 export interface Bonus {
   questionId: string
   text: string
+  answer: Question['written']
+  sources: string[]
+  /** Written and checked by the AI, and not in use until it is accepted. */
+  proposal: Question | null
+  failed: boolean
 }
 
 /** A team, or one person playing alone. */
@@ -195,8 +202,11 @@ export const api = {
   start: (id: string, teams: Team[], scoring: Scoring) => call<Quiz>('POST', `/quizzes/${id}/start`, { teams, scoring }),
   sheetPrinted: (id: string, layout: string) => call<Quiz>('PUT', `/quizzes/${id}/printed-sheet`, { layout }),
   saveGame: (id: string, game: Game) => call<void>('PUT', `/quizzes/${id}/game`, game),
-  addBonus: (id: string, questionId: string, text: string) =>
-    call<Quiz>('PUT', `/quizzes/${id}/bonuses/${questionId}`, { text }),
+  saveBonus: (id: string, questionId: string, text: string, answer: string) =>
+    call<Quiz>('PUT', `/quizzes/${id}/bonuses/${questionId}`, { text, answer }),
+  writeBonus: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/bonuses/${questionId}/write`),
+  acceptBonus: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/bonuses/${questionId}/accept`),
+  refuseBonus: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/bonuses/${questionId}/refuse`),
   removeBonus: (id: string, questionId: string) => call<Quiz>('DELETE', `/quizzes/${id}/bonuses/${questionId}`),
   fillSpares: (id: string) => call<Quiz>('POST', `/quizzes/${id}/spares`),
   removeSpare: (id: string, questionId: string) => call<Quiz>('DELETE', `/quizzes/${id}/spares/${questionId}`),

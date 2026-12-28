@@ -37,9 +37,20 @@ data class Note(
 /** A question with a chance of extra points. It counts only when the quizmaster turns it on during the quiz. */
 data class Bonus(
     val questionId: String,
-    /** What gives the extra point, such as naming the artist too. May be empty. */
+    /** What gives the extra point, such as naming the artist too. May be empty. Also the idea that the AI works from. */
     val text: String = "",
-)
+    val answer: WrittenAnswer? = null,
+    /** Where the AI confirmed the answer. Empty when the quizmaster wrote it. */
+    val sources: List<String> = emptyList(),
+    /** Written and checked by the AI, but not in use until the quizmaster accepts it. */
+    val proposal: Question? = null,
+    /** The AI tried, and nothing it wrote passed the check. */
+    val failed: Boolean = false,
+) {
+    companion object {
+        const val MAX_TEXT = 120
+    }
+}
 
 /** One entry in quizzes.json. It points to questions by id. */
 data class Quiz(

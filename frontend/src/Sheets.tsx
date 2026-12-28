@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
-import { alsoAccepted, answerText } from './answer'
+import { alsoAccepted, answerText, bonusText } from './answer'
 import { api, type Bonus, type Question, type Quiz } from './api'
 import { Choice } from './Choice'
 import { Icon, kindOf } from './kind'
@@ -106,7 +106,7 @@ function Sheet({ round, bonuses, isKey, extraCopy }: SheetProps) {
                 {q.type === 'CLOSEST_NUMBER' && ` (${t.type.CLOSEST_NUMBER.toLowerCase()})`}
                 {alsoAccepted(t, q) && ` (${alsoAccepted(t, q)})`}
                 <span className="soft"> {q.text}</span>
-                {bonusOf(q) && <div>{t.bonusOn(bonusOf(q)!.text)}</div>}
+                {bonusOf(q) && <BonusKey bonus={bonusOf(q)!} />}
               </div>
             ) : (
               <div className="answer-field">
@@ -124,6 +124,17 @@ function Sheet({ round, bonuses, isKey, extraCopy }: SheetProps) {
         </footer>
       )}
     </section>
+  )
+}
+
+function BonusKey({ bonus }: { bonus: Bonus }) {
+  const t = useTexts()
+  const accepted = alsoAccepted(t, { written: bonus.answer })
+  return (
+    <div>
+      {bonusText(t, bonus, false)} <strong>{bonus.answer?.text}</strong>
+      {accepted && ` (${accepted})`}
+    </div>
   )
 }
 

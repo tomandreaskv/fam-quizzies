@@ -58,6 +58,7 @@ class QuizController(
         /** Whether this computer can play songs in Spotify. */
         val spotifyAvailable: Boolean,
         val bonuses: List<Bonus>,
+        val writingBonuses: Map<String, QuizMaker.AiJob>,
         val spares: List<Question>,
         val printedSheet: String?,
         val game: Game?,
@@ -89,7 +90,10 @@ class QuizController(
 
     data class CommentRequest(@field:Size(max = 500) val comment: String)
 
-    data class BonusRequest(@field:Size(max = 80) val text: String = "")
+    data class BonusRequest(
+        @field:Size(max = Bonus.MAX_TEXT) val text: String = "",
+        @field:Size(max = 200) val answer: String = "",
+    )
 
     data class StartRequest(@field:Size(max = 10) val teams: List<@Valid Team> = emptyList(), val scoring: Scoring = Scoring.SHEETS)
 
@@ -171,11 +175,21 @@ class QuizController(
 
     @PutMapping("/quizzes/{id}/bonuses/{questionId}")
     fun addBonus(@PathVariable id: String, @PathVariable questionId: String, @Valid @RequestBody body: BonusRequest) =
-        view(maker.setBonus(id, questionId, Bonus(questionId, body.text.trim())))
+        view(maker.writeOwnBonus(id, questionId, body.text.trim(), body.answer.trim()))
 
     @DeleteMapping("/quizzes/{id}/bonuses/{questionId}")
     fun removeBonus(@PathVariable id: String, @PathVariable questionId: String) =
-        view(maker.setBonus(id, questionId, null))
+        view(maker.removeBonus(id, questionId))
+
+    /** Returns at once, like filling with AI. The text that is saved is the idea to work from. */
+    @PostMapping("/quizzes/{id}/bonuses/{questionId}/write")
+    fun writeBonus(@PathVariable id: String, @PathVariable questionId: String) = view(maker.startWriteBonus(id, questionId))
+
+    @PostMapping("/quizzes/{id}/bonuses/{questionId}/accept")
+    fun acceptBonus(@PathVariable id: String, @PathVariable questionId: String) = view(maker.acceptBonus(id, questionId))
+
+    @PostMapping("/quizzes/{id}/bonuses/{questionId}/refuse")
+    fun refuseBonus(@PathVariable id: String, @PathVariable questionId: String) = view(maker.refuseBonus(id, questionId))
 
     @PostMapping("/quizzes/{id}/spares")
     fun fillSpares(@PathVariable id: String) = view(maker.fillSpares(id))
@@ -290,7 +304,7 @@ class QuizController(
         QuizView(
             it.id, it.brief, usable.map(::view), maker.filling(it.id), notes, maker.revising(it.id),
             maker.findingSongs(it.id), spotify.available,
-            it.bonuses, questions.findUsable(it.spareIds), it.printedSheet, it.game,
+            it.bonuses, maker.writingBonuses(it.id), questions.findUsable(it.spareIds), it.printedSheet, it.game,
         )
     }
 

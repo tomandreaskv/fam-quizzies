@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { answerText } from './answer'
+import { answerText, bonusText } from './answer'
 import type { Game, Quiz } from './api'
 import { Blocks, kindOf } from './kind'
 import { Round } from './Round'
@@ -74,8 +74,8 @@ export function SheetPlay({ quiz, game, steps, index, to, editTeams, onChange }:
         clipSeconds={quiz.brief.clipSeconds}
         sheet={asking ? 'ask' : 'answer'}
         extra={bonus && (asking || on) && (
-          <button className="bonus" aria-pressed={on} onClick={() => onChange(toggleBonus(game, question.id))}>
-            {on ? t.bonusOn(bonus.text) : t.turnOnBonus}
+          <button className={`bonus${bonus.text.length > 60 ? ' long' : ''}`} aria-pressed={on} onClick={() => onChange(toggleBonus(game, question.id))}>
+            {on ? bonusText(t, bonus, !asking) : t.turnOnBonus}
           </button>
         )}
         previous={previous}

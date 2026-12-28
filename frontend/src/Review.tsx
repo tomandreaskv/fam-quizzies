@@ -133,7 +133,7 @@ function Version({ title, question: q }: { title: string; question: Question }) 
       {q.written && <p>{alsoAccepted(t, q)}</p>}
       {q.music && <p>{q.music.artist}, «{q.music.title}»</p>}
       {q.explanation && <p>{q.explanation}</p>}
-      <p className="soft"><Sources question={q} /></p>
+      <p className="soft"><Sources urls={q.audit.sources} /></p>
     </div>
   )
 }

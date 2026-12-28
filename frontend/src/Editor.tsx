@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { alsoAccepted, answerText, Sources } from './answer'
 import { api, type OwnQuestion, type Question, type Quiz } from './api'
+import { BonusBox } from './BonusBox'
 import { CommentBox, useComments } from './Comments'
 import { Blocks, Icon, kindName, kindOf } from './kind'
 import { Listen } from './Listen'
@@ -24,7 +25,8 @@ export function Editor({ id }: { id: string }) {
   const comments = useComments(id, setQuiz)
   const [nothingStored, setNothingStored] = useState(false)
   const filling = quiz?.filling?.running ?? false
-  const working = filling || (quiz?.findingSongs?.running ?? false)
+  const writingBonus = Object.values(quiz?.writingBonuses ?? {}).some((job) => job.running)
+  const working = filling || writingBonus || (quiz?.findingSongs?.running ?? false)
 
   useEffect(() => {
     run(t.loading, async () => setQuiz(await api.quiz(id)))
@@ -156,7 +158,7 @@ export function Editor({ id }: { id: string }) {
                         type="checkbox"
                         checked={!!bonusOf(q)}
                         disabled={locked}
-                        onChange={() => change(t.working, () => (bonusOf(q) ? api.removeBonus(id, q.id) : api.addBonus(id, q.id, '')))}
+                        onChange={() => change(t.working, () => (bonusOf(q) ? api.removeBonus(id, q.id) : api.saveBonus(id, q.id, '', '')))}
                       />
                       {t.bonus}
                     </label>
@@ -177,20 +179,7 @@ export function Editor({ id }: { id: string }) {
                     )}
                   </div>
                   {bonusOf(q) && (
-                    <div className="question-note bonus-text">
-                      <label htmlFor={`bonus-${q.id}`}>{t.bonusFor}</label>
-                      <input
-                        id={`bonus-${q.id}`}
-                        maxLength={80}
-                        placeholder={q.music ? t.bonusExampleSong : t.bonusExample}
-                        defaultValue={bonusOf(q)?.text}
-                        onBlur={(e) => {
-                          const text = e.target.value.trim()
-                          if (text !== bonusOf(q)?.text) change(t.working, () => api.addBonus(id, q.id, text))
-                        }}
-                      />
-                      <p className="soft">{t.bonusHelp}</p>
-                    </div>
+                    <BonusBox quizId={id} question={q} bonus={bonusOf(q)!} job={quiz.writingBonuses[q.id]} onChange={setQuiz} />
                   )}
                   {noteOf(q)?.proposal ? (
                     <div className="row question-note">
@@ -250,7 +239,7 @@ function Summary({ question: q }: { question: Question }) {
         {kindName(t, q)}. {t.answer}: <strong>{answerText(q)}</strong>.
         {q.type === 'MULTIPLE_CHOICE' && ` ${t.otherAnswers}: ${others.join(', ')}.`}
         {alsoAccepted(t, q) && ` ${alsoAccepted(t, q)}.`}{' '}
-        {q.personal ? t.own : q.audit.status === 'VERIFIED' ? <Sources question={q} /> : `${t.notChecked}.`}
+        {q.personal ? t.own : q.audit.status === 'VERIFIED' ? <Sources urls={q.audit.sources} /> : `${t.notChecked}.`}
       </p>
     </div>
   )

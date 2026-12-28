@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { bonusText } from './answer'
 import { api, type Game, type Question, type Quiz, type Tiebreak, type TiebreakMode } from './api'
 import { CommentBox, useComments } from './Comments'
 import { Blocks, kindOf } from './kind'
@@ -160,8 +161,8 @@ export function Play({ id, index, rehearsal }: Props) {
           if (scored && scored !== game) save(scored)
         }}
         extra={game && bonus && (
-          <button className="bonus" aria-pressed={game.activeBonusIds.includes(bonus.questionId)} onClick={() => save(toggleBonus(game, bonus.questionId))}>
-            {game.activeBonusIds.includes(bonus.questionId) ? t.bonusOn(bonus.text) : t.turnOnBonus}
+          <button className={`bonus${bonus.text.length > 60 ? ' long' : ''}`} aria-pressed={game.activeBonusIds.includes(bonus.questionId)} onClick={() => save(toggleBonus(game, bonus.questionId))}>
+            {game.activeBonusIds.includes(bonus.questionId) ? bonusText(t, bonus, revealedAt === index) : t.turnOnBonus}
           </button>
         )}
         previous={index > 0 && <a className="previous" href={to(index - 1)}>{t.previous}</a>}
