@@ -50,7 +50,7 @@ class QuestionWriter(
         val validUntil: String,
         @field:JsonPropertyDescription("Song to play, or empty if the question has no song") val songTitle: String,
         @field:JsonPropertyDescription("Artist of the song, or empty") val songArtist: String,
-        @field:JsonPropertyDescription("Second where a recognisable part of the song starts, or 0")
+        @field:JsonPropertyDescription("Second where the first chorus starts, a little before the singing, or 0 if the question is about the opening")
         val songStartSeconds: Int,
     )
 

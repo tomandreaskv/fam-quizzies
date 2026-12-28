@@ -13,7 +13,7 @@ class QuizMaker(
     private val questions: QuestionStore,
     private val writer: QuestionWriter,
     private val checker: QuestionChecker,
-    private val tracks: SpotifyTracks,
+    private val songs: SongLibrary,
     private val spotify: SpotifyPlayer,
     private val clock: Clock,
 ) {
@@ -31,15 +31,20 @@ class QuizMaker(
 
     fun findingSongs(id: String): AiJob? = songSearches[id]
 
-    /** Finds the songs too when they can be played here, so the quizmaster does not have to ask for it. */
+    /** Prepares the songs too, so the quizmaster does not have to ask for it. */
     fun startFillWithAi(id: String): Quiz? = start(fillings, id) {
-        fillWithAi(id).also { if (spotify.available) startFindSongs(id) }
+        fillWithAi(id).also { startFindSongs(id) }
     }
 
-    /** Leaves out the songs of personal questions, since nothing from those is sent to the AI. */
+    /**
+     * Finds where to start each song, and its Spotify track if Spotify can play here. Leaves out personal questions,
+     * since nothing from those is sent to the AI.
+     */
     fun startFindSongs(id: String): Quiz? = start(songSearches, id) {
         quizzes.find(id)?.also { quiz ->
-            tracks.findMissing(questions.findUsable(quiz.questionIds).filter { !it.personal }.mapNotNull { it.music })
+            val shared = questions.findUsable(quiz.questionIds).filter { !it.personal }
+            songs.findMissingStarts(shared)
+            if (spotify.available) songs.findMissingTracks(shared.mapNotNull { it.music })
         }
     }
 

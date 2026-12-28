@@ -20,7 +20,7 @@ class SpotifyException(val problem: SpotifyProblem) : RuntimeException(problem.n
  */
 @Component
 class SpotifyPlayer(@Value("\${quiz.osascript:/usr/bin/osascript}") private val osascript: Path) {
-    data class Playing(val artist: String, val title: String)
+    data class Playing(val artist: String, val title: String, val positionSeconds: Double, val lengthSeconds: Double)
 
     private val log = LoggerFactory.getLogger(javaClass)
     private val script = ClassPathResource("spotify.js").getContentAsString(Charsets.UTF_8)

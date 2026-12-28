@@ -10,6 +10,7 @@ import { Guesses, GuessText, ScoreBar, TeamsBar } from './ScoreBar'
 import { Scoreboard } from './Scoreboard'
 import { SheetPlay } from './SheetPlay'
 import { Sofa } from './Sofa'
+import { SongStart } from './SongStart'
 import { Status } from './Status'
 import { useTexts } from './texts'
 import { useGame } from './useGame'
@@ -190,6 +191,19 @@ export function Play({ id, index, rehearsal }: Props) {
         />
         {!current.player && (
           <Listen key={`song-${current.question.id}`} question={current.question} player={null} spotifyTrackId={current.spotifyTrackId} clipSeconds={quiz.brief.clipSeconds} />
+        )}
+        {current.question.music && (
+          <SongStart
+            key={`start-${current.question.id}`}
+            question={current.question}
+            player={current.player}
+            open
+            disabled={!!busy}
+            onSave={(seconds) => run(t.working, async () => {
+              await api.startSongAt(current.question.id, seconds)
+              setQuiz(await api.quiz(id))
+            })}
+          />
         )}
         <Status busy={busy} problem={problem ?? comments.problem} />
         <div className="leave">
