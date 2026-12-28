@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Game, Question, Tiebreak } from '../src/api.ts'
-import { adjust, closest, endRound, lastPlace, maxBet, setBet, spinResult, spinTotals, openTiebreak, parseGuess, scoreGuesses, setGuess, setRoundPoints, standings, toggleBonus, togglePoint, totalOf, winnerOf, withTeams } from '../src/score.ts'
+import { adjust, closest, endRound, lastPlace, maxBet, setBet, spinResult, spinTotals, openTiebreak, parseGuess, scoreGuesses, setGuess, setRoundPoints, standings, sheetPointsOf, toggleBonus, togglePoint, toggleSheetMark, totalOf, winnerOf, withTeams } from '../src/score.ts'
 
 const team = (id: string, adjustment = 0) => ({ id, name: id, adjustment })
 const game = (part: Partial<Game> = {}): Game => ({
-  scoring: 'LIVE', roundPoints: [], teams: [team('a'), team('b'), team('c')], points: [], guesses: [], activeBonusIds: [], tiebreaks: [], usedSpareIds: [], boardTurns: [], spins: [], bets: [], position: 0, ...part,
+  scoring: 'LIVE', roundPoints: [], sheetMarks: [], teams: [team('a'), team('b'), team('c')], points: [], guesses: [], activeBonusIds: [], tiebreaks: [], usedSpareIds: [], boardTurns: [], spins: [], bets: [], position: 0, ...part,
 })
 const duel = (teamIds: string[], outIds: string[] = []): Tiebreak => ({ mode: 'SHOWDOWN', teamIds, outIds, questionId: null })
 const order = (g: Game) => standings(g).map((p) => `${p.place}:${p.teams.map((t) => t.id).join('+')}`)
@@ -13,6 +13,22 @@ const order = (g: Game) => standings(g).map((p) => `${p.place}:${p.teams.map((t)
 test('the total from a sheet is replaced, not added again', () => {
   const g = setRoundPoints(setRoundPoints(setRoundPoints(game(), 'a', 'film', 3), 'a', 'film', 5), 'a', 'music', 2)
   assert.equal(totalOf(g, g.teams[0]), 7)
+})
+
+test('marks on the sheets add up to the total, and a written total counts instead of them', () => {
+  let g = toggleSheetMark(toggleSheetMark(game(), 'a', 'film', 'q1', false), 'a', 'film', 'q2', false)
+  g = toggleSheetMark(toggleSheetMark(g, 'a', 'music', 'q3', false), 'b', 'film', 'q1', false)
+  assert.deepEqual(order(g), ['1:a', '2:b', '3:c'])
+  const written = setRoundPoints(g, 'a', 'film', 5)
+  assert.equal(totalOf(written, written.teams[0]), 6)
+  assert.equal(totalOf(toggleSheetMark(written, 'a', 'film', 'q4', false), written.teams[0]), 6)
+  assert.equal(totalOf(setRoundPoints(written, 'a', 'film', null), g.teams[0]), 3)
+  assert.equal(sheetPointsOf(toggleSheetMark(g, 'a', 'film', 'q2', false), 'a', 'film'), 1)
+})
+
+test('turning a bonus off takes back its marks on the sheets', () => {
+  const g = toggleSheetMark(toggleSheetMark(toggleBonus(game(), 'q1'), 'a', 'film', 'q1', true), 'a', 'film', 'q1', false)
+  assert.equal(totalOf(toggleBonus(g, 'q1'), g.teams[0]), 1)
 })
 
 test('a second press takes the point back', () => {

@@ -238,7 +238,9 @@ export interface Game {
   scoring: Scoring
   teams: Team[]
   points: { teamId: string; questionId: string; bonus: boolean }[]
-  /** One total for each team and category, from the answer sheets. */
+  /** The teams that were right on a question on the sheets, marked one by one. */
+  sheetMarks: { teamId: string; category: string; questionId: string; bonus: boolean }[]
+  /** A total written for a team and category. It counts instead of the marks. */
   roundPoints: { teamId: string; category: string; points: number }[]
   guesses: { teamId: string; questionId: string; value: number }[]
   /** Questions where the quizmaster has turned the bonus on. */

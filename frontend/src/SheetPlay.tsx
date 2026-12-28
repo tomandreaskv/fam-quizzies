@@ -6,8 +6,9 @@ import { Blocks, kindOf } from './kind'
 import { Round } from './Round'
 import { interludeAfter, type QuizRound, type Step } from './rounds'
 import { outlineOf } from './scene'
-import { guessOf, parseGuess, roundPointsOf, scoreGuesses, setGuess, setRoundPoints, totalOf } from './score'
+import { guessOf, markedPointsOf, parseGuess, roundPointsOf, scoreGuesses, setGuess, setRoundPoints, totalOf } from './score'
 import { Scoreboard } from './Scoreboard'
+import { SheetBar } from './SheetBar'
 import { categoryName, useLanguage, useTexts } from './texts'
 import { OnTv } from './tvLink'
 
@@ -25,8 +26,8 @@ interface Props {
 }
 
 /**
- * The quiz with answer sheets. All the questions in a category, then all the answers, and then one total per team. Or
- * all the categories first, and the answers at the end.
+ * The quiz with answer sheets. All the questions in a category, then all the answers, where the quizmaster marks who was
+ * right, and then the points. Or all the categories first, and the answers at the end.
  */
 export function SheetPlay({ quiz, game, steps, index, to, next, editTeams, onChange }: Props) {
   const t = useTexts()
@@ -80,8 +81,9 @@ export function SheetPlay({ quiz, game, steps, index, to, next, editTeams, onCha
     : t.goOn
   const top = asking ? t.sheetQuestion(name, number) : t.sheetAnswer(name, number)
   const blocks = { questions: round.questions.map((q) => outlineOf(q.question)), current: number - round.questions[0].number }
+  const marking = game && !asking
   return (
-    <main className={`stage kind-${kindOf(question)}`}>
+    <main className={`stage kind-${kindOf(question)}${marking ? ' scored' : ''}`}>
       <div className="stage-top">
         <span>{top}</span>
         <Blocks {...blocks} />
@@ -97,6 +99,7 @@ export function SheetPlay({ quiz, game, steps, index, to, next, editTeams, onCha
         previous={previous}
         next={next(goOn)}
       />
+      {marking && <SheetBar game={game} round={round} question={question} onChange={onChange} />}
     </main>
   )
 }
@@ -109,19 +112,24 @@ interface RoundPointsProps {
   children: ReactNode
 }
 
-/** One total from the sheet for each team, and their numbers in closest wins, which one sheet cannot settle alone. */
+/**
+ * What each team got on the sheet, which is the sum of the marks unless the quizmaster writes another total, and their
+ * numbers in closest wins, which one sheet cannot settle alone.
+ */
 function RoundPoints({ game, round, name, onChange, children }: RoundPointsProps) {
   const t = useTexts()
   const closest = round.questions.filter(({ question }) => question.type === 'CLOSEST_NUMBER')
   const others = round.questions.length - closest.length
   const bonuses = round.questions.filter(({ question }) => game.activeBonusIds.includes(question.id)).length
   const most = others + bonuses
+  const anyMarks = game.sheetMarks.some((m) => m.category === round.category)
   return (
     <main className="stage scored kind-closest">
       <OnTv scene={{ kind: 'text', colour: 'closest', title: name, text: t.tv.counting }} />
       <div className="round">
         <h1 className="medium">{t.pointsIn(name)}</h1>
         {closest.length > 0 && <p className="points-help">{t.closestFromSheets}</p>}
+        {most > 0 && <p className="points-help">{anyMarks ? t.fromMarks : t.markOrWrite}</p>}
         <div className="points-scroll">
           <table className="points">
             <thead>
@@ -140,10 +148,14 @@ function RoundPoints({ game, round, name, onChange, children }: RoundPointsProps
                     <td>
                       <NumberField
                         label={t.sheetPointsFor(team.name)}
+                        placeholder={anyMarks ? `${markedPointsOf(game, team.id, round.category)}` : undefined}
                         value={roundPointsOf(game, team.id, round.category)}
                         accept={(n) => Number.isInteger(n) && n >= 0 && n <= most}
                         onChange={(n) => onChange(setRoundPoints(game, team.id, round.category, n))}
                       />
+                      {anyMarks && roundPointsOf(game, team.id, round.category) !== null && (
+                        <span className="marked">{t.markedInstead(markedPointsOf(game, team.id, round.category))}</span>
+                      )}
                     </td>
                   )}
                   {closest.map(({ question, number }) => (
@@ -169,8 +181,9 @@ function RoundPoints({ game, round, name, onChange, children }: RoundPointsProps
 }
 
 /** Enter goes down to the next team, the way the sheets lie in the pile. */
-export function NumberField({ label, value, accept, onChange }: {
+export function NumberField({ label, placeholder, value, accept, onChange }: {
   label: string
+  placeholder?: string
   value: number | null
   accept: (value: number) => boolean
   onChange: (value: number | null) => void
@@ -184,6 +197,7 @@ export function NumberField({ label, value, accept, onChange }: {
   return (
     <input
       aria-label={label}
+      placeholder={placeholder}
       aria-invalid={text.trim() !== '' && read(text) === null}
       inputMode="decimal"
       autoComplete="off"
@@ -195,7 +209,11 @@ export function NumberField({ label, value, accept, onChange }: {
       }}
       onKeyDown={(e) => {
         if (e.key !== 'Enter') return
-        const cell = e.currentTarget.closest('td')!
+        const cell = e.currentTarget.closest('td')
+        if (!cell) {
+          e.currentTarget.closest('.team')?.nextElementSibling?.querySelector('input')?.focus()
+          return
+        }
         const below = cell.parentElement!.nextElementSibling?.children[cell.cellIndex]
         below?.querySelector('input')?.focus()
       }}

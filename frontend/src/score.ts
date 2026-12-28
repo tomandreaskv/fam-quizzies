@@ -16,7 +16,7 @@ function sumOf(game: Game, team: Team): number {
     points.filter((p) => p.teamId === team.id).reduce((total, p) => total + p.points, 0)
   return (
     team.adjustment +
-    sum(game.roundPoints) +
+    [...new Set([...game.sheetMarks, ...game.roundPoints].map((p) => p.category))].reduce((total, category) => total + sheetPointsOf(game, team.id, category), 0) +
     sum(game.spins.flatMap((s) => s.changes)) +
     sum(game.boardTurns.flatMap(({ scoredBy, points }) => (scoredBy === null ? [] : [{ teamId: scoredBy, points }]))) +
     game.points.filter((p) => p.teamId === team.id).length
@@ -143,6 +143,26 @@ export function setRoundPoints(game: Game, teamId: string, category: string, poi
   return { ...game, roundPoints: points === null ? others : [...others, { teamId, category, points }] }
 }
 
+export function hasSheetMark(game: Game, teamId: string, questionId: string, bonus: boolean): boolean {
+  return game.sheetMarks.some((m) => m.teamId === teamId && m.questionId === questionId && m.bonus === bonus)
+}
+
+/** Marks a team as right on a question on the sheets, or takes the mark back. */
+export function toggleSheetMark(game: Game, teamId: string, category: string, questionId: string, bonus: boolean): Game {
+  const others = game.sheetMarks.filter((m) => !(m.teamId === teamId && m.questionId === questionId && m.bonus === bonus))
+  const had = others.length < game.sheetMarks.length
+  return { ...game, sheetMarks: had ? others : [...others, { teamId, category, questionId, bonus }] }
+}
+
+export function markedPointsOf(game: Game, teamId: string, category: string): number {
+  return game.sheetMarks.filter((m) => m.teamId === teamId && m.category === category).length
+}
+
+/** The points from the sheet. A written total counts instead of the marks, so nothing is ever counted twice. */
+export function sheetPointsOf(game: Game, teamId: string, category: string): number {
+  return roundPointsOf(game, teamId, category) ?? markedPointsOf(game, teamId, category)
+}
+
 /** Turning a bonus off takes back the extra points it gave. */
 export function toggleBonus(game: Game, questionId: string): Game {
   if (!game.activeBonusIds.includes(questionId)) return { ...game, activeBonusIds: [...game.activeBonusIds, questionId] }
@@ -150,6 +170,7 @@ export function toggleBonus(game: Game, questionId: string): Game {
     ...game,
     activeBonusIds: game.activeBonusIds.filter((id) => id !== questionId),
     points: game.points.filter((p) => !(p.bonus && p.questionId === questionId)),
+    sheetMarks: game.sheetMarks.filter((m) => !(m.bonus && m.questionId === questionId)),
   }
 }
 
@@ -165,7 +186,7 @@ export function adjust(game: Game, teamId: string, by: number): Game {
 }
 
 export function hasStarted(game: Game): boolean {
-  return game.position > 0 || game.points.length > 0 || game.roundPoints.length > 0 || game.spins.length > 0 || game.bets.length > 0 || game.guesses.length > 0 || game.tiebreaks.length > 0 || game.boardTurns.length > 0 || game.teams.some((t) => t.adjustment !== 0)
+  return game.position > 0 || game.points.length > 0 || game.roundPoints.length > 0 || game.sheetMarks.length > 0 || game.spins.length > 0 || game.bets.length > 0 || game.guesses.length > 0 || game.tiebreaks.length > 0 || game.boardTurns.length > 0 || game.teams.some((t) => t.adjustment !== 0)
 }
 
 /** Changes who is playing in the middle of a quiz. Those who stay keep their points. */
@@ -176,6 +197,7 @@ export function withTeams(game: Game, teams: Team[]): Game {
     teams,
     points: game.points.filter((p) => has(p.teamId)),
     roundPoints: game.roundPoints.filter((p) => has(p.teamId)),
+    sheetMarks: game.sheetMarks.filter((m) => has(m.teamId)),
     guesses: game.guesses.filter((g) => has(g.teamId)),
     bets: game.bets.filter((b) => has(b.teamId)),
     // Those who stay keep what they won or lost, also when it was with a team that has left.

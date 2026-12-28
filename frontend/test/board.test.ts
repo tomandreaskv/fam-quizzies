@@ -5,7 +5,7 @@ import { changeOf, mostToBet, needsDraw, nextPicker, saveTurn, settleBet, toggle
 import { totalOf } from '../src/score.ts'
 
 const game = (boardTurns: BoardTurn[] = [], adjustments = [0, 0, 0]): Game => ({
-  scoring: 'SHEETS', roundPoints: [], points: [], guesses: [], activeBonusIds: [], tiebreaks: [], usedSpareIds: [], spins: [], bets: [], position: 0, boardTurns, boardStarter: null,
+  scoring: 'SHEETS', roundPoints: [], sheetMarks: [], points: [], guesses: [], activeBonusIds: [], tiebreaks: [], usedSpareIds: [], spins: [], bets: [], position: 0, boardTurns, boardStarter: null,
   teams: ['a', 'b', 'c'].map((id, i) => ({ id, name: id, adjustment: adjustments[i] })),
 })
 const turn = (part: Partial<BoardTurn> = {}): BoardTurn => ({ questionId: 'q', pickedBy: 'a', scoredBy: null, points: 0, bet: null, ...part })

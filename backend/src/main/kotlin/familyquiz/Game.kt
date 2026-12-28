@@ -17,7 +17,7 @@ data class Game(
     @field:Size(max = 10) val teams: List<@Valid Team> = emptyList(),
     /** One entry for each point given, so a point can be taken back on the right question. */
     @field:Size(max = 2000) val points: List<Point> = emptyList(),
-    /** One total for each team and category, from the answer sheets. */
+    /** A total written for a team and category. It counts instead of [sheetMarks], so nothing is counted twice. */
     @field:Size(max = 500) val roundPoints: List<RoundPoints> = emptyList(),
     /** What each team guessed in closest wins. The browser finds the closest when the answer is shown. */
     @field:Size(max = 1000) val guesses: List<Guess> = emptyList(),
@@ -36,6 +36,8 @@ data class Game(
     @field:Size(max = 64) val boardStarter: String? = null,
     /** The screen the quiz has come to, so it can go on from there. */
     @field:Min(0) val position: Int = 0,
+    /** The teams that were right on each question on the answer sheets. */
+    @field:Size(max = 2000) val sheetMarks: List<SheetMark> = emptyList(),
 )
 
 /**
@@ -54,6 +56,8 @@ data class Team(
 )
 
 data class Point(val teamId: String, val questionId: String, val bonus: Boolean = false)
+
+data class SheetMark(val teamId: String, val category: String, val questionId: String, val bonus: Boolean = false)
 
 data class RoundPoints(val teamId: String, val category: String, val points: Int)
 

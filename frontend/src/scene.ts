@@ -76,10 +76,12 @@ export const outlineOf = ({ id, type, category, music }: Question): Outline => (
 
 /** The teams under a question. Who was right, and what they guessed, comes with the answer. */
 export function teamsOf(game: Game, question: Question | null, revealed: boolean): SceneTeam[] {
+  // Points given before the answer is shown would tell who was right.
+  const shown = question && !revealed ? { ...game, points: game.points.filter((p) => p.questionId !== question.id) } : game
   return game.teams.map((team) => ({
     id: team.id,
     name: team.name,
-    text: `${totalOf(game, team)}`,
+    text: `${totalOf(shown, team)}`,
     guess: question && revealed ? guessOf(game, team.id, question.id) : null,
     on: !!question && revealed && hasPoint(game, team.id, question.id, false),
   }))

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { Game, Question, Team } from './api'
+import { Icon } from './kind'
 import { guessOf, hasPoint, parseGuess, setGuess, togglePoint, totalOf } from './score'
 import { useLanguage, useTexts } from './texts'
 
@@ -33,7 +34,7 @@ export function ScoreBar({ game, question, revealed, editTeams, onStandings, onC
               aria-label={t.pointTo(team.name, totalOf(game, team))}
               onClick={() => onChange(togglePoint(game, team.id, question.id, false))}
             >
-              <span className="team-name">{team.name}</span>
+              <span className="team-name">{hasPoint(game, team.id, question.id, false) && <Icon name="check" />}{team.name}</span>
               <GuessText game={game} team={team} question={question} />
               <strong>{totalOf(game, team)}</strong>
             </button>

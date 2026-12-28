@@ -129,8 +129,10 @@ Choose when the answers come, in the editor or when you write the teams. The dre
 
 - **Answer sheets, after each category.** This is what you get if you choose nothing. Say how many teams there are, and print them all at once, one for each
   team and category. The sheets show the numbers, but not the
-  questions. The quiz is played one category at a time, and the answers come when the sheets are handed in. You enter one
-  total per team, and their numbers in closest wins, where the quiz finds the closest. There is an answer key to print too.
+  questions. The quiz is played one category at a time, and the answers come when the sheets are handed in. Under each
+  answer you press the teams that were right, and the quiz adds up the category. In closest wins you can write their numbers,
+  and the quiz finds the closest. You can also skip the marking and write one total per team. A written total counts instead
+  of the marks. There is an answer key to print too.
 - **Answer sheets, at the very end.** All the categories are asked first. Then the answers and points come one category at a
   time. There are no standings along the way, so nothing can come between the categories.
 - **No sheets, after each question.** The answer comes at once, and you press the ones who were right.

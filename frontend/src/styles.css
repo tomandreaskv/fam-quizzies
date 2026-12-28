@@ -535,6 +535,20 @@ p.turn-now { background: var(--ink); color: #ffc629; font-size: calc(38 * var(--
 .tv-start-title { font-size: calc(200 * var(--u)); line-height: 1; font-weight: 800; }
 .tv-start:hover:not(:disabled) { filter: none; }
 
+/* Where the quizmaster marks who was right. It stays in view if a long answer needs more room. */
+.stage > .score-bar { position: sticky; bottom: 0; }
+.score-bar .team-name .icon { display: inline-block; width: 1em; height: 1em; margin-right: 0.3em; vertical-align: -0.12em; }
+:is(.control .score-bar, .sheet-bar) { flex-wrap: wrap; padding-block: calc(12 * var(--u)); gap: calc(10 * var(--u)) calc(14 * var(--u)); }
+:is(.control .score-bar, .sheet-bar) .bar-label { width: 100%; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: baseline; gap: 0 calc(32 * var(--u)); font-size: calc(32 * var(--u)); font-weight: 700; }
+:is(.control .score-bar, .sheet-bar) .teams-bar { flex: 1 1 100%; }
+.control .score-bar .bar-label button { min-height: 0; }
+.sheet-bar .many .guessed { display: none; }
+.sheet-bar .many input:not([type=checkbox], [type=radio]) { width: calc(100 * var(--u)); font-size: calc(30 * var(--u)); }
+.sheet-bar .typed-note { font-size: calc(26 * var(--u)); font-weight: 500; }
+.sheet-bar input:not([type=checkbox], [type=radio]) { flex: none; width: calc(130 * var(--u)); min-height: 0; padding: 0 calc(8 * var(--u)); border: calc(4 * var(--u)) solid #fff; border-radius: calc(12 * var(--u)); color: var(--ink); font-size: calc(36 * var(--u)); font-weight: 700; text-align: center; }
+.sheet-bar input[aria-invalid=true]:not([type=checkbox], [type=radio]) { border-color: var(--red); background: #ffe3dd; }
+.marked { margin-left: calc(16 * var(--u)); font-size: calc(28 * var(--u)); }
+
 /* What only the quizmaster sees, beside the screen */
 .control h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--soft); }
 .control section p { overflow-wrap: anywhere; }

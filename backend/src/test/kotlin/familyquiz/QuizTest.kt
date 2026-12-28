@@ -546,6 +546,7 @@ class QuizTest {
             Scoring.SHEETS, TEAMS, listOf(Point("a", "q", bonus = true)), listOf(RoundPoints("b", "film", 4)), listOf(Guess("a", "q", "2.5".toBigDecimal())), listOf("q"), listOf(tiebreak),
             listOf(Spin("film", "a", WheelField.STEAL_ONE, listOf(PointChange("a", 1), PointChange("b", -1)))), listOf(Bet("a", 2, true), Bet("b", 0)),
             boardTurns = listOf(BoardTurn("q", "a", "a", -2, bet = 3)), boardStarter = "b",
+            sheetMarks = listOf(SheetMark("a", "film", "q", bonus = true)),
         ))!!
         app.questions.markPlayed(quiz.questionIds)
         app.questions.update("nb-film-01") { it.copy(audit = Audit(Audit.Status.REJECTED)) }
