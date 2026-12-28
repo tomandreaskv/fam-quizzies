@@ -23,8 +23,11 @@ class SpotifyException(val problem: SpotifyProblem) : RuntimeException(problem.n
 class SpotifyPlayer(@Value("\${quiz.osascript:/usr/bin/osascript}") private val osascript: Path) {
     data class Playing(val artist: String, val title: String, val positionSeconds: Double, val lengthSeconds: Double)
 
-    /** [appInFront] is the bundle id of the app that was in front before the song started. */
-    private data class Started(val playing: Playing, val appInFront: String?)
+    /**
+     * [appInFront] is the bundle id of the app that was in front before the song started. [volume] is what Spotify's own
+     * volume was before the script turned it down, or null if it did not.
+     */
+    private data class Started(val playing: Playing, val volume: Int?, val appInFront: String?)
 
     private val log = LoggerFactory.getLogger(javaClass)
     private val script = ClassPathResource("spotify.js").getContentAsString(Charsets.UTF_8)
@@ -35,16 +38,20 @@ class SpotifyPlayer(@Value("\${quiz.osascript:/usr/bin/osascript}") private val 
     /** Watches the song that is playing. */
     private var guard: Process? = null
 
+    /** Used if the script was stopped before it could turn the volume up again. */
+    private var lastVolume: Int? = null
+
     /** Returns what Spotify says it is playing, once it has started. */
     @Synchronized
     fun play(trackId: String, startSeconds: Int): Playing {
         stopGuard()
-        val started = fileJson.readValue<Started>(execute("play", trackId, "$startSeconds"))
+        val started = fileJson.readValue<Started>(execute("play", trackId, "$startSeconds", lastVolume?.toString().orEmpty()))
         val playing = started.playing
         log.info(
-            "Spotify plays track {} from second {}, and is at {}. In front before it: {}",
-            trackId, startSeconds, playing.positionSeconds, started.appInFront,
+            "Spotify plays track {} from second {}, and is at {}. Volume: {}. In front before it: {}",
+            trackId, startSeconds, playing.positionSeconds, started.volume, started.appInFront,
         )
+        if (started.volume != null) lastVolume = started.volume
         startGuard(trackId, playing.positionSeconds, started.appInFront)
         return playing
     }

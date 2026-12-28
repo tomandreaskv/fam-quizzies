@@ -317,6 +317,10 @@ extend the desktop to the TV instead of mirroring it, with the [TV window](#the-
 and Spotify on the Mac's own screen. The quiz
 uses the scripting built into macOS and the Spotify app ([spotify.js](backend/src/main/resources/spotify.js)).
 
+The quiz turns down Spotify's own volume while the song loads and moves to its start point, and fades it in when it plays evenly.
+It takes a second or two from you press the button until you hear the song. If Spotify's volume should ever stay at zero, turn it up
+in Spotify before the next song.
+
 While a song plays, the quiz checks that Spotify does not start it over, and moves it back to where it should be if it does.
 The terminal then shows a line with `SpotifyPlayer` and "While the song played".
 

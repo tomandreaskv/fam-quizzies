@@ -24,7 +24,7 @@ class SpotifyPlayerTest {
             echo "${'$'}${'$'} ${'$'}*" >> "$dir/calls"
             case "${'$'}1" in
               guard) exec sleep 60 ;;
-              play) echo '{"playing":{"artist":"A","title":"T","positionSeconds":60.5,"lengthSeconds":200},"appInFront":"com.google.Chrome"}' ;;
+              play) echo '{"playing":{"artist":"A","title":"T","positionSeconds":60.5,"lengthSeconds":200},"volume":70,"appInFront":"com.google.Chrome"}' ;;
             esac
             """.trimIndent() + "\n",
         )
@@ -69,5 +69,16 @@ class SpotifyPlayerTest {
         assertFalse(first.runs())
         assertTrue(second.runs())
         player.pause()
+    }
+
+    @Test
+    fun `the volume from last time is passed on, in case it was never turned up again`() {
+        val player = player()
+
+        player.play("ID", 60)
+        player.play("ID", 60)
+        player.pause()
+
+        assertEquals(listOf("play ID 60", "play ID 60 70"), calls().filter { " play " in it }.map { it.substringAfter(' ').trim() })
     }
 }
