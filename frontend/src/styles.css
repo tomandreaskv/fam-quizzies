@@ -25,6 +25,8 @@
 .kind-sky { background: #8ad4ff; color: var(--ink); }
 .kind-orange { background: #ff8a3d; color: var(--ink); }
 .kind-mint { background: #a5ead9; color: var(--ink); }
+.kind-wine { background: #7a1f4f; color: #fff; }
+.kind-cream { background: #fff1c9; color: var(--ink); }
 
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -261,7 +263,7 @@ input.number { width: 130px; font-weight: 700; }
 .next, .previous, .clip { min-height: calc(88 * var(--u)); padding: 0 calc(48 * var(--u)); border-radius: calc(20 * var(--u)); display: inline-flex; align-items: center; font-size: calc(38 * var(--u)); font-weight: 700; text-decoration: none; }
 .next { background: var(--ink); color: #fff; }
 /* Dark buttons and signs on a dark colour have a light edge. */
-.stage:is(.kind-choice, .kind-truth, .kind-written, .kind-family, .kind-final) :is(.next, .clip, .answer-clock.up):not(:focus-visible) { box-shadow: 0 0 0 calc(3 * var(--u)) #fff; }
+.stage:is(.kind-choice, .kind-truth, .kind-written, .kind-family, .kind-final, .kind-wine) :is(.next, .clip, .answer-clock.up):not(:focus-visible) { box-shadow: 0 0 0 calc(3 * var(--u)) #fff; }
 .previous { padding: 0 calc(32 * var(--u)); font-size: calc(34 * var(--u)); font-weight: 600; text-decoration: underline; }
 .clip { background: var(--red); color: #fff; font-size: calc(42 * var(--u)); }
 .stage :focus-visible { outline: calc(6 * var(--u)) solid var(--ink); outline-offset: calc(4 * var(--u)); box-shadow: 0 0 0 calc(4 * var(--u)) #fff; }
@@ -623,6 +625,8 @@ p.turn-now { background: var(--ink); color: #ffc629; font-size: calc(38 * var(--
 .art .clapper { transform-origin: 3% 100%; animation: clap 0.5s 0.8s ease-in both; }
 .art .beating { animation: twinkle 0.8s ease-in-out infinite alternate; }
 .art .flag { transform-origin: right; animation: wave 1.4s ease-in-out infinite alternate; }
+.art .rocking { transform-box: fill-box; transform-origin: 50% 100%; animation: rock 2.4s ease-in-out infinite alternate; }
+.art .bouncing { transform-box: fill-box; transform-origin: 50% 100%; animation: bounce 0.7s cubic-bezier(0.3, 0, 0.7, 1) infinite alternate; }
 .art .leaping { transform-box: fill-box; transform-origin: center; animation: leap 2.6s ease-in-out infinite alternate; }
 .art .rising { animation: rise 1.6s 0.3s ease-out both; }
 .art .handed-in { animation: hand-in 0.7s 0.5s ease-out both; }
@@ -630,6 +634,8 @@ p.turn-now { background: var(--ink); color: #ffc629; font-size: calc(38 * var(--
 .art .scribbling { animation: scribble 0.45s ease-in-out infinite alternate; }
 @keyframes slide-in { from { transform: translateX(calc(-120 * var(--u))); opacity: 0; } }
 @keyframes bob { to { transform: translateY(-16px); } }
+@keyframes rock { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes bounce { from { transform: translateY(-70px); animation-timing-function: ease-in; } to { transform: none; } }
 @keyframes leap { from { transform: translateY(14px) rotate(-10deg); } to { transform: translateY(-14px) rotate(8deg); } }
 @keyframes twinkle { to { transform: scale(1.18); } }
 @keyframes clap { from { transform: rotate(-24deg); } 70% { transform: rotate(-24deg); } }

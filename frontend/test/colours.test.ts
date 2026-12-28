@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { WHEEL_COLOURS } from '../src/colours.ts'
+import { CATEGORY_COLOURS, WHEEL_COLOURS } from '../src/colours.ts'
 
 type Rgb = [number, number, number]
 
@@ -45,13 +45,29 @@ test('text can be read on every colour, by WCAG AA for text of any size', () => 
   for (const [field, { background, ink }] of Object.entries(WHEEL_COLOURS)) assert.ok(contrast(background, ink) >= 4.5, field)
 })
 
+const distance = (a: string, b: string, vision: string) => {
+  const [p, q] = [lab(a, vision), lab(b, vision)]
+  return Math.hypot(...p.map((v, k) => v - q[k]))
+}
+
+test('categories after each other look different with every kind of colour vision', () => {
+  const background = (kind: string) => css.match(new RegExp(`^\\.kind-${kind} \\{ background: ([^;]+);`, 'm'))![1]
+  for (const vision of Object.keys(VISION)) {
+    CATEGORY_COLOURS.forEach((one, i) => {
+      const next = CATEGORY_COLOURS[(i + 1) % CATEGORY_COLOURS.length]
+      assert.ok(distance(background(one), background(next), vision) >= 35, `${one} and ${next} with ${vision}`)
+      CATEGORY_COLOURS.slice(i + 1).forEach((other) => assert.ok(distance(background(one), background(other), vision) >= 15, `${one} and ${other} with ${vision}`))
+    })
+    assert.ok(distance(background('music'), background(CATEGORY_COLOURS[1]), vision) >= 35, `music with ${vision}`)
+  }
+})
+
 test('the fields on the wheel look different with every kind of colour vision', () => {
   const fields = Object.entries(WHEEL_COLOURS)
   for (const vision of Object.keys(VISION)) {
     fields.forEach(([a, one], i) => fields.slice(i + 1).forEach(([b, other]) => {
-      const [p, q] = [lab(one.background, vision), lab(other.background, vision)]
-      const distance = Math.hypot(...p.map((v, k) => v - q[k]))
-      assert.ok(distance >= 35, `${a} and ${b} with ${vision}: ${distance.toFixed()}`)
+      const apart = distance(one.background, other.background, vision)
+      assert.ok(apart >= 35, `${a} and ${b} with ${vision}: ${apart.toFixed()}`)
     }))
   }
 })
