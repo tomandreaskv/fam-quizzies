@@ -89,7 +89,7 @@ export function BoardEditor({ id }: { id: string }) {
           {!filling && missing > 0 && (
             <div className="notice">
               {quiz.fillingBoard?.problem && <ProblemText problem={quiz.fillingBoard.problem} />}
-              <p>{t.board.missing(missing)}</p>
+              <p>{t.board.missing(missing)}{quiz.fillingBoard?.problem && ` ${t.board.withoutAi}`}</p>
               <div className="row">
                 <button disabled={locked} onClick={() => change('fill', () => api.fillBoardWithAi(id), t.working)}>{t.fillWithAi}</button>
               </div>

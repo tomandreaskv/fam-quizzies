@@ -147,6 +147,19 @@ class QuizMaker(
         return append(id, candidates.upTo(needed(quiz)))
     }
 
+    /**
+     * For when a category has too few stored questions and the AI can't write more. The other categories of the quiz
+     * come first, and then the rest of the stored ones.
+     */
+    fun fillFromAnyCategory(id: String): Quiz? {
+        val quiz = fillFromStore(id) ?: return null
+        val all = (quiz.brief.categories + DEFAULT_CATEGORIES + questions.categories()).distinct()
+        return listOf(quiz.brief.categories, all).fold(quiz) { q, categories ->
+            val candidates = questions.candidates(q.brief.copy(categories = categories), takenForQuiz(q)).distinctBy { it.id }
+            append(id, candidates.take(needed(q).values.sum())) ?: return null
+        }
+    }
+
     /** What a quiz with this brief can get from the store, in the order of the categories. */
     fun stock(brief: Brief): Stock {
         val categories = brief.categories.map(Themes::canonical).distinct()
@@ -526,7 +539,7 @@ class QuizMaker(
 
     /** How many more questions each category should get, spread evenly over the categories asked for. */
     private fun needed(quiz: Quiz): Map<String, Int> {
-        val used = questions.findUsable(quiz.questionIds).filter { !it.personal }.map(quiz::themed)
+        val used = questions.findUsable(quiz.questionIds).filter { it.category != FAMILY_CATEGORY }.map(quiz::themed)
         return spread(quiz.brief.categories, quiz.brief.count - used.size, used.groupingBy { it.category }.eachCount())
     }
 

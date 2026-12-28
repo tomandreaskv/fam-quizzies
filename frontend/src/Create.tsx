@@ -74,6 +74,7 @@ export function Create() {
         followUps={followUps}
         busy={busy}
         onAnswer={makeWithAi}
+        onFromStore={makeFromStore}
         onBack={() => setFollowUps(null)}
         status={<Status busy={busy} problem={problem} />}
       />
@@ -199,8 +200,9 @@ export function Create() {
         </div>
         <Status busy={busy} problem={problem} />
         <div className="row">
-          <button className="primary big" disabled={!ready}>{t.makeWithAi}</button>
-          <button type="button" className="link" disabled={!ready} onClick={makeFromStore}>{t.makeFromStore}</button>
+          {/* If the AI has just failed, the way without it comes first. */}
+          <button className={problem ? 'big' : 'primary big'} disabled={!ready}>{problem ? t.tryAiAgain : t.makeWithAi}</button>
+          <button type="button" className={problem ? 'primary big first' : 'big'} disabled={!ready} onClick={makeFromStore}>{t.makeFromStore}</button>
         </div>
       </form>
     </main>
@@ -272,10 +274,11 @@ interface FollowUpsProps {
   busy: string | null
   status: React.ReactNode
   onAnswer: (answers: Answer[]) => void
+  onFromStore: () => void
   onBack: () => void
 }
 
-function FollowUps({ brief, followUps, busy, status, onAnswer, onBack }: FollowUpsProps) {
+function FollowUps({ brief, followUps, busy, status, onAnswer, onFromStore, onBack }: FollowUpsProps) {
   const t = useTexts()
   const [answers, setAnswers] = useState<Record<number, string>>({})
   return (
@@ -318,6 +321,7 @@ function FollowUps({ brief, followUps, busy, status, onAnswer, onBack }: FollowU
         {status}
         <div className="row">
           <button className="primary big" disabled={!!busy}>{t.makeQuiz}</button>
+          <button type="button" className="big" disabled={!!busy} onClick={onFromStore}>{t.makeFromStore}</button>
           <button type="button" className="link" disabled={!!busy} onClick={onBack}>{t.back}</button>
         </div>
       </form>

@@ -30,6 +30,9 @@ import java.util.UUID
 
 val DEFAULT_CATEGORIES = listOf("music", "science", "film", "norway")
 
+/** Questions about the guests. They come in addition to the number of questions that was asked for. */
+const val FAMILY_CATEGORY = "family"
+
 @RestController
 @RequestMapping("/api")
 class QuizController(
@@ -265,7 +268,8 @@ class QuizController(
     fun create(@Valid @RequestBody body: CreateRequest) = view(maker.create(body.brief, body.answers))
 
     @PostMapping("/quizzes/{id}/fill-from-store")
-    fun fillFromStore(@PathVariable id: String) = view(maker.fillFromStore(id))
+    fun fillFromStore(@PathVariable id: String, @RequestParam(defaultValue = "false") anyCategory: Boolean) =
+        view(if (anyCategory) maker.fillFromAnyCategory(id) else maker.fillFromStore(id))
 
     /** Returns at once. Read the quiz again to see how far the AI has come. */
     @PostMapping("/quizzes/{id}/fill-with-ai")

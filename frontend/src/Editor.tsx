@@ -52,7 +52,9 @@ export function Editor({ id }: { id: string }) {
   const questions = quiz.questions.map((q) => q.question)
   const ids = questions.map((q) => q.id)
   const { brief } = quiz
-  const have = questions.filter((q) => !q.personal).length
+  // Questions about the family come in addition.
+  const have = questions.filter((q) => q.category !== 'family').length
+  const stored = questions.filter((q) => !q.personal).length - quiz.newFromAi
   const missing = brief.count - have
   const locked = !!busy || filling
   const bonusOf = (q: Question) => quiz.bonuses.find((b) => b.questionId === q.id)
@@ -81,9 +83,9 @@ export function Editor({ id }: { id: string }) {
     arrange(ids[from], moved)
   }
 
-  const fillFromStore = () =>
+  const fillFromStore = (anyCategory: boolean) =>
     run(t.working, async () => {
-      const filled = await api.fillFromStore(id)
+      const filled = await api.fillFromStore(id, anyCategory)
       setNothingStored(filled.questions.length === quiz.questions.length)
       setQuiz(filled)
     }, 'fill')
@@ -107,7 +109,7 @@ export function Editor({ id }: { id: string }) {
                   else if (title !== brief.title) arrange('title', ids, title)
                 }}
               />
-              <p>{t.questionCount(questions.length)}. {quiz.newFromAi > 0 && `${t.origin(have - quiz.newFromAi, quiz.newFromAi)} `}{t.saved}</p>
+              <p>{t.questionCount(questions.length)}. {quiz.newFromAi > 0 && `${t.origin(stored, quiz.newFromAi)} `}{t.saved}</p>
             </div>
             <div className="row">
               {ids.length > 0 && <a className="button big" href={`#/quiz/${id}/rehearse/0`}>{t.rehearse}</a>}
@@ -129,12 +131,14 @@ export function Editor({ id }: { id: string }) {
         {!filling && missing > 0 && (
           <div className="notice">
             {quiz.filling?.problem && <ProblemText problem={quiz.filling.problem} />}
-            <p>{t.missing(missing)}{nothingStored && ` ${t.nothingStored}`}</p>
+            <p>{t.missing(missing)}</p>
+            {nothingStored && <p>{t.nothingStored}</p>}
             <div className="row">
               <button disabled={locked} onClick={() => change('fill', () => api.fillWithAi(id), t.working)}>{t.fillWithAi}</button>
-              <button disabled={locked} onClick={fillFromStore}>{t.fillFromStore}</button>
+              <button disabled={locked} onClick={() => fillFromStore(false)}>{t.fillFromStore}</button>
+              <button disabled={locked} onClick={() => fillFromStore(true)}>{t.fillFromAny}</button>
             </div>
-            <Status {...statusAt('fill')} />
+            <Status {...statusAt('fill')} done={statusAt('fill').done && !nothingStored} />
           </div>
         )}
         <div className="notice">
@@ -193,6 +197,7 @@ export function Editor({ id }: { id: string }) {
                   <div className="question-status">
                     {!beingSwapped && <Replaced old={replaced[q.id]} />}
                     <AiStatus job={quiz.swapping[q.id]} text={t.swapping} />
+                    {quiz.swapping[q.id]?.problem && <p>{t.swapWithoutAi}</p>}
                     <Status {...statusAt(`swap-${q.id}`)} done={false} />
                   </div>
                   {bonusOf(q) && (

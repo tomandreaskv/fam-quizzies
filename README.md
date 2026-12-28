@@ -27,7 +27,7 @@ cd frontend && npm install && npm run build
 cd ../backend && ./gradlew bootRun   # Windows: gradlew.bat bootRun
 ```
 
-Open http://127.0.0.1:8080. Without a key you can still make quizzes from the stored questions.
+Open http://127.0.0.1:8080. Without a key, or without credit, you can still make and play whole quizzes from the stored questions and your own.
 
 The AI uses credit from the [Claude Console](https://platform.claude.com/spending/billing). Claude Max, Ultra and Team plans
 [include some each month](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers), but you have to link it

@@ -321,7 +321,7 @@ export const api = {
   quiz: (id: string) => call<Quiz>('GET', `/quizzes/${id}`),
   followUps: (brief: Brief) => call<FollowUp[]>('POST', '/follow-ups', brief),
   create: (brief: Brief, answers: Answer[]) => call<Quiz>('POST', '/quizzes', { brief, answers }),
-  fillFromStore: (id: string) => call<Quiz>('POST', `/quizzes/${id}/fill-from-store`),
+  fillFromStore: (id: string, anyCategory = false) => call<Quiz>('POST', `/quizzes/${id}/fill-from-store?anyCategory=${anyCategory}`),
   fillWithAi: (id: string) => call<Quiz>('POST', `/quizzes/${id}/fill-with-ai`),
   arrange: (id: string, title: string, clipSeconds: number, questionIds: string[]) =>
     call<Quiz>('PUT', `/quizzes/${id}`, { title, clipSeconds, questionIds }),

@@ -32,6 +32,21 @@ class QuizTest {
     }
 
     @Test
+    fun `categories without stored questions can be filled from others, and an edited question still counts`() {
+        val quiz = app.fromStore(brief(listOf("lofoten", "norway"), count = 12))
+        assertThat(app.categoriesOf(quiz)).isEqualTo(mapOf("norway" to 6))
+        val filled = app.maker.fillFromAnyCategory(quiz.id)!!
+        assertThat(app.categoriesOf(filled)).isEqualTo(mapOf("norway" to 12))
+
+        val big = app.maker.fillFromAnyCategory(app.fromStore(brief(listOf("lofoten"), count = 25)).id)!!
+        assertThat(big.questionIds).hasSize(25).doesNotHaveDuplicates()
+        app.maker.edit(big.id, big.questionIds.first()) { it.copy(text = "My own words") }
+        app.maker.addPersonal(big.id) { ownQuestion("Uncle Ola has a boat.") }
+        assertThat(app.maker.fillFromAnyCategory(big.id)!!.questionIds).hasSize(26)
+        assertThat(ai.prompts).isEmpty()
+    }
+
+    @Test
     fun `every bundled question has a source and an answer`() {
         for (q in listOf("nb", "en").flatMap { app.questions.candidates(brief(language = it, audience = Audience.ADULTS), emptyList()) }) {
             assertThat(q.audit.sources).`as`(q.id).isNotEmpty()
