@@ -27,7 +27,7 @@ export function roundsOf(questions: Question[]): QuizRound[] {
 }
 
 export type Step =
-  | { kind: 'intro' | 'collect' | 'points' | 'standings'; round: QuizRound }
+  | { kind: 'intro' | 'collect' | 'answers' | 'points' | 'standings'; round: QuizRound }
   | { kind: 'question' | 'answer'; round: QuizRound; question: Question; number: number }
 
 /** The final where each team bets some of its points. The category is shown first, and then the question. */
@@ -66,7 +66,11 @@ export function stepsOf(rounds: QuizRound[], { atEnd, points, hasFinal }: StepOp
   ]
   const standings = (round: QuizRound): Step[] =>
     points && (hasFinal || round !== last) ? [{ kind: 'standings', round }] : []
-  if (atEnd) return [...rounds.flatMap(ask), { kind: 'collect', round: last }, ...rounds.flatMap(answer), ...standings(last)]
+  if (atEnd) {
+    // The answers come category by category too, so each of them gets a screen of its own again.
+    const answers = (round: QuizRound): Step[] => [{ kind: 'answers', round }, ...answer(round)]
+    return [...rounds.flatMap(ask), { kind: 'collect', round: last }, ...rounds.flatMap(answers), ...standings(last)]
+  }
   return rounds.flatMap((round) => [...ask(round), { kind: 'collect', round }, ...answer(round), ...standings(round)])
 }
 
@@ -74,6 +78,8 @@ export interface Plan {
   /** Null when each answer is shown at once. */
   steps: Step[] | null
   final: { question: Question; screens: readonly FinalScreen[] } | null
+  /** Every question in the order it is played, except the one in the final. */
+  main: Question[]
   /** How many screens there are before the result. */
   screens: number
 }
@@ -92,9 +98,21 @@ export function planOf(quiz: Quiz, rehearsal: boolean): Plan {
   const screens = FINAL_SCREENS.filter((screen) => game || screen !== 'settle')
   return {
     steps,
+    main,
     final: final && { question: final, screens },
     screens: (steps ?? main).length + (final ? screens.length : 0),
   }
+}
+
+/**
+ * The category that starts with this question, for a quiz without answer sheets. Null when the categories are mixed, or
+ * there is only one, because then there is nothing to announce.
+ */
+export function roundStartingAt(questions: Question[], index: number): { rounds: QuizRound[]; at: number } | null {
+  const rounds = roundsOf(questions)
+  if (rounds.length < 2 || !isByCategory(questions)) return null
+  const at = rounds.findIndex((r) => r.questions[0].number === index + 1)
+  return at < 0 ? null : { rounds, at }
 }
 
 /** The categories that something can come after. The last one goes straight to the result, unless there is a final. */

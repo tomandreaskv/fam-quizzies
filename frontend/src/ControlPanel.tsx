@@ -89,6 +89,7 @@ function nextText(t: Texts, quiz: Quiz, { steps, final, screens }: Plan, index: 
     case 'question': return step.question.text
     case 'answer': return t.sheetAnswer(name, step.number)
     case 'collect': return t.collectTitle
+    case 'answers': return t.answersIn(name)
     case 'points': return t.pointsIn(name)
     case 'standings': {
       const interlude = interludeAfter(quiz, step.round.category)

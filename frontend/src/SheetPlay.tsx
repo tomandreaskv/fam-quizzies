@@ -2,14 +2,16 @@ import { useState, type ReactNode } from 'react'
 import { activeBonus, answerText } from './answer'
 import type { Game, Quiz } from './api'
 import { BonusButton } from './BonusButton'
-import { Blocks, kindOf } from './kind'
+import { artOf } from './Art'
+import { Cover } from './Cover'
+import { Blocks, colourOfCategory, kindOf } from './kind'
 import { Round } from './Round'
 import { interludeAfter, type QuizRound, type Step } from './rounds'
-import { outlineOf } from './scene'
+import { outlineOf, type Cover as CoverScene } from './scene'
 import { guessOf, markedPointsOf, parseGuess, roundPointsOf, scoreGuesses, setGuess, setRoundPoints, totalOf } from './score'
 import { Scoreboard } from './Scoreboard'
 import { SheetBar } from './SheetBar'
-import { categoryName, useLanguage, useTexts } from './texts'
+import { categoryName, useLanguage, useTexts, type Texts } from './texts'
 import { OnTv } from './tvLink'
 
 interface Props {
@@ -36,6 +38,8 @@ export function SheetPlay({ quiz, game, steps, index, to, next, editTeams, onCha
   const name = categoryName(t, round.category)
   const previous = index > 0 && <a className="previous" href={to(index - 1)}>{t.previous}</a>
   const following = steps[index + 1]
+  const rounds = [...new Set(steps.map((s) => s.round))]
+  const at = rounds.indexOf(round)
 
   if (game && step.kind === 'standings') {
     return <Scoreboard game={game} quiz={quiz} interlude={interludeAfter(quiz, round.category)} busy={false} previous={to(index - 1)} midway={{ next: to(index + 1) }} editTeams={editTeams} onChange={onChange} />
@@ -52,20 +56,17 @@ export function SheetPlay({ quiz, game, steps, index, to, next, editTeams, onCha
   }
 
   if (!('question' in step)) {
-    const intro = step.kind === 'intro'
     const [first, last] = [round.questions[0].number, round.questions.at(-1)!.number]
-    const colour = kindOf(round.questions[0].question)
-    const title = intro ? name : t.collectTitle
-    const text = intro ? t.roundIntro(first, last) : following?.round === round ? t.collectHelp(name) : t.collectAllHelp
+    const onlyThis = following?.kind !== 'answers'
+    const cover: CoverScene =
+      step.kind === 'intro' ? { ...coverOfRound(t, rounds, at), text: t.roundIntro(first, last) }
+      : step.kind === 'answers' ? { ...coverOfRound(t, rounds, at), label: t.answersLabel, text: t.answersText }
+      : { colour: onlyThis ? colourOfCategory(round.category, at) : 'closest', art: 'sheets', title: t.collectTitle, text: onlyThis ? t.collectHelp(name) : t.collectAllHelp }
     return (
-      <main className={`stage between kind-${colour}`}>
-        <OnTv scene={{ kind: 'text', colour, title, text }} />
-        <div className="round">
-          <h1 className="huge">{title}</h1>
-          <p>{text}</p>
-          <div className="stage-bottom"><div /><div>{previous}{next(intro ? t.startRound : t.showAnswers)}</div></div>
-        </div>
-      </main>
+      <>
+        <OnTv scene={{ kind: 'cover', ...cover }} />
+        <Cover cover={cover}>{previous}{next(step.kind === 'intro' ? t.startRound : t.showAnswers)}</Cover>
+      </>
     )
   }
 
@@ -105,6 +106,19 @@ export function SheetPlay({ quiz, game, steps, index, to, next, editTeams, onCha
   )
 }
 
+/** A new category, with how far the quiz has come. */
+export function coverOfRound(t: Texts, rounds: QuizRound[], at: number): CoverScene {
+  const { category, questions } = rounds[at]
+  return {
+    colour: colourOfCategory(category, at),
+    art: artOf(category),
+    label: t.roundLabel(at + 1, rounds.length),
+    rounds: { colours: rounds.map((r, i) => colourOfCategory(r.category, i)), current: at },
+    title: categoryName(t, category),
+    text: t.questionCount(questions.length),
+  }
+}
+
 interface RoundPointsProps {
   game: Game
   round: QuizRound
@@ -126,7 +140,7 @@ function RoundPoints({ game, round, name, onChange, children }: RoundPointsProps
   const anyMarks = game.sheetMarks.some((m) => m.category === round.category)
   return (
     <main className="stage scored kind-closest">
-      <OnTv scene={{ kind: 'text', colour: 'closest', title: name, text: t.tv.counting }} />
+      <OnTv scene={{ kind: 'cover', colour: 'closest', art: 'tally', label: name, title: t.tv.countingTitle, text: t.tv.counting }} />
       <div className="round">
         <h1 className="medium">{t.pointsIn(name)}</h1>
         {closest.length > 0 && <p className="points-help">{t.closestFromSheets}</p>}

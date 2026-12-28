@@ -355,6 +355,12 @@ const nb = {
   roundIntro: (first: number, last: number) =>
     first === last ? `Spørsmål ${first}. Finn fram svararket!` : `Spørsmål ${first} til ${last}. Finn fram svararket!`,
   startRound: 'Start',
+  welcome: 'Velkommen til quiz! Er dere klare?',
+  begin: 'Vi begynner',
+  roundLabel: (n: number, count: number) => `Kategori ${n} av ${count}`,
+  answersLabel: 'Fasiten',
+  answersText: 'Nå kommer svarene!',
+  answersIn: (category: string) => `${category}, fasiten`,
   sheetQuestion: (category: string, n: number) => `${category}, spørsmål ${n}`,
   sheetAnswer: (category: string, n: number) => `${category}, svar på ${n}`,
   endRound: 'Ferdig med kategorien',
@@ -584,6 +590,7 @@ const nb = {
     dragFirst: 'Dra først vinduet over til TV-en. Klikk så her for å fylle hele skjermen.',
     clickToFill: 'Klikk for fullskjerm',
     waiting: 'Quizen begynner snart!',
+    countingTitle: 'Hvem ligger an?',
     counting: 'Quizmasteren teller poengene …',
   },
   control: {
@@ -986,6 +993,12 @@ const en: Texts = {
   roundIntro: (first, last) =>
     first === last ? `Question ${first}. Find the answer sheet!` : `Questions ${first} to ${last}. Find the answer sheet!`,
   startRound: 'Start',
+  welcome: 'Welcome to the quiz! Are you ready?',
+  begin: 'Let us begin',
+  roundLabel: (n, count) => `Category ${n} of ${count}`,
+  answersLabel: 'The answers',
+  answersText: 'Here come the answers!',
+  answersIn: (category) => `${category}, the answers`,
   sheetQuestion: (category, n) => `${category}, question ${n}`,
   sheetAnswer: (category, n) => `${category}, answer to ${n}`,
   endRound: 'Category done',
@@ -1214,6 +1227,7 @@ const en: Texts = {
     dragFirst: 'First drag this window to the TV. Then click here to fill the whole screen.',
     clickToFill: 'Click for full screen',
     waiting: 'The quiz starts soon!',
+    countingTitle: 'Who is ahead?',
     counting: 'The quizmaster is counting the points …',
   },
   control: {

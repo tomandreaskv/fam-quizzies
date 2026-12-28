@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { Art } from './Art'
 import { AnswerClock } from './AnswerClock'
 import { Icon, Blocks, KindLabel } from './kind'
 import { UsedSquare } from './BoardPlay'
+import { Cover } from './Cover'
 import { DrawTeams } from './Draw'
 import { JokerShow } from './Joker'
 import { QuestionView } from './Round'
@@ -9,7 +11,6 @@ import type { Scene, SceneTeam } from './scene'
 import type { SquareChange } from './board'
 import { TeamsBar } from './ScoreBar'
 import { Floating, ScoreMoment } from './ScoreMoment'
-import { Sofa } from './Sofa'
 import { useLanguage, useTexts } from './texts'
 import { useScene } from './tvLink'
 import { WheelDisc, WheelText } from './Wheel'
@@ -52,8 +53,10 @@ export function Tv() {
 
 function SceneView({ scene }: { scene: Scene | null }) {
   const t = useTexts()
-  if (!scene) return <TextScene scene={{ kind: 'text', colour: 'closest', title: t.appName, text: t.tv.waiting, sofa: true }} />
+  if (!scene) return <Cover cover={{ colour: 'closest', art: 'sofa', title: t.appName, text: t.tv.waiting }} />
   switch (scene.kind) {
+    case 'cover':
+      return <Cover cover={scene} />
     case 'text':
       return <TextScene scene={scene} />
     case 'question':
@@ -90,6 +93,7 @@ function SceneView({ scene }: { scene: Scene | null }) {
       return (
         <main className="stage result kind-closest">
           <div className="result-text">
+            <Art name="podium" />
             <h1>{scene.title}</h1>
             {scene.text && <p>{scene.text}</p>}
           </div>
@@ -160,17 +164,6 @@ function SceneView({ scene }: { scene: Scene | null }) {
 }
 
 function TextScene({ scene }: { scene: Extract<Scene, { kind: 'text' }> }) {
-  if (scene.sofa) {
-    return (
-      <main className={`stage end kind-${scene.colour}`}>
-        <div>
-          <h1>{scene.title}</h1>
-          <p>{scene.text}</p>
-        </div>
-        <Sofa />
-      </main>
-    )
-  }
   return (
     <main className={`stage between kind-${scene.colour}`}>
       <div className="round">

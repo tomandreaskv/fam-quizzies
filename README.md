@@ -131,6 +131,10 @@ Extend the desktop to the TV, do not mirror it. Press "Åpne TV-vinduet", drag t
 It then fills the whole screen without the address bar, which a browser only allows after a click. On a Mac, keep
 "Displays have separate Spaces" on in System Settings, Desktop & Dock. Otherwise your own screen goes black.
 
+The quiz opens with a welcome screen that shows its name, the categories and who is playing. Press "Vi begynner" when everyone is ready.
+Each category then has a screen of its own with a drawing, and the quizmaster's own categories share one. Without answer sheets,
+those screens only come when the questions are sorted by category.
+
 You can reload either window without losing your place. After reloading the TV window, click in it again for full screen.
 Until the TV window is open, the control panel hides the answer behind a button.
 

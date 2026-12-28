@@ -1,3 +1,4 @@
+import { Art } from './Art'
 import type { Game, Interlude, Quiz, TiebreakMode } from './api'
 import { BoardPlay } from './BoardPlay'
 import { placesOf } from './scene'
@@ -57,6 +58,7 @@ export function Scoreboard({ game, quiz, interlude, busy, previous, midway, edit
     <main className="stage result kind-closest">
       <OnTv scene={{ kind: 'standings', title, text: spun || text, places: placesOf(game) }} />
       <div className="result-text">
+        <Art name="podium" />
         <h1>{title}</h1>
         {text && <p>{text}</p>}
         {interlude?.kind === 'WHEEL' && !spin && <button className="clip" onClick={() => setSpinning(true)}>{t.spinWheel}</button>}

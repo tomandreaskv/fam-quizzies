@@ -4,20 +4,20 @@ import { api, type Game, type Question, type Quiz, type Tiebreak, type TiebreakM
 import { BonusButton } from './BonusButton'
 import { CommentBox, useComments } from './Comments'
 import { ControlPanel } from './ControlPanel'
-import { Blocks, kindOf } from './kind'
+import { Cover } from './Cover'
+import { Blocks, colourOfCategory, kindOf } from './kind'
 import { Final } from './Final'
 import { Listen } from './Listen'
 import { Round } from './Round'
-import { interludeAfter, planOf } from './rounds'
-import { outlineOf, teamsOf } from './scene'
+import { interludeAfter, planOf, roundsOf, roundStartingAt } from './rounds'
+import { outlineOf, teamsOf, type Cover as CoverScene } from './scene'
 import { closest, endRound, nextSpare, openTiebreak, scoreGuesses, stillIn, winnerOf } from './score'
 import { Guesses, GuessText, ScoreBar, TeamsBar } from './ScoreBar'
 import { Scoreboard } from './Scoreboard'
-import { SheetPlay } from './SheetPlay'
-import { Sofa } from './Sofa'
+import { coverOfRound, SheetPlay } from './SheetPlay'
 import { SongStart } from './SongStart'
 import { Status } from './Status'
-import { useTexts } from './texts'
+import { categoryName, useTexts } from './texts'
 import { OnTv } from './tvLink'
 import { useGame } from './useGame'
 import { useKept } from './useKept'
@@ -45,6 +45,9 @@ export function Play({ id, index, mode }: Props) {
   /** The position of the question whose answer is on the screen, and of the one the standings were opened from. */
   const [revealedAt, setRevealedAt] = useKept<number | null>(`revealed-at-${id}`, null)
   const [standingsAt, setStandingsAt] = useKept<number | null>(`standings-at-${id}`, null)
+  /** Whether the welcome has been on the screen, and which categories have been announced. */
+  const [begun, setBegun] = useKept(`begun-${id}`, false)
+  const [announced, setAnnounced] = useKept<string[]>(`announced-${id}`, [])
   // When leaving a question, and not when opening one, because a reload must come back to the same place.
   useEffect(() => () => {
     setRevealedAt(null)
@@ -74,7 +77,7 @@ export function Play({ id, index, mode }: Props) {
   const game = rehearsal ? null : quiz.game
   const editTeams = `#/quiz/${id}/teams`
   const plan = planOf(quiz, rehearsal)
-  const { steps, final, screens } = plan
+  const { steps, final, screens, main } = plan
   const finalScreen = final?.screens[index - (screens - final.screens.length)]
   const toReview = () =>
     run(t.working, async () => {
@@ -87,9 +90,9 @@ export function Play({ id, index, mode }: Props) {
       : <a className="next" href={to(index + 1)}>{text}</a>
 
   /** Beside the screen there are comments in the rehearsal, and in the control panel what the guests must not see. */
-  function withSide(stage: ReactNode, question: Question | null, hidesAnswer: boolean) {
+  function withSide(stage: ReactNode, question: Question | null, hidesAnswer: boolean, at = index) {
     if (!quiz) return stage
-    if (mode === 'control') return <ControlPanel quiz={quiz} game={game} plan={plan} index={index}>{stage}</ControlPanel>
+    if (mode === 'control') return <ControlPanel quiz={quiz} game={game} plan={plan} index={at}>{stage}</ControlPanel>
     if (!rehearsal) return stage
     const item = quiz.questions.find((q) => q.question.id === question?.id)
     return (
@@ -143,6 +146,13 @@ export function Play({ id, index, mode }: Props) {
     )
   }
 
+  const showCover = (cover: CoverScene, buttons: ReactNode) => (
+    <>
+      <OnTv scene={{ kind: 'cover', ...cover }} />
+      <Cover cover={cover}>{buttons}</Cover>
+    </>
+  )
+
   /** Puts a spare question on the screen, and finds more of them if they have run out. */
   async function ask(game: Game, tiebreaks: Tiebreak[], next: Tiebreak) {
     if (!quiz) return
@@ -160,6 +170,18 @@ export function Play({ id, index, mode }: Props) {
     })
   }
 
+  if (index === 0 && !begun) {
+    const rounds = roundsOf(main)
+    const cover: CoverScene = {
+      colour: 'closest',
+      art: 'sofa',
+      title: quiz.brief.title,
+      text: t.welcome,
+      parts: rounds.map(({ category }, i) => ({ name: categoryName(t, category), colour: colourOfCategory(category, i) })),
+      teams: game?.teams.map((team) => ({ name: team.name, members: game.solo ? '' : team.members.join(', ') })),
+    }
+    return withSide(showCover(cover, <button className="next" onClick={() => setBegun(true)}>{t.begin}</button>), null, false, -1)
+  }
   if (game && index >= screens) {
     const tiebreak = openTiebreak(game)
     const earlier = game.tiebreaks.slice(0, -1)
@@ -215,21 +237,23 @@ export function Play({ id, index, mode }: Props) {
   }
   if (!current || steps) {
     return withSide(
-      <main className="stage end kind-closest">
-        <OnTv scene={{ kind: 'text', colour: 'closest', title: t.doneTitle, text: t.doneText, sofa: true }} />
-        <div>
-          <h1>{t.doneTitle}</h1>
-          <p>{t.doneText}</p>
-          <a className="next" href="#/">{t.home}</a>
-        </div>
-        <Sofa />
-      </main>,
+      showCover({ colour: 'closest', art: 'sofa', title: t.doneTitle, text: t.doneText }, <a className="next" href="#/">{t.home}</a>),
       null,
       false,
     )
   }
 
   const { category } = current.question
+  const starting = roundStartingAt(main, index)
+  if (starting && !announced.includes(category)) {
+    const previous = index > 0 && <a className="previous" href={to(index - 1)}>{t.previous}</a>
+    return withSide(
+      showCover(coverOfRound(t, starting.rounds, starting.at), <>{previous}<button className="next" onClick={() => setAnnounced([...announced, category])}>{t.startRound}</button></>),
+      null,
+      false,
+      index - 1,
+    )
+  }
   const endsCategory = !questions.slice(index + 1).some((q) => q.category === category && q !== final?.question)
   const interlude = game && endsCategory ? interludeAfter(quiz, category) : null
   if (game && standingsAt === index) {

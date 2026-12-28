@@ -16,6 +16,13 @@ export function kindName(t: Texts, q: Pick<Question, 'type' | 'category' | 'musi
   return kind === 'music' || kind === 'family' ? t.category[kind] : t.type[q.type]
 }
 
+const OTHER_COLOURS = ['choice', 'truth', 'written', 'closest'] as const
+
+/** The colour of the screens for a category. Two categories after each other never share one, unless they are both music. */
+export function colourOfCategory(category: string, index: number): Kind {
+  return category === 'music' || category === 'family' ? category : OTHER_COLOURS[index % OTHER_COLOURS.length]
+}
+
 const PATHS = {
   choice: 'M4 6h3M4 12h3M4 18h3M11 6h9M11 12h9M11 18h9',
   truth: 'M3 12l4 4 7-9M15 14l6 6M21 14l-6 6',

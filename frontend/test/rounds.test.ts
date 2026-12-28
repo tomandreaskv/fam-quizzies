@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Question, Quiz } from '../src/api.ts'
-import { categoriesBeforeBreak, isByCategory, pagesOf, planOf, printOutdated, roundsOf, sheetLayout, splitFinal, stepsOf } from '../src/rounds.ts'
+import { byCategory, categoriesBeforeBreak, isByCategory, pagesOf, planOf, printOutdated, roundsOf, roundStartingAt, sheetLayout, splitFinal, stepsOf } from '../src/rounds.ts'
 
 const q = (id: string, category: string, type = 'TRUE_FALSE') => ({ id, category, type, options: [], number: null }) as unknown as Question
 const mixed = [q('1', 'music'), q('2', 'film'), q('3', 'music')]
@@ -25,9 +25,16 @@ test('no answer comes before the sheets in that category are handed in', () => {
 
 test('the answers can wait until every category is done', () => {
   const kinds = (hasFinal: boolean) => stepsOf(roundsOf(mixed), { atEnd: true, points: true, hasFinal }).map((s) => s.kind)
-  const all = ['intro', 'question', 'question', 'intro', 'question', 'collect', 'answer', 'answer', 'points', 'answer', 'points']
+  const all = ['intro', 'question', 'question', 'intro', 'question', 'collect', 'answers', 'answer', 'answer', 'points', 'answers', 'answer', 'points']
   assert.deepEqual(kinds(false), all)
   assert.deepEqual(kinds(true), [...all, 'standings'])
+})
+
+test('without sheets, a category is announced at its first question', () => {
+  const grouped = byCategory(mixed)
+  assert.deepEqual(grouped.map((_, i) => roundStartingAt(grouped, i)?.at ?? null), [0, null, 1])
+  assert.equal(roundStartingAt(mixed, 0), null, 'the categories are mixed')
+  assert.equal(roundStartingAt(grouped.slice(0, 2), 0), null, 'there is only one category')
 })
 
 test('the rehearsal has the same order as the evening, without the screens that need teams', () => {
