@@ -30,6 +30,8 @@ data class Game(
     @field:Size(max = 200) val usedSpareIds: List<String> = emptyList(),
     /** The opened squares of the Jeopardy board, oldest first. */
     @field:Size(max = 100) val boardTurns: List<BoardTurn> = emptyList(),
+    /** The team drawn to choose the first square. The browser draws, and null means it has not been done. */
+    @field:Size(max = 64) val boardStarter: String? = null,
     /** The screen the quiz has come to, so it can go on from there. */
     @field:Min(0) val position: Int = 0,
 )

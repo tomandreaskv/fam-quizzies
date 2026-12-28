@@ -77,6 +77,9 @@ export function spinResult(game: Game, afterCategory: string, team: Team, field:
   return { afterCategory, teamId: team.id, field, changes: changes.map((c) => ({ ...c, points: c.points || 0 })) }
 }
 
+/** With a plus or a real minus sign in front. */
+export const signed = (points: number) => (points > 0 ? `+${points}` : `${points}`.replace('-', '−'))
+
 export function hasPoint(game: Game, teamId: string, questionId: string, bonus: boolean): boolean {
   return game.points.some((p) => p.teamId === teamId && p.questionId === questionId && p.bonus === bonus)
 }

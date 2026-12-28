@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Icon, Blocks, KindLabel } from './kind'
+import { UsedSquare } from './BoardPlay'
+import { DrawTeams } from './Draw'
+import { JokerShow } from './Joker'
 import { QuestionView } from './Round'
 import type { Scene, SceneTeam } from './scene'
+import type { SquareChange } from './board'
 import { TeamsBar } from './ScoreBar'
+import { Floating, ScoreMoment } from './ScoreMoment'
 import { Sofa } from './Sofa'
 import { useLanguage, useTexts } from './texts'
 import { useScene } from './tvLink'
@@ -71,10 +76,12 @@ function SceneView({ scene }: { scene: Scene | null }) {
               <div>
                 {!scene.aloud && <KindLabel question={scene.question} />}
                 {scene.bonus && <p className={`bonus on${scene.bonus.length > 70 ? ' long' : ''}`}>{scene.bonus}</p>}
+                {scene.note && <p className="turn-now">{scene.note}</p>}
+                {scene.change && <ScoreMoment change={scene.change} />}
               </div>
             </div>
           </div>
-          {scene.teams && <SceneTeams teams={scene.teams} answered={scene.revealed} />}
+          {scene.teams && <SceneTeams teams={scene.teams} answered={scene.revealed} change={scene.change} />}
         </main>
       )
     case 'standings':
@@ -109,17 +116,37 @@ function SceneView({ scene }: { scene: Scene | null }) {
           <WheelDisc segments={scene.segments} landed={scene.landed} />
         </main>
       )
+    case 'draw':
+      return (
+        <main className="stage between kind-choice">
+          <div className="round">
+            <h1 key={scene.title} className="huge pop">{scene.title}</h1>
+            <DrawTeams teams={scene.teams} starter={scene.starter} settled={scene.settled} />
+          </div>
+        </main>
+      )
+    case 'joker':
+      return (
+        <main className="stage between joker">
+          <div className="round">
+            <h1 className="huge">{scene.title}</h1>
+            <p className="final-category">{scene.category}</p>
+            <p>{scene.text}</p>
+          </div>
+          <JokerShow />
+        </main>
+      )
     case 'board': {
       const { categories, rows, teams } = scene
       return (
         <main className="stage scored board kind-choice">
-          <div className="stage-top"><span>{scene.title}</span><span>{scene.side}</span></div>
+          <div className="stage-top"><span>{scene.title}</span><span key={scene.side} className={teams.some((team) => team.on) ? 'turn-now' : ''}>{scene.side}</span></div>
           <div className="round">
             <div className={rows.length > 4 || categories.length > 4 ? 'board-grid tight' : 'board-grid'} style={{ gridTemplateColumns: `repeat(${categories.length}, minmax(0, 1fr))`, gridTemplateRows: `auto repeat(${rows.length}, minmax(0, 1fr))` }}>
               {categories.map((category) => <h2 key={category}>{category}</h2>)}
               {rows.flatMap((row, i) => row.map((square, column) => (
                 <div key={`${i} ${column}`} className={!square ? '' : square.winner === null ? 'square' : 'square used'}>
-                  {square && (square.winner === null ? square.value : <span className="team-name">{square.winner || '–'}</span>)}
+                  {square && (square.winner === null ? square.value : <UsedSquare winner={square.winner} points={square.points} />)}
                 </div>
               )))}
             </div>
@@ -160,7 +187,7 @@ function TextScene({ scene }: { scene: Extract<Scene, { kind: 'text' }> }) {
 }
 
 /** Before the answer, a team that stands out is the one whose turn it is. Afterwards, it is one that was right. */
-function SceneTeams({ teams, answered }: { teams: SceneTeam[]; answered: boolean }) {
+function SceneTeams({ teams, answered, change }: { teams: SceneTeam[]; answered: boolean; change?: SquareChange | null }) {
   const t = useTexts()
   const language = useLanguage()
   return (
@@ -173,6 +200,7 @@ function SceneTeams({ teams, answered }: { teams: SceneTeam[]; answered: boolean
               {team.guess !== null && <span className="guessed">{team.guess.toLocaleString(language, { useGrouping: false, maximumFractionDigits: 10 })}</span>}
               <strong>{team.text}</strong>
               {answered && team.on && <Icon name="check" />}
+              {change?.id === team.id && <Floating change={change} />}
             </div>
           </div>
         ))}

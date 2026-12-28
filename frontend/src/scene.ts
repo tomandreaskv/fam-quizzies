@@ -1,4 +1,5 @@
 import type { Game, Question, WheelField } from './api'
+import type { SquareChange } from './board'
 import type { Kind } from './kind'
 import { guessOf, hasPoint, standings, totalOf } from './score.ts'
 
@@ -8,6 +9,9 @@ export type Scene =
   | { kind: 'text'; colour: Colour; title: string; strong?: string; text: string; limits?: { name: string; text: string }[]; sofa?: boolean }
   | { kind: 'standings'; title: string; text: string; places: { place: number; names: string[]; points: number }[] }
   | { kind: 'wheel'; title: string; text: string; segments: WheelField[]; landed: number | null }
+  /** `settled` is set when the draw is over, or the quizmaster skips it. */
+  | { kind: 'draw'; title: string; teams: { id: string; name: string }[]; starter: string | null; settled: boolean }
+  | { kind: 'joker'; title: string; category: string; text: string }
   | { kind: 'board'; title: string; side: string; categories: string[]; rows: (SceneSquare | null)[][]; teams: SceneTeam[] }
 
 export type Colour = Kind | 'final'
@@ -21,6 +25,9 @@ export interface Surroundings {
   /** Only when the quizmaster has turned it on. */
   bonus?: string | null
   teams?: SceneTeam[]
+  /** On the Jeopardy board: who may answer, and what the answer did to the points. */
+  note?: string
+  change?: SquareChange | null
 }
 
 export type Outline = Pick<Question, 'id' | 'type' | 'category' | 'music'>
@@ -39,10 +46,12 @@ export interface SceneTeam {
   on: boolean
 }
 
-/** `winner` is set once the square is used, and empty if nobody was right. */
+/** `winner` is set once the square is used, and empty if no points moved. */
 export interface SceneSquare {
   value: number
   winner: string | null
+  /** What the square gave or took. */
+  points: number
 }
 
 const NO_SONG = { title: '', artist: '', startSeconds: 0 }

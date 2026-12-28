@@ -161,14 +161,17 @@ wrong answer puts you out. They use stored questions that are not in the quiz. Y
 ## Jeopardy board
 
 Choose the board for one or more transitions, and follow the link there to make it. You choose the categories, the number of
-rows and how many hidden bet squares there are. The board is filled with stored questions that are not in the quiz, easy at
+rows and how many hidden jokers there are. The board is filled with stored questions that are not in the quiz, easy at
 the top and hard at the bottom. The AI can write and check questions for the squares that are still empty, and you can swap
 any of them beforehand.
 
+- The first time the board opens, the quiz draws which team starts. You can also press the team that goes first yourself. A
+  reload does not draw again.
 - The teams take turns to choose a square and answer aloud. The other teams may give another answer before you show the right
   one. Then press the first team that was right. A square gives as many points as its row, and a wrong answer costs nothing.
-- On a bet square, only the team that found it answers. It bets up to all its points, or up to the value of the bottom row
+- Behind a joker, only the team that found it answers. A jester's hat dances across the screen, and the team bets up to all its points, or up to the value of the bottom row
   if it has fewer. A wrong answer takes the bet, but never below zero.
+- When a team gets or loses points, the screen shows how many, the new total and the change of place.
 - Press a used square to correct the points. The board remembers the used squares, so it can come back later in the quiz.
 
 ## Family questions

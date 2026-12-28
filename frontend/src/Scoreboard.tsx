@@ -1,7 +1,7 @@
 import type { Game, Interlude, Quiz, TiebreakMode } from './api'
 import { BoardPlay } from './BoardPlay'
 import { placesOf } from './scene'
-import { adjust, standings } from './score'
+import { adjust, signed, standings } from './score'
 import { useTexts } from './texts'
 import { OnTv } from './tvLink'
 import { useKept } from './useKept'
@@ -116,5 +116,3 @@ export function Scoreboard({ game, quiz, interlude, busy, previous, midway, edit
     </main>
   )
 }
-
-const signed = (points: number) => (points > 0 ? `+${points}` : `${points}`.replace('-', '−'))

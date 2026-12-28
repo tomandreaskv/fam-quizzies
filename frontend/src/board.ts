@@ -1,5 +1,5 @@
 import type { Board, BoardTurn, Game } from './api'
-import { totalBeforeBet } from './score.ts'
+import { standings, totalBeforeBet, totalOf } from './score.ts'
 
 export type Square = Board['columns'][number]['squares'][number]
 /** A square with a question. Those without one are not shown on the TV. */
@@ -20,9 +20,18 @@ export function turnOf(game: Game, questionId: string): BoardTurn | null {
   return game.boardTurns.find((turn) => turn.questionId === questionId) ?? null
 }
 
-/** The teams choose in the order they are listed, and the order goes on the next time the board comes up. */
+/** Only before the first square, and not again when the drawn team is still playing. */
+export function needsDraw(game: Game): boolean {
+  return game.teams.length > 1 && game.boardTurns.length === 0 && !game.teams.some((t) => t.id === game.boardStarter)
+}
+
+/**
+ * The drawn team chooses first. After that the teams choose in the order they are listed, and the order goes on the
+ * next time the board comes up.
+ */
 export function nextPicker(game: Game): string {
   const last = game.boardTurns.at(-1)?.pickedBy
+  if (!last && game.teams.some((t) => t.id === game.boardStarter)) return game.boardStarter!
   return game.teams[(game.teams.findIndex((t) => t.id === last) + 1) % game.teams.length].id
 }
 
@@ -51,4 +60,26 @@ export function settleBet(game: Game, turn: BoardTurn, right: boolean): Game {
   if (!team) return unsettled
   const has = Math.max(0, totalBeforeBet(unsettled, team))
   return saveTurn(game, { ...turn, scoredBy: team.id, points: right ? bet : 0 - Math.min(bet, has) })
+}
+
+/** What a square did to the team that got or lost its points. */
+export interface SquareChange {
+  id: string
+  name: string
+  before: number
+  after: number
+  placeBefore: number
+  placeAfter: number
+}
+
+/** Worked out from the saved points, so showing it can never change them. Null if no points moved. */
+export function changeOf(game: Game, turn: BoardTurn): SquareChange | null {
+  const team = game.teams.find((t) => t.id === turn.scoredBy)
+  if (!team) return null
+  const earlier = saveTurn(game, { ...turn, scoredBy: null, points: 0 })
+  const before = totalOf(earlier, team)
+  const after = totalOf(game, team)
+  if (before === after) return null
+  const placeIn = (g: Game) => standings(g).find(({ teams }) => teams.some((t) => t.id === team.id))!.place
+  return { id: team.id, name: team.name, before, after, placeBefore: placeIn(earlier), placeAfter: placeIn(game) }
 }

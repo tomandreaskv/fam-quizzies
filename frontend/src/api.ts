@@ -249,6 +249,8 @@ export interface Game {
   position: number
   /** The opened squares of the Jeopardy board, oldest first. */
   boardTurns: BoardTurn[]
+  /** The team drawn to choose the first square, or null before the draw. */
+  boardStarter: string | null
   spins: Spin[]
   bets: Bet[]
 }
