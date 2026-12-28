@@ -1,0 +1,7 @@
+target/
+node_modules/
+backend/src/main/resources/static/
+backend/data/questions.json
+backend/data/audio/*
+!backend/data/audio/.gitkeep
+.env
