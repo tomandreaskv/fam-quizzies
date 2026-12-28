@@ -28,7 +28,7 @@ interface Props {
 /** Shows a saved quiz on the TV, one question at a time. It never uses the AI. */
 export function Play({ id, index, rehearsal }: Props) {
   const t = useTexts()
-  const { busy, problem, run } = useTask()
+  const { busy, problem, run, statusAt } = useTask()
   const [quiz, setQuiz] = useState<Quiz | null>(null)
   const comments = useComments(id, setQuiz)
   /** The position of the question whose answer is on the screen, and of the one the standings were opened from. */
@@ -95,6 +95,7 @@ export function Play({ id, index, rehearsal }: Props) {
                 question={item.question}
                 position={quiz.questions.indexOf(item) + 1}
                 comment={quiz.notes.find((n) => n.questionId === item.question.id)?.comment ?? ''}
+                status={comments.statusAt(item.question.id)}
                 onSave={(comment) => comments.save(item.question.id, comment)}
               />
               {!item.player && (
@@ -110,12 +111,13 @@ export function Play({ id, index, rehearsal }: Props) {
                   onSave={(seconds) => run(t.working, async () => {
                     await api.startSongAt(item.question.id, seconds)
                     setQuiz(await api.quiz(id))
-                  })}
+                  }, 'start')}
                 />
               )}
             </>
           ) : <p>{t.rehearsalBetween}</p>}
-          <Status busy={busy} problem={problem ?? comments.problem} />
+          <Status {...statusAt('start')} />
+          <Status {...statusAt('')} />
           <div className="leave">
             <p role="status">{t.commented(quiz.notes.length)}</p>
             <button className="dark" disabled={!!busy} onClick={toReview}>{t.stopRehearsal}</button>

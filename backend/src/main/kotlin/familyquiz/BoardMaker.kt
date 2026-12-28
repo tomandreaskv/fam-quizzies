@@ -15,10 +15,16 @@ class BoardMaker(
 ) {
     private val fillings = ConcurrentHashMap<String, QuizMaker.AiJob>()
 
+    /** By the id of the quiz and of the question that is replaced. */
+    private val swaps = ConcurrentHashMap<Pair<String, String>, QuizMaker.AiJob>()
+
     /** An empty square, or one where the question has been rejected. */
     private data class Gap(val category: String, val row: Int, val difficulty: Difficulty)
 
     fun filling(id: String): QuizMaker.AiJob? = fillings[id]
+
+    /** By the id of the question that is replaced. */
+    fun swapping(id: String): Map<String, QuizMaker.AiJob> = swaps.ofQuiz(id)
 
     /** Makes a new board in place of any old one, with stored questions. The rest is left empty. */
     fun make(id: String, categories: List<String>, rows: Int, bets: Int): Quiz? {
@@ -44,12 +50,12 @@ class BoardMaker(
     }
 
     /** Returns at once. The songs are prepared too, as for the rest of the quiz. */
-    fun startFillWithAi(id: String): Quiz? = maker.runJob("Fill board with AI", fillings, id, id) {
-        fillWithAi(id).also { maker.startFindSongs(id) }
+    fun startFillWithAi(id: String): Quiz? = maker.runJob("Fill board with AI", fillings, id, id) { report ->
+        fillWithAi(id, report).also { maker.startFindSongs(id) }
     }
 
     /** Writes and checks questions for the gaps, one difficulty at a time. What is done is kept if the AI fails. */
-    fun fillWithAi(id: String): Quiz? {
+    fun fillWithAi(id: String, report: (QuizMaker.AiStep) -> Unit = {}): Quiz? {
         val rejected = mutableListOf<Question>()
         for (difficulty in Difficulty.entries) {
             for (round in 1..ROUNDS) {
@@ -58,7 +64,9 @@ class BoardMaker(
                 if (needed.isEmpty()) break
                 val brief = quiz.brief.copy(categories = needed.keys.toList(), difficulty = difficulty, types = Board.TYPES)
                 // One more in each category, because some will not pass the check.
+                report(QuizMaker.AiStep.WRITING)
                 val written = writer.write(brief, quiz.answers, needed.mapValues { it.value + 1 }, rejected)
+                report(QuizMaker.AiStep.CHECKING)
                 val passed = checker.check(written)
                 rejected += written.filter { w -> passed.none { it.id == w.id } }
                 val stored = questions.addNew(passed).groupBy { it.category }
@@ -73,18 +81,33 @@ class BoardMaker(
         return quiz
     }
 
+    /** Puts a stored question in the same square at once if one fits. Otherwise the AI writes one in the background. */
+    fun startSwap(id: String, questionId: String): Quiz? =
+        swapFromStore(id, questionId)
+            ?: maker.runJob("Swap on board", swaps, id to questionId, id) { swap(id, questionId, it) }
+
     /** Puts another question in the same square. The AI writes one if no stored question fits. */
-    fun swap(id: String, questionId: String): Quiz? {
+    fun swap(id: String, questionId: String, report: (QuizMaker.AiStep) -> Unit = {}): Quiz? {
+        swapFromStore(id, questionId)?.let { return it }
         val quiz = quizzes.find(id)?.takeIf { questionId in it.board?.questionIds.orEmpty() } ?: return null
         val old = questions.find(questionId) ?: return null
         val brief = quiz.brief.copy(categories = listOf(old.category), difficulty = old.difficulty, types = Board.TYPES)
-        val new = candidates(quiz, old.category).closestTo(old.difficulty) ?: maker.writeForSwap(brief, quiz.answers, old)
-        return quizzes.update(id) { q ->
-            q.copy(
-                board = q.board?.mapSquares { if (it.questionId == questionId) it.copy(questionId = new.id) else it },
-                removedIds = q.removedIds + questionId,
-            )
-        }
+        return replace(id, questionId, maker.writeForSwap(brief, quiz.answers, old, report))
+    }
+
+    /** One at a time, so two swaps never choose the same question. Returns null if no stored question fits. */
+    @Synchronized
+    private fun swapFromStore(id: String, questionId: String): Quiz? {
+        val quiz = quizzes.find(id)?.takeIf { questionId in it.board?.questionIds.orEmpty() } ?: return null
+        val old = questions.find(questionId) ?: return null
+        return candidates(quiz, old.category).closestTo(old.difficulty)?.let { replace(id, questionId, it) }
+    }
+
+    private fun replace(id: String, oldId: String, new: Question): Quiz? = quizzes.update(id) { q ->
+        q.copy(
+            board = q.board?.mapSquares { if (it.questionId == oldId) it.copy(questionId = new.id) else it },
+            removedIds = q.removedIds + oldId,
+        )
     }
 
     fun setBet(id: String, questionId: String, bet: Boolean): Quiz? = quizzes.update(id) { q ->

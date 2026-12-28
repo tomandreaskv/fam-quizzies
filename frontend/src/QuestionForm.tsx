@@ -192,7 +192,7 @@ function Templates({ brief, onPick }: { brief: Brief; onPick: (template: FamilyT
   }, [brief.language])
 
   const suggestMore = () =>
-    run(t.working, async () => {
+    run(t.writingTemplates, async () => {
       const added = await api.newTemplates(brief.language, brief.audience)
       setTemplates([...added, ...templates])
       setFrom(0)
