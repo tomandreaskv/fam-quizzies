@@ -7,7 +7,7 @@ import { byCategory, isByCategory, pagesOf, printedKind, roundsOf, sheetKindsFor
 import { keptLineup } from './lineup'
 import { MAX_TEAMS } from './score'
 import { Status } from './Status'
-import { categoryName, useTexts, type Texts } from './texts'
+import { categoryName, SoloContext, useTexts, type Texts } from './texts'
 import { useTask } from './useTask'
 
 /** Loads the quiz with the categories together, so the numbers are the same on the sheets, in the editor and on the TV. */
@@ -20,7 +20,8 @@ export async function groupedQuiz(id: string): Promise<Quiz> {
 
 /** Answer sheets to print for each team, by category or for the whole quiz, and the right answers for the quizmaster. */
 export function Sheets({ id }: { id: string }) {
-  const t = useTexts()
+  const [solo, setSolo] = useState(false)
+  const t = useTexts(solo)
   const { busy, problem, run } = useTask()
   const [quiz, setQuiz] = useState<Quiz | null>(null)
   const [what, setWhat] = useState<'sheets' | 'key'>('sheets')
@@ -33,6 +34,7 @@ export function Sheets({ id }: { id: string }) {
       setQuiz(loaded)
       setChosenKind(printedKind(loaded.printedSheet))
       const kept = keptLineup(id)
+      setSolo((kept ?? loaded.game)?.solo ?? false)
       setCopies(String((kept ? (kept.solo ? loaded.brief.guests : kept.teams) : loaded.game?.teams)?.length || ''))
     })
     // Only when the screen opens.
@@ -57,41 +59,43 @@ export function Sheets({ id }: { id: string }) {
     })
 
   return (
-    <main className="page sheets-page">
-      <div className="sheets-intro">
-        <h1>{t.sheetsTitle}</h1>
-        <p>{t.sheetsHelp}</p>
-        <Choice label={t.whatToPrint} value={what} options={[{ value: 'sheets', text: t.sheetsTitle }, { value: 'key', text: t.answerKey }]} onChange={setWhat} />
-        <div>
-          {kinds.length > 1 && <Choice label={t.sheetKindTitle} value={kind} options={kinds.map((value) => ({ value, text: t.sheetKind[value] }))} onChange={setChosenKind} />}
-          <p className="soft scoring-help">{kinds.length > 1 ? t.sheetKindHelp[kind] : t.wholeAtEnd}</p>
-        </div>
-        {what === 'sheets' && (
-          <div className="field">
-            <label htmlFor="copies">{t.copies}</label>
-            <input id="copies" className="number" type="number" min={1} max={MAX_TEAMS} value={copies} onChange={(e) => setCopies(e.target.value)} />
-            <p className="soft">{kind === 'WHOLE' ? t.wholeCopiesHelp(pages.length, count ?? 0) : t.copiesHelp(rounds.length + (final ? 1 : 0), count ?? 0)}{final && ` ${t.keepFinalSheet}`}</p>
+    <SoloContext value={solo}>
+      <main className="page sheets-page">
+        <div className="sheets-intro">
+          <h1>{t.sheetsTitle}</h1>
+          <p>{t.sheetsHelp}</p>
+          <Choice label={t.whatToPrint} value={what} options={[{ value: 'sheets', text: t.sheetsTitle }, { value: 'key', text: t.answerKey }]} onChange={setWhat} />
+          <div>
+            {kinds.length > 1 && <Choice label={t.sheetKindTitle} value={kind} options={kinds.map((value) => ({ value, text: t.sheetKind[value] }))} onChange={setChosenKind} />}
+            <p className="soft scoring-help">{kinds.length > 1 ? t.sheetKindHelp[kind] : t.wholeAtEnd}</p>
           </div>
-        )}
-        <div className="row">
-          <button className="primary big" disabled={!!busy || !ready} onClick={print}>{what === 'key' ? t.printKey : t.printAll}</button>
-          <a className="button big" href={`#/quiz/${id}`}>{t.toQuiz}</a>
-          <a className="button big" href={`#/quiz/${id}/teams`}>{t.play}</a>
+          {what === 'sheets' && (
+            <div className="field">
+              <label htmlFor="copies">{t.copies}</label>
+              <input id="copies" className="number" type="number" min={1} max={MAX_TEAMS} value={copies} onChange={(e) => setCopies(e.target.value)} />
+              <p className="soft">{kind === 'WHOLE' ? t.wholeCopiesHelp(pages.length, count ?? 0) : t.copiesHelp(rounds.length + (final ? 1 : 0), count ?? 0)}{final && ` ${t.keepFinalSheet}`}</p>
+            </div>
+          )}
+          <div className="row">
+            <button className="primary big" disabled={!!busy || !ready} onClick={print}>{what === 'key' ? t.printKey : t.printAll}</button>
+            <a className="button big" href={`#/quiz/${id}`}>{t.toQuiz}</a>
+            <a className="button big" href={`#/quiz/${id}/teams`}>{t.play}</a>
+          </div>
+          <Status busy={busy} problem={problem} />
         </div>
-        <Status busy={busy} problem={problem} />
-      </div>
-      {kind === 'WHOLE' && (what === 'key'
-        ? <WholePage parts={rounds.map((round) => ({ round, complete: true }))} page={1} pages={1} bonuses={quiz.bonuses} isKey extraCopy={false} />
-        : copyNumbers.map((copy) => pages.map((parts, i) => (
-          <WholePage key={`${copy} ${i}`} parts={parts} page={i + 1} pages={pages.length} bonuses={quiz.bonuses} isKey={false} extraCopy={copy > 0} />
-        ))))}
-      {kind === 'CATEGORY' && rounds.map((round) => (
-        <Fragment key={round.category}>
-          {copyNumbers.map((copy) => <Sheet key={copy} round={round} bonuses={quiz.bonuses} isKey={what === 'key'} extraCopy={copy > 0} />)}
-        </Fragment>
-      ))}
-      {final && copyNumbers.map((copy) => <FinalSheet key={copy} question={final} isKey={what === 'key'} extraCopy={copy > 0} />)}
-    </main>
+        {kind === 'WHOLE' && (what === 'key'
+          ? <WholePage parts={rounds.map((round) => ({ round, complete: true }))} page={1} pages={1} bonuses={quiz.bonuses} isKey extraCopy={false} />
+          : copyNumbers.map((copy) => pages.map((parts, i) => (
+            <WholePage key={`${copy} ${i}`} parts={parts} page={i + 1} pages={pages.length} bonuses={quiz.bonuses} isKey={false} extraCopy={copy > 0} />
+          ))))}
+        {kind === 'CATEGORY' && rounds.map((round) => (
+          <Fragment key={round.category}>
+            {copyNumbers.map((copy) => <Sheet key={copy} round={round} bonuses={quiz.bonuses} isKey={what === 'key'} extraCopy={copy > 0} />)}
+          </Fragment>
+        ))}
+        {final && copyNumbers.map((copy) => <FinalSheet key={copy} question={final} isKey={what === 'key'} extraCopy={copy > 0} />)}
+      </main>
+    </SoloContext>
   )
 }
 

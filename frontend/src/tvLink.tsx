@@ -1,6 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Question } from './api'
 import type { Scene } from './scene'
+import { SoloContext } from './texts'
+
+/** With `solo`, everyone plays alone, and the texts on the TV do not speak of teams. */
+type Shown = Scene & { solo: boolean }
 
 /** Between the windows of one browser, so nothing goes through the server. */
 const CHANNEL = 'familyquiz-tv'
@@ -9,7 +13,7 @@ const PING_MS = 1500
 const MISSED = 2
 
 type Message =
-  | { from: 'control'; scene: Scene | null }
+  | { from: 'control'; scene: Shown | null }
   | { from: 'control'; ping: true }
   | { from: 'tv'; state: 'new' | 'closed' | 'window' | 'fullscreen' }
 
@@ -19,7 +23,7 @@ interface TvLink {
   tv: TvState
   /** The question on the screen with its answer, for the quizmaster only. */
   question: Question | null
-  show: (scene: Scene | null, question: Question | null) => void
+  show: (scene: Shown | null, question: Question | null) => void
 }
 
 const LinkContext = createContext<TvLink | null>(null)
@@ -31,7 +35,7 @@ export const useTvLink = () => useContext(LinkContext)
 export function TvControl({ children }: { children: ReactNode }) {
   const [tv, setTv] = useState<TvState>('closed')
   const [question, setQuestion] = useState<Question | null>(null)
-  const scene = useRef<Scene | null>(null)
+  const scene = useRef<Shown | null>(null)
   const channel = useRef<BroadcastChannel | null>(null)
 
   useEffect(() => {
@@ -63,7 +67,7 @@ export function TvControl({ children }: { children: ReactNode }) {
   const link = useMemo(() => ({
     tv,
     question,
-    show: (next: Scene | null, current: Question | null) => {
+    show: (next: Shown | null, current: Question | null) => {
       scene.current = next
       setQuestion(current)
       channel.current?.postMessage({ from: 'control', scene: next } satisfies Message)
@@ -75,7 +79,7 @@ export function TvControl({ children }: { children: ReactNode }) {
 /** Puts something on the TV while it is part of the control panel. Does nothing when the quiz is played in one window. */
 export function OnTv({ scene, question = null }: { scene: Scene; question?: Question | null }) {
   const show = useRef(useTvLink()?.show)
-  const content = JSON.stringify(scene)
+  const content = JSON.stringify({ ...scene, solo: useContext(SoloContext) } satisfies Shown)
   useEffect(() => {
     show.current?.(JSON.parse(content), question)
   }, [content, question])
@@ -83,8 +87,8 @@ export function OnTv({ scene, question = null }: { scene: Scene; question?: Ques
 }
 
 /** In the TV window. Gives what to show, or null when there is no quiz going on. */
-export function useScene(fullscreen: boolean): Scene | null {
-  const [scene, setScene] = useState<Scene | null>(null)
+export function useScene(fullscreen: boolean): Shown | null {
+  const [scene, setScene] = useState<Shown | null>(null)
   const state = useRef<TvState>('window')
   const channel = useRef<BroadcastChannel | null>(null)
 

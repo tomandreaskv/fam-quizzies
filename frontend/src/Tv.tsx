@@ -10,7 +10,7 @@ import type { SquareChange } from './board'
 import { TeamsBar } from './ScoreBar'
 import { Floating, ScoreMoment } from './ScoreMoment'
 import { Sofa } from './Sofa'
-import { useLanguage, useTexts } from './texts'
+import { SoloContext, useLanguage, useTexts } from './texts'
 import { useScene } from './tvLink'
 import { WheelDisc, WheelText } from './Wheel'
 
@@ -44,7 +44,7 @@ export function Tv() {
   }
   return (
     <div className={full ? 'tv full' : 'tv'} onClick={full ? undefined : fill}>
-      <SceneView scene={scene} />
+      <SoloContext value={!!scene?.solo}><SceneView scene={scene} /></SoloContext>
       {!full && <button className="tv-hint dark">{t.tv.clickToFill}</button>}
     </div>
   )

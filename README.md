@@ -89,6 +89,7 @@ before you start. One press chooses the same people as last time.
 Before the quiz starts you choose whether to play individually or in teams. The people you ticked are the players, or you put
 them on teams, one by one or at random. You can write more names there, and they count as having heard the questions too. Up to
 10 teams or players can take part. The people on a team are only shown on this screen.
+When everyone plays alone, the screens and the sheets speak of players instead of teams. Those texts are in `soloTexts.ts`.
 
 - You can also use questions that only some of the guests have heard. Those that the fewest have heard are used first.
 - The editor marks the questions someone has heard, so you can swap them. Swapping follows the same rule.

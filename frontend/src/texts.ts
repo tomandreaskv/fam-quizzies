@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { AllowedObstacle, Audience, Difficulty, Language, Obstacle, Problem, QuestionType, Reuse, Scoring, TiebreakMode, WheelField, InterludeKind } from './api'
 import type { SheetKind } from './rounds'
+import { SOLO_TEXTS } from './soloTexts.ts'
 import type { TvState } from './tvLink'
 import type { SoundProblem } from './useSound'
 
@@ -1271,7 +1272,21 @@ export const LanguageContext = createContext<Language>('nb')
 export const songProblem = (t: Texts, problem: SoundProblem) => (problem === 'FILE_FAILED' ? t.fileFailed : t.problem[problem])
 
 export const useLanguage = () => useContext(LanguageContext)
-export const useTexts = () => TEXTS[useLanguage()]
+
+const forSolo = (language: Language): Texts => {
+  const [t, solo] = [TEXTS[language], SOLO_TEXTS[language]]
+  return { ...t, ...solo, board: { ...t.board, ...solo.board }, wheelHint: { ...t.wheelHint, ...solo.wheelHint } }
+}
+export const TEXTS_FOR_SOLO: Record<Language, Texts> = { nb: forSolo('nb'), en: forSolo('en') }
+
+/** True around the screens of a quiz where everyone plays alone, so the texts do not speak of teams. */
+export const SoloContext = createContext(false)
+
+/** `solo` is only needed in the component that sets the SoloContext. */
+export function useTexts(solo?: boolean): Texts {
+  const around = useContext(SoloContext)
+  return (solo ?? around ? TEXTS_FOR_SOLO : TEXTS)[useLanguage()]
+}
 
 export const categoryName = (t: Texts, category: string) =>
   t.category[category] ?? category.charAt(0).toUpperCase() + category.slice(1)
