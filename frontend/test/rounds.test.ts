@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Game, Question } from '../src/api.ts'
-import { categoriesBeforeBreak, isByCategory, resumeSheetsAt, roundsOf, sheetLayout, splitFinal, stepsOf } from '../src/rounds.ts'
+import type { Question, Quiz } from '../src/api.ts'
+import { categoriesBeforeBreak, isByCategory, planOf, roundsOf, sheetLayout, splitFinal, stepsOf } from '../src/rounds.ts'
 
 const q = (id: string, category: string, type = 'TRUE_FALSE') => ({ id, category, type, options: [], number: null }) as unknown as Question
 const mixed = [q('1', 'music'), q('2', 'film'), q('3', 'music')]
@@ -17,18 +17,32 @@ test('each category comes together, with one number through the whole quiz', () 
 })
 
 test('no answer comes before the sheets in that category are handed in', () => {
-  assert.deepEqual(stepsOf(roundsOf(mixed), false).map((s) => s.kind), [
+  assert.deepEqual(stepsOf(roundsOf(mixed), { atEnd: false, points: true, hasFinal: false }).map((s) => s.kind), [
     'intro', 'question', 'question', 'collect', 'answer', 'answer', 'points', 'standings',
     'intro', 'question', 'collect', 'answer', 'points',
   ])
 })
 
-test('the quiz goes on after the last category with points', () => {
-  const steps = stepsOf(roundsOf(mixed), false)
-  const game = { roundPoints: [], points: [] } as unknown as Game
-  assert.equal(resumeSheetsAt(game, steps), 0)
-  assert.equal(resumeSheetsAt({ ...game, roundPoints: [{ teamId: 'a', category: 'music', points: 2 }] }, steps), 7)
-  assert.equal(resumeSheetsAt({ ...game, points: [{ teamId: 'a', questionId: '2', bonus: false }] }, steps), 13)
+test('the answers can wait until every category is done', () => {
+  const kinds = (hasFinal: boolean) => stepsOf(roundsOf(mixed), { atEnd: true, points: true, hasFinal }).map((s) => s.kind)
+  const all = ['intro', 'question', 'question', 'intro', 'question', 'collect', 'answer', 'answer', 'points', 'answer', 'points']
+  assert.deepEqual(kinds(false), all)
+  assert.deepEqual(kinds(true), [...all, 'standings'])
+})
+
+test('the rehearsal has the same order as the evening, without the screens that need teams', () => {
+  const twists = { interludes: [], wheelFields: [], dare: '', allIn: false }
+  const quiz = (part: object) =>
+    ({ questions: mixed.map((question) => ({ question })), scoring: 'SHEETS', twists, game: { scoring: 'SHEETS' }, ...part }) as unknown as Quiz
+  assert.deepEqual(planOf(quiz({}), true).steps!.map((s) => s.kind), [
+    'intro', 'question', 'question', 'collect', 'answer', 'answer', 'intro', 'question', 'collect', 'answer',
+  ])
+  assert.equal(planOf(quiz({ scoring: 'LIVE' }), true).steps, null)
+  // A quiz that has started keeps the way it was started with.
+  assert.equal(planOf(quiz({ scoring: 'LIVE' }), false).screens, 13)
+  const allIn = { ...twists, allIn: true }
+  assert.deepEqual(planOf(quiz({ twists: allIn }), true).final!.screens, ['bet', 'question', 'answer'])
+  assert.equal(planOf(quiz({ twists: allIn, game: null }), false).final, null)
 })
 
 test('the sheets are out of date when their layout changes, but not when only a text does', () => {
@@ -42,7 +56,7 @@ test('the sheets are out of date when their layout changes, but not when only a 
 test('with a final, the last question is played alone after the standings', () => {
   const { main, final } = splitFinal(mixed, true)
   assert.equal(final!.id, '3')
-  assert.equal(stepsOf(roundsOf(main), true).at(-1)!.kind, 'standings')
+  assert.equal(stepsOf(roundsOf(main), { atEnd: false, points: true, hasFinal: true }).at(-1)!.kind, 'standings')
   assert.deepEqual(splitFinal(mixed, false), { main: mixed, final: null })
   assert.notEqual(sheetLayout(mixed, [], true), sheetLayout(mixed, [], false))
 })

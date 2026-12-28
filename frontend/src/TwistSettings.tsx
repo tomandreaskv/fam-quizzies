@@ -3,8 +3,10 @@ import { MultiChoice } from './Choice'
 import { categoryName, useTexts } from './texts'
 
 /** The fun extras the quizmaster can turn on for a quiz. */
-export function TwistSettings({ twists, board, categories, disabled, onChange }: {
+export function TwistSettings({ twists, hasStandings, board, categories, disabled, onChange }: {
   twists: Twists
+  /** False when no answers come before the end. Then there is no team in last place, and nothing can come in between. */
+  hasStandings: boolean
   /** Where the Jeopardy board is made, and whether it is. */
   board: { link: string; made: boolean }
   /** The ones something can come after. */
@@ -13,6 +15,7 @@ export function TwistSettings({ twists, board, categories, disabled, onChange }:
   onChange: (twists: Twists) => void
 }) {
   const t = useTexts()
+  const breaks = hasStandings ? categories : []
   const kindAfter = (category: string) => twists.interludes.find((i) => i.afterCategory === category)?.kind ?? ''
   function choose(category: string, value: string) {
     const kind = INTERLUDES.find((k) => k === value)
@@ -25,9 +28,9 @@ export function TwistSettings({ twists, board, categories, disabled, onChange }:
       <p>{t.twistsHelp}</p>
       <fieldset disabled={disabled}>
         <h3>{t.interludes}</h3>
-        <p className="soft">{categories.length > 0 ? t.interludesHelp : t.noBreaks}</p>
+        <p className="soft">{!hasStandings ? t.interludesNeedStandings : categories.length > 0 ? t.interludesHelp : t.noBreaks}</p>
         <div className="interludes">
-          {categories.map((category) => (
+          {breaks.map((category) => (
             <label key={category}>
               {t.after(categoryName(t, category))}
               <select value={kindAfter(category)} onChange={(e) => choose(category, e.target.value)}>
@@ -37,13 +40,13 @@ export function TwistSettings({ twists, board, categories, disabled, onChange }:
             </label>
           ))}
         </div>
-        {categories.some((category) => kindAfter(category) === 'BOARD') && (
+        {breaks.some((category) => kindAfter(category) === 'BOARD') && (
           <p className="row board-link">
             {!board.made && <strong>{t.board.notMade}</strong>}
             <a className="button" href={board.link}>{board.made ? t.board.editLink : t.board.makeLink}</a>
           </p>
         )}
-        {categories.some((category) => kindAfter(category) === 'WHEEL') && (
+        {breaks.some((category) => kindAfter(category) === 'WHEEL') && (
           <div className="wheel-settings">
             <MultiChoice
               label={t.wheelFields}

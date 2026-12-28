@@ -285,6 +285,8 @@ class QuizMaker(
         return if (teams.isEmpty()) quiz else fillSpares(id)
     }
 
+    fun setScoring(id: String, scoring: Scoring): Quiz? = quizzes.update(id) { it.copy(scoring = scoring) }
+
     fun setTwists(id: String, twists: Twists): Quiz? = quizzes.update(id) { it.copy(twists = twists) }
 
     fun sheetPrinted(id: String, layout: String): Quiz? = quizzes.update(id) { it.copy(printedSheet = layout) }

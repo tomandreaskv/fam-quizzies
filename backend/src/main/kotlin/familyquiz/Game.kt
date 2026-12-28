@@ -30,13 +30,16 @@ data class Game(
     @field:Size(max = 200) val usedSpareIds: List<String> = emptyList(),
     /** The opened squares of the Jeopardy board, oldest first. */
     @field:Size(max = 100) val boardTurns: List<BoardTurn> = emptyList(),
+    /** The screen the quiz has come to, so it can go on from there. */
+    @field:Min(0) val position: Int = 0,
 )
 
 /**
  * With [SHEETS] the quiz is played one category at a time, everyone writes the answers on paper, and the answers are
- * shown when the sheets are handed in. With [LIVE] each answer is shown at once, and so are the points.
+ * shown when the sheets are handed in. With [SHEETS_AT_END] that is after the last category. With [LIVE] each answer is
+ * shown at once, and so are the points.
  */
-enum class Scoring { SHEETS, LIVE }
+enum class Scoring { SHEETS, SHEETS_AT_END, LIVE }
 
 /** A team, or one person playing alone. */
 data class Team(

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type Quiz, type Scoring, type Team } from './api'
-import { Choice } from './Choice'
+import { api, type Quiz, type Team } from './api'
 import { Icon } from './kind'
-import { resumeSheetsAt, screensOf, sheetLayout, sheetSteps } from './rounds'
-import { hasStarted, MAX_TEAMS, resumeAt, withTeams } from './score'
+import { planOf, sheetLayout } from './rounds'
+import { hasStarted, MAX_TEAMS, withTeams } from './score'
+import { ScoringChoice } from './ScoringChoice'
 import { groupedQuiz } from './Sheets'
 import { Sofa } from './Sofa'
 import { Status } from './Status'
@@ -17,7 +17,6 @@ export function Teams({ id }: { id: string }) {
   const [quiz, setQuiz] = useState<Quiz | null>(null)
   const [teams, setTeams] = useState<Team[]>([])
   const [name, setName] = useState('')
-  const [scoring, setScoring] = useState<Scoring>('SHEETS')
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -25,7 +24,6 @@ export function Teams({ id }: { id: string }) {
       const loaded = await api.quiz(id)
       setQuiz(loaded)
       setTeams(loaded.game?.teams ?? [])
-      setScoring(loaded.game?.scoring ?? 'SHEETS')
     })
     // Only when the screen opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -49,8 +47,8 @@ export function Teams({ id }: { id: string }) {
   const start = (who: Team[]) =>
     run(t.working, async () => {
       // Sheets, interludes and the final all need each category to be played in one go.
-      const { interludes, allIn } = quiz!.twists
-      if (who.length > 0 && (scoring === 'SHEETS' || interludes.length > 0 || allIn)) await groupedQuiz(id)
+      const { scoring, twists: { interludes, allIn } } = quiz!
+      if (scoring !== 'LIVE' || (who.length > 0 && (interludes.length > 0 || allIn))) await groupedQuiz(id)
       await api.start(id, who.map((team) => ({ ...team, adjustment: 0 })), scoring)
       open(0)
     })
@@ -59,13 +57,7 @@ export function Teams({ id }: { id: string }) {
       if (!game || !quiz) return
       const changed = withTeams(game, named)
       await api.saveGame(id, changed)
-      open(
-        changed.bets.length > 0
-          ? screensOf(quiz, game.scoring)
-          : game.scoring === 'SHEETS'
-            ? resumeSheetsAt(changed, sheetSteps(quiz))
-            : resumeAt(changed, questions.map((q) => q.id)),
-      )
+      open(Math.min(changed.position, planOf(quiz, false).screens))
     })
 
   return (
@@ -116,21 +108,11 @@ export function Teams({ id }: { id: string }) {
                 ))}
               </ul>
             )}
-            {!game && (
-              <div>
-                <Choice
-                  label={t.scoringTitle}
-                  value={scoring}
-                  options={[{ value: 'SHEETS', text: t.scoring.SHEETS }, { value: 'LIVE', text: t.scoring.LIVE }]}
-                  onChange={setScoring}
-                />
-                <p className="soft scoring-help">
-                  {t.scoringHelp[scoring]}{' '}
-                  {scoring === 'SHEETS' && <a href={`#/quiz/${id}/sheets`}>{t.printSheets}</a>}
-                </p>
-              </div>
-            )}
-            {scoring === 'SHEETS' && outdated && <p className="error" role="alert">{t.sheetsOutdated}</p>}
+            <div>
+              <ScoringChoice quiz={quiz} onChange={(scoring) => run(t.working, async () => setQuiz(await api.setScoring(id, scoring)))} />
+              {game && game.scoring !== quiz.scoring && <p className="scoring-help" role="status">{t.scoringOnRestart}</p>}
+            </div>
+            {(game ?? quiz).scoring !== 'LIVE' && outdated && <p className="error" role="alert">{t.sheetsOutdated}</p>}
             <div className="row">
               {game ? (
                 <>
@@ -140,7 +122,7 @@ export function Teams({ id }: { id: string }) {
               ) : (
                 <>
                   <button className="primary big" disabled={!ready} onClick={() => start(named)}>{t.startQuiz}</button>
-                  <button className="big" disabled={!!busy} onClick={() => start([])}>{t.playWithoutPoints}</button>
+                  <button className="big" disabled={!!busy || !quiz} onClick={() => start([])}>{t.playWithoutPoints}</button>
                 </>
               )}
             </div>

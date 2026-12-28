@@ -7,6 +7,7 @@ import { Blocks, Icon, kindName, kindOf } from './kind'
 import { Listen } from './Listen'
 import { QuestionForm } from './QuestionForm'
 import { categoriesBeforeBreak } from './rounds'
+import { ScoringChoice } from './ScoringChoice'
 import { Songs } from './Songs'
 import { Status } from './Status'
 import { useTexts } from './texts'
@@ -212,7 +213,14 @@ export function Editor({ id }: { id: string }) {
         <Songs quiz={quiz} locked={locked} onClipSeconds={(seconds) => arrange(ids, brief.title, seconds)} onChange={(work) => change(t.working, work)} />
       )}
 
+      <section className="page twists">
+        <fieldset disabled={locked}>
+          <ScoringChoice quiz={quiz} onChange={(scoring) => change(t.working, () => api.setScoring(id, scoring))} />
+        </fieldset>
+      </section>
+
       <TwistSettings
+        hasStandings={quiz.scoring !== 'SHEETS_AT_END'}
         twists={quiz.twists}
         board={{ link: `#/quiz/${id}/board`, made: quiz.board !== null }}
         categories={categoriesBeforeBreak(quiz.questions.map((q) => q.question), quiz.twists.allIn)}

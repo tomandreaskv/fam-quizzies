@@ -74,13 +74,15 @@ last name. To remove the options from a question you already have, edit it and c
 
 ## Points, bonus and tie-breaks
 
-Write the teams or players when you start, and choose how to collect points:
+Choose when the answers come, in the editor or when you write the teams. The dress rehearsal follows the same order:
 
-- **With answer sheets.** Say how many teams there are, and print them all at once, one for each
+- **Answer sheets, after each category.** This is what you get if you choose nothing. Say how many teams there are, and print them all at once, one for each
   team and category. The sheets show the numbers, but not the
   questions. The quiz is played one category at a time, and the answers come when the sheets are handed in. You enter one
   total per team, and their numbers in closest wins, where the quiz finds the closest. There is an answer key to print too.
-- **After each question.** The answer comes at once, and you press the ones who were right.
+- **Answer sheets, at the very end.** All the categories are asked first. Then the answers and points come one category at a
+  time. There are no standings along the way, so nothing can come between the categories.
+- **No sheets, after each question.** The answer comes at once, and you press the ones who were right.
 
 Printing the sheets puts the questions in order by category. If the quiz changes afterwards, you are told to print again.
 The standings are saved as you go, so a reload loses nothing.

@@ -62,6 +62,8 @@ data class Quiz(
     val removedIds: List<String> = emptyList(),
     val notes: List<Note> = emptyList(),
     val bonuses: List<Bonus> = emptyList(),
+    /** How it will be played, also in the rehearsal. The [game] keeps the one it was started with. */
+    val scoring: Scoring = Scoring.SHEETS,
     val twists: Twists = Twists(),
     /** Questions kept for a tie-break. They are not part of the quiz itself. */
     val spareIds: List<String> = emptyList(),

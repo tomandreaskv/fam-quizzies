@@ -177,6 +177,7 @@ input.number { width: 130px; font-weight: 700; }
 .rehearsal .stage { --u: min((100vw - 360px) / 1920, 100vh / 1080); flex: 1; min-width: 0; }
 .rehearsal aside { flex: 0 0 360px; min-height: 100vh; padding: 20px 24px; display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
 .rehearsal aside textarea { min-height: 0; height: 84px; }
+.rehearsal summary { cursor: pointer; font-weight: 700; }
 .rehearsal .leave { margin-top: auto; display: grid; gap: 12px; }
 .reviews { list-style: none; margin: 0; padding: 0; }
 .reviews > li { display: flex; flex-wrap: wrap; gap: 16px 20px; padding: 28px 0; border-bottom: 2px solid var(--line); }

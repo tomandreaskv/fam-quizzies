@@ -10,33 +10,39 @@ import { categoryName, useLanguage, useTexts } from './texts'
 
 interface Props {
   quiz: Quiz
-  game: Game
+  /** Null in the rehearsal, and when nobody counts points. */
+  game: Game | null
   steps: Step[]
   index: number
   to: (index: number) => string
+  /** The button that goes on from here. */
+  next: (text: string) => ReactNode
   editTeams: string
   onChange: (game: Game) => void
 }
 
-/** The quiz with answer sheets. All the questions in a category, then all the answers, and then one total per team. */
-export function SheetPlay({ quiz, game, steps, index, to, editTeams, onChange }: Props) {
+/**
+ * The quiz with answer sheets. All the questions in a category, then all the answers, and then one total per team. Or
+ * all the categories first, and the answers at the end.
+ */
+export function SheetPlay({ quiz, game, steps, index, to, next, editTeams, onChange }: Props) {
   const t = useTexts()
   const step = steps[index]
   const { round } = step
   const name = categoryName(t, round.category)
   const previous = index > 0 && <a className="previous" href={to(index - 1)}>{t.previous}</a>
-  const next = (text: string) => <a className="next" href={to(index + 1)}>{text}</a>
+  const following = steps[index + 1]
 
-  if (step.kind === 'standings') {
+  if (game && step.kind === 'standings') {
     return <Scoreboard game={game} quiz={quiz} interlude={interludeAfter(quiz, round.category)} busy={false} previous={to(index - 1)} midway={{ next: to(index + 1) }} editTeams={editTeams} onChange={onChange} />
   }
 
-  if (step.kind === 'points') {
+  if (game && step.kind === 'points') {
     return (
       <RoundPoints key={round.category} game={game} round={round} name={name} onChange={onChange}>
         <a className="previous" href={editTeams}>{t.changeTeams}</a>
         {previous}
-        {next(index === steps.length - 1 ? t.toResult : t.toStandings)}
+        {next(!following ? t.toResult : following.kind === 'standings' ? t.toStandings : t.nextCategory)}
       </RoundPoints>
     )
   }
@@ -48,7 +54,7 @@ export function SheetPlay({ quiz, game, steps, index, to, editTeams, onChange }:
       <main className={`stage between kind-${kindOf(round.questions[0].question)}`}>
         <div className="round">
           <h1 className="huge">{intro ? name : t.collectTitle}</h1>
-          <p>{intro ? t.roundIntro(first, last) : t.collectHelp(name)}</p>
+          <p>{intro ? t.roundIntro(first, last) : following?.round === round ? t.collectHelp(name) : t.collectAllHelp}</p>
           <div className="stage-bottom"><div /><div>{previous}{next(intro ? t.startRound : t.showAnswers)}</div></div>
         </div>
       </main>
@@ -59,8 +65,13 @@ export function SheetPlay({ quiz, game, steps, index, to, editTeams, onChange }:
   const asking = step.kind === 'question'
   const item = quiz.questions.find((q) => q.question.id === question.id)!
   const bonus = quiz.bonuses.find((b) => b.questionId === question.id)
-  const on = game.activeBonusIds.includes(question.id)
-  const nextKind = steps[index + 1].kind
+  const on = !!game?.activeBonusIds.includes(question.id)
+  const goOn = asking
+    ? following.kind === 'question' ? t.next : t.endRound
+    : following?.kind === 'answer' ? t.nextAnswer
+    : following?.kind === 'points' ? t.toPoints
+    : following ? t.nextCategory
+    : t.goOn
   return (
     <main className={`stage kind-${kindOf(question)}`}>
       <div className="stage-top">
@@ -73,13 +84,13 @@ export function SheetPlay({ quiz, game, steps, index, to, editTeams, onChange }:
         player={item.player}
         clipSeconds={quiz.brief.clipSeconds}
         sheet={asking ? 'ask' : 'answer'}
-        extra={bonus && (asking || on) && (
+        extra={game && bonus && (asking || on) && (
           <button className={`bonus${bonus.text.length > 60 ? ' long' : ''}`} aria-pressed={on} onClick={() => onChange(toggleBonus(game, question.id))}>
             {on ? bonusText(t, bonus, !asking) : t.turnOnBonus}
           </button>
         )}
         previous={previous}
-        next={next(asking ? (nextKind === 'collect' ? t.endRound : t.next) : nextKind === 'points' ? t.toPoints : t.nextAnswer)}
+        next={next(goOn)}
       />
     </main>
   )

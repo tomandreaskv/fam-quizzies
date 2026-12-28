@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { answerText } from './answer'
 import type { Game, Question, Quiz } from './api'
 import { Round } from './Round'
@@ -8,19 +9,21 @@ import { categoryName, useTexts } from './texts'
 
 interface Props {
   quiz: Quiz
-  game: Game
+  /** Null in the rehearsal, where there are no teams to bet. */
+  game: Game | null
   question: Question
   screen: FinalScreen
   index: number
   to: (index: number) => string
+  /** The button that goes on from here. */
+  next: (text: string) => ReactNode
   onChange: (game: Game) => void
 }
 
 /** All or nothing. The teams see the category and bet some of their points before they see the question. */
-export function Final({ quiz, game, question, screen, index, to, onChange }: Props) {
+export function Final({ quiz, game, question, screen, index, to, next, onChange }: Props) {
   const t = useTexts()
   const previous = index > 0 && <a className="previous" href={to(index - 1)}>{t.previous}</a>
-  const next = (text: string) => <a className="next" href={to(index + 1)}>{text}</a>
 
   if (screen === 'bet') {
     return (
@@ -30,7 +33,7 @@ export function Final({ quiz, game, question, screen, index, to, onChange }: Pro
           <p className="final-category">{t.finalCategory(categoryName(t, question.category))}</p>
           <p>{t.betHelp}</p>
           <ul className="bet-limits">
-            {game.teams.map((team) => (
+            {game?.teams.map((team) => (
               <li key={team.id}><span className="team-name">{team.name}</span><strong>{t.upTo(maxBet(game, team))}</strong></li>
             ))}
           </ul>
@@ -40,7 +43,7 @@ export function Final({ quiz, game, question, screen, index, to, onChange }: Pro
     )
   }
 
-  if (screen === 'settle') {
+  if (game && screen === 'settle') {
     return (
       <main className="stage scored kind-final">
         <div className="round">

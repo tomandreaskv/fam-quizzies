@@ -106,6 +106,8 @@ export interface Quiz {
   bonuses: Bonus[]
   /** The AI at work on a bonus, by the id of the question. */
   writingBonuses: Record<string, AiJob>
+  /** How it will be played, also in the rehearsal. The game keeps the one it was started with. */
+  scoring: Scoring
   twists: Twists
   /** Questions kept for a tie-break. */
   spares: Question[]
@@ -185,7 +187,8 @@ export interface Bet {
 }
 
 /** With sheets the answers are written on paper, and shown when a category is done. Live, each one is shown at once. */
-export type Scoring = 'SHEETS' | 'LIVE'
+export const SCORINGS = ['SHEETS', 'SHEETS_AT_END', 'LIVE'] as const
+export type Scoring = (typeof SCORINGS)[number]
 
 export interface Game {
   scoring: Scoring
@@ -198,6 +201,8 @@ export interface Game {
   activeBonusIds: string[]
   tiebreaks: Tiebreak[]
   usedSpareIds: string[]
+  /** The screen the quiz has come to. */
+  position: number
   /** The opened squares of the Jeopardy board, oldest first. */
   boardTurns: BoardTurn[]
   spins: Spin[]
@@ -276,6 +281,7 @@ export const api = {
   acceptBonus: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/bonuses/${questionId}/accept`),
   refuseBonus: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/bonuses/${questionId}/refuse`),
   removeBonus: (id: string, questionId: string) => call<Quiz>('DELETE', `/quizzes/${id}/bonuses/${questionId}`),
+  setScoring: (id: string, scoring: Scoring) => call<Quiz>('PUT', `/quizzes/${id}/scoring`, { scoring }),
   setTwists: (id: string, twists: Twists) => call<Quiz>('PUT', `/quizzes/${id}/twists`, twists),
   fillSpares: (id: string) => call<Quiz>('POST', `/quizzes/${id}/spares`),
   removeSpare: (id: string, questionId: string) => call<Quiz>('DELETE', `/quizzes/${id}/spares/${questionId}`),
