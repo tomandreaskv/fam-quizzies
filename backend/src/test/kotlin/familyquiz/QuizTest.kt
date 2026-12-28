@@ -32,6 +32,36 @@ class QuizTest {
     }
 
     @Test
+    fun `the quizmaster decides how many questions each category gets, from the store and from the AI`() {
+        val shares = mapOf("music" to 12, "science" to 4, "film" to 3, "norway" to 1)
+        val brief = brief(shares.keys.toList(), count = 20).copy(shares = shares)
+
+        val stored = app.fromStore(brief)
+        assertThat(app.categoriesOf(stored)).isEqualTo(shares)
+        assertThat(app.maker.stock(brief).categories.map { it.wanted }).containsExactly(12, 4, 3, 1)
+        assertThat(app.maker.stock(brief).categories).allMatch { it.available >= it.stored }
+
+        // What is taken out comes back in the same category.
+        val music = stored.questionIds.first { app.questions.find(it)!!.category == "music" }
+        app.quizzes.update(stored.id) { it.copy(questionIds = it.questionIds - music) }
+        assertThat(app.categoriesOf(app.maker.fillFromStore(stored.id)!!)).isEqualTo(shares)
+
+        val written = app.withAi(brief(listOf("football", "music"), count = 6).copy(shares = mapOf("football" to 5, "music" to 1), reuse = Reuse.NONE))
+        assertThat(app.categoriesOf(written)).isEqualTo(mapOf("football" to 5, "music" to 1))
+    }
+
+    @Test
+    fun `shares are divided over any number of questions, and are the same for all without a choice`() {
+        val brief = brief(listOf("music", "film", "norway"), count = 10)
+        assertThat(brief.split()).isEqualTo(mapOf("music" to 4, "film" to 3, "norway" to 3))
+        val chosen = brief.copy(shares = mapOf("music" to 7, "film" to 2, "norway" to 1))
+        assertThat(chosen.split()).isEqualTo(mapOf("music" to 7, "film" to 2, "norway" to 1))
+        assertThat(chosen.split(5).values.sum()).isEqualTo(5)
+        assertThat(chosen.split(0).values).containsOnly(0)
+        assertThat(brief(listOf("Romfart"), count = 3).copy(shares = mapOf("Romfart" to 3)).canonical().split().values).containsExactly(3)
+    }
+
+    @Test
     fun `categories without stored questions can be filled from others, and an edited question still counts`() {
         val quiz = app.fromStore(brief(listOf("lofoten", "norway"), count = 12))
         assertThat(app.categoriesOf(quiz)).isEqualTo(mapOf("norway" to 6))

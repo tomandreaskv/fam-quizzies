@@ -17,6 +17,8 @@ export interface Brief {
   reuse: Reuse
   /** Names. Never sent to the AI. */
   guests: string[]
+  /** How many questions each category gets. Empty means the same for all. */
+  shares: Record<string, number>
 }
 
 /**
@@ -28,7 +30,7 @@ export type Reuse = (typeof REUSES)[number]
 
 /** What a quiz can get from the stored questions. `playedRecently` more would fit if they had not been played. */
 export interface Stock {
-  categories: { category: string; wanted: number; stored: number }[]
+  categories: { category: string; wanted: number; stored: number; available: number }[]
   playedRecently: number
   /** How many stored questions about the categories the guests have heard. Null without guests. */
   heard: { byNobody: number; bySome: number; byEveryone: number; unknown: number } | null

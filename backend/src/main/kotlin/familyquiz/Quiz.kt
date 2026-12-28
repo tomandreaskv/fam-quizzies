@@ -30,7 +30,25 @@ data class Brief(
     val reuse: Reuse = Reuse.UNPLAYED,
     /** The names of those who will be there. Never sent to the AI or logged. */
     @field:Size(max = 60) val guests: List<@NotBlank @Size(max = 40) String> = emptyList(),
-)
+    /** How many of the questions each category gets, compared with the others. Empty means the same for all. */
+    @field:Size(max = 8) val shares: Map<@NotBlank @Size(max = 40) String, @Min(0) @Max(30) Int> = emptyMap(),
+) {
+    /** [total] questions divided by [shares]. What is left after rounding down goes to those that lost the most. */
+    fun split(total: Int = count): Map<String, Int> {
+        val weights = categories.associateWith { if (shares.isEmpty()) 1 else shares[it] ?: 0 }
+        val sum = weights.values.sum()
+        if (sum == 0) return copy(shares = emptyMap()).split(total)
+        val split = weights.mapValues { (_, weight) -> maxOf(0, total) * weight / sum }
+        val first = categories.sortedByDescending { maxOf(0, total) * weights.getValue(it) % sum }.take(maxOf(0, total) - split.values.sum())
+        return split.mapValues { (category, n) -> if (category in first) n + 1 else n }
+    }
+
+    /** With one name for each theme, so "Romfart" and "verdensrommet" become the same category. */
+    fun canonical(): Brief = copy(
+        categories = categories.map(Themes::canonical).distinct(),
+        shares = shares.entries.groupBy({ Themes.canonical(it.key) }, { it.value }).mapValues { it.value.sum() },
+    )
+}
 
 data class Answer(val question: String, val answer: String)
 

@@ -30,7 +30,8 @@ class QuizMaker(
      * [heard] is null if the brief has no guests.
      */
     data class Stock(val categories: List<Category>, val playedRecently: Int, val heard: QuestionStore.Heard? = null) {
-        data class Category(val category: String, val wanted: Int, val stored: Int)
+        /** [available] is how many it could get at most, if the others left the ones they share. */
+        data class Category(val category: String, val wanted: Int, val stored: Int, val available: Int)
     }
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -107,11 +108,11 @@ class QuizMaker(
 
     /** Saves an empty quiz. It is filled in a second step, so nothing the quizmaster typed is lost if the AI fails. */
     fun create(brief: Brief, answers: List<Answer>): Quiz {
-        val categories = brief.categories.map(Themes::canonical).distinct()
-        questions.showCategories(categories)
+        val canonical = brief.canonical()
+        questions.showCategories(canonical.categories)
         return quizzes.add(
             Quiz(
-                UUID.randomUUID().toString(), brief.copy(categories = categories, guests = sameSpelling(brief.guests)), answers,
+                UUID.randomUUID().toString(), canonical.copy(guests = sameSpelling(brief.guests)), answers,
                 createdAt = clock.instant(),
             ),
         )
@@ -176,23 +177,25 @@ class QuizMaker(
     }
 
     /** What a quiz with this brief can get from the store, in the order of the categories. */
-    fun stock(brief: Brief): Stock {
-        val categories = brief.categories.map(Themes::canonical).distinct()
-        val wanted = spread(categories, brief.count, emptyMap())
+    fun stock(form: Brief): Stock {
+        val brief = form.canonical()
+        val categories = brief.categories
+        val wanted = brief.split()
         val fromStore = when (brief.reuse) {
             Reuse.UNPLAYED, Reuse.PLAYED_TOO -> wanted
-            Reuse.HALF -> spread(categories, brief.count / 2, emptyMap())
+            Reuse.HALF -> brief.split(brief.count / 2)
             Reuse.NONE -> emptyMap()
         }
         fun stored(reuse: Reuse) =
-            questions.candidates(brief.copy(categories = categories, reuse = reuse), emptyList()).upTo(fromStore).groupingBy { it.category }.eachCount()
+            questions.candidates(brief.copy(reuse = reuse), emptyList()).upTo(fromStore).groupingBy { it.category }.eachCount()
 
         val stored = stored(brief.reuse)
+        val available = questions.candidates(brief, emptyList()).groupingBy { it.category }.eachCount()
         val alsoPlayed = if (brief.reuse == Reuse.UNPLAYED && brief.guests.isEmpty()) stored(Reuse.PLAYED_TOO) else stored
         return Stock(
-            categories.map { Stock.Category(it, wanted.getValue(it), stored[it] ?: 0) },
+            categories.map { Stock.Category(it, wanted.getValue(it), stored[it] ?: 0, available[it] ?: 0) },
             alsoPlayed.values.sum() - stored.values.sum(),
-            if (brief.guests.isEmpty()) null else questions.heard(brief.copy(categories = categories)),
+            if (brief.guests.isEmpty()) null else questions.heard(brief),
         )
     }
 
@@ -586,10 +589,10 @@ class QuizMaker(
             added.filter { questions.find(it.id)?.category != it.category }.associate { it.id to it.category },
     )
 
-    /** How many more questions each category should get, spread evenly over the categories asked for. */
+    /** How many more questions each category should get, so that the quiz ends up divided as the quizmaster chose. */
     private fun needed(quiz: Quiz): Map<String, Int> {
         val used = questions.findUsable(quiz.questionIds).filter { it.category != FAMILY_CATEGORY }.map(quiz::themed)
-        return spread(quiz.brief.categories, quiz.brief.count - used.size, used.groupingBy { it.category }.eachCount())
+        return missing(quiz.brief.split(), quiz.brief.count - used.size, used.groupingBy { it.category }.eachCount())
     }
 
     /** Like [needed], but at most half of the quiz is stored questions if the quizmaster asked for that. */
@@ -597,15 +600,16 @@ class QuizMaker(
         val needed = needed(quiz)
         if (quiz.brief.reuse != Reuse.HALF) return needed
         val stored = questions.findUsable(quiz.questionIds).filter { !it.personal && !quiz.isNew(it) }.map(quiz::themed)
-        val half = spread(quiz.brief.categories, quiz.brief.count / 2 - stored.size, stored.groupingBy { it.category }.eachCount())
+        val half = missing(quiz.brief.split(quiz.brief.count / 2), quiz.brief.count / 2 - stored.size, stored.groupingBy { it.category }.eachCount())
         return needed.mapValues { (category, n) -> minOf(n, half.getValue(category)) }
     }
 
-    private fun spread(categories: List<String>, count: Int, inCategory: Map<String, Int>): Map<String, Int> {
-        val needed = categories.associateWith { 0 }.toMutableMap()
+    /** Divides [count] more questions, one at a time to the category that is furthest from what it should have. */
+    private fun missing(split: Map<String, Int>, count: Int, inCategory: Map<String, Int>): Map<String, Int> {
+        val needed = split.mapValues { 0 }.toMutableMap()
         repeat(maxOf(0, count)) {
-            val smallest = needed.keys.minBy { (inCategory[it] ?: 0) + needed.getValue(it) }
-            needed.merge(smallest, 1, Int::plus)
+            val furthest = needed.keys.maxBy { split.getValue(it) - (inCategory[it] ?: 0) - needed.getValue(it) }
+            needed.merge(furthest, 1, Int::plus)
         }
         return needed
     }

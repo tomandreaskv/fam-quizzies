@@ -3,6 +3,8 @@ import { api, QUESTION_TYPES, REUSES, type Answer, type Audience, type Brief, ty
 import { Choice, MultiChoice } from './Choice'
 import { GuestPicker } from './GuestPicker'
 import { Icon, kindOf } from './kind'
+import { splitOf } from './split'
+import { SplitBar } from './SplitBar'
 import { Status } from './Status'
 import { categoryName, useLanguage, useTexts } from './texts'
 import { useTask } from './useTask'
@@ -17,7 +19,7 @@ export function Create() {
   const [known, setKnown] = useState(DEFAULT_CATEGORIES)
   const [ownCategory, setOwnCategory] = useState<string | null>(null)
   const [followUps, setFollowUps] = useState<FollowUp[] | null>(null)
-  const [brief, setBrief] = useState<Brief>({
+  const [form, setForm] = useState<Brief>({
     title: '',
     occasion: '',
     categories: DEFAULT_CATEGORIES,
@@ -29,9 +31,15 @@ export function Create() {
     clipSeconds: 20,
     reuse: 'UNPLAYED',
     guests: [],
+    shares: {},
   })
+  // The form keeps the shares as they were chosen, so that nothing is lost while a new number is typed. The quiz gets the
+  // numbers that are on the screen.
+  const split = splitOf(form.categories, form.count, form.shares)
+  const divided = Object.keys(form.shares).length > 0
+  const brief: Brief = { ...form, shares: divided ? Object.fromEntries(form.categories.map((c, i) => [c, split[i]])) : {} }
   const stock = useStock(brief)
-  const change = (part: Partial<Brief>) => setBrief({ ...brief, ...part })
+  const change = (part: Partial<Brief>) => setForm({ ...form, ...part })
 
   useEffect(() => {
     // The default categories are enough if this fails.
@@ -50,7 +58,7 @@ export function Create() {
     run(t.working, async () => {
       await api.hideCategory(name)
       setKnown((k) => k.filter((c) => c !== name))
-      setBrief((b) => ({ ...b, categories: b.categories.filter((c) => c !== name) }))
+      setForm((b) => ({ ...b, categories: b.categories.filter((c) => c !== name) }))
     })
 
   const makeWithAi = (answers: Answer[]) =>
@@ -185,6 +193,15 @@ export function Create() {
             />
           </div>
         </div>
+        {brief.categories.length > 1 && brief.count > brief.categories.length && brief.count <= 30 && (
+          <SplitBar
+            categories={brief.categories}
+            split={split}
+            stock={brief.reuse === 'NONE' ? null : stock}
+            onChange={(next) => change({ shares: Object.fromEntries(brief.categories.map((c, i) => [c, next[i]])) })}
+            onEven={divided ? () => change({ shares: {} }) : undefined}
+          />
+        )}
         <div>
           <GuestPicker label={t.guests.title} guests={brief.guests} onChange={(guests) => change({ guests })} />
           <p className="soft stock">{t.guests.help}</p>
@@ -290,7 +307,7 @@ function FollowUps({ brief, followUps, busy, status, onAnswer, onFromStore, onBa
         </div>
         <div className="side-card white">
           <h2>{brief.title}</h2>
-          <p>{brief.categories.map((c) => categoryName(t, c)).join(', ')}. {t.questionCount(brief.count)}.</p>
+          <p>{brief.categories.map((c) => (brief.shares[c] === undefined ? categoryName(t, c) : `${categoryName(t, c)} ${brief.shares[c]}`)).join(', ')}. {t.questionCount(brief.count)}.</p>
           <button type="button" className="link" disabled={!!busy} onClick={onBack}>{t.change}</button>
         </div>
       </section>

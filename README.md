@@ -3,7 +3,8 @@
 Make a quiz for a specific evening and group of people, look it over, and play it later. The screens and the questions
 are in Norwegian by default, and also available in English.
 
-1. Describe the evening and choose categories, players and types of question.
+1. Describe the evening and choose categories, players and types of question. Drag the bar under "Fordeling" to give some
+   categories more questions than others.
 2. The AI asks a few follow-up questions, picks stored questions that fit, and writes new ones.
 3. A second AI checks every new question against web sources.
 4. You reorder, swap, edit or remove questions, and add your own about the family.
