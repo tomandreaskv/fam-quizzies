@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { activeBonus, answerText } from './answer'
 import { api, type Game, type Question, type Quiz, type Tiebreak, type TiebreakMode } from './api'
 import { BonusButton } from './BonusButton'
@@ -17,7 +17,7 @@ import { Scoreboard } from './Scoreboard'
 import { coverOfRound, SheetPlay } from './SheetPlay'
 import { SongStart } from './SongStart'
 import { Status } from './Status'
-import { categoryName, useTexts } from './texts'
+import { categoryName, SoloContext, useTexts } from './texts'
 import { OnTv } from './tvLink'
 import { useGame } from './useGame'
 import { useKept } from './useKept'
@@ -36,11 +36,20 @@ interface Props {
 }
 
 /** Plays a saved quiz, one question at a time. It never uses the AI. */
-export function Play({ id, index, mode }: Props) {
+export function Play(props: Props) {
+  const [quiz, setQuiz] = useState<Quiz | null>(null)
+  return <SoloContext value={!!quiz?.game?.solo}><Screens {...props} quiz={quiz} setQuiz={setQuiz} /></SoloContext>
+}
+
+interface ScreensProps extends Props {
+  quiz: Quiz | null
+  setQuiz: Dispatch<SetStateAction<Quiz | null>>
+}
+
+function Screens({ id, index, mode, quiz, setQuiz }: ScreensProps) {
   const rehearsal = mode === 'rehearse'
   const t = useTexts()
   const { busy, problem, run, statusAt } = useTask()
-  const [quiz, setQuiz] = useState<Quiz | null>(null)
   const comments = useComments(id, setQuiz)
   /** The position of the question whose answer is on the screen, and of the one the standings were opened from. */
   const [revealedAt, setRevealedAt] = useKept<number | null>(`revealed-at-${id}`, null)

@@ -11,15 +11,15 @@ import { ScoringChoice } from './ScoringChoice'
 import { groupedQuiz } from './Sheets'
 import { Sofa } from './Sofa'
 import { Status } from './Status'
-import { useTexts } from './texts'
+import { SoloContext, useTexts } from './texts'
 import { useTask } from './useTask'
 
 /** Where the quizmaster writes who is playing, before the quiz or when someone comes late. */
 export function Teams({ id }: { id: string }) {
-  const t = useTexts()
   const { busy, problem, run, statusAt } = useTask()
   const [quiz, setQuiz] = useState<Quiz | null>(null)
   const [solo, setSolo] = useState(false)
+  const t = useTexts(solo)
   const [teams, setTeams] = useState<Team[]>([])
   const [test, setTest] = useState(false)
   const [screens, setScreens] = useState(() => (localStorage.getItem('screens') === 'one' ? 'one' : 'two'))
@@ -161,7 +161,7 @@ export function Teams({ id }: { id: string }) {
               </fieldset>
             )}
             <div>
-              <ScoringChoice quiz={quiz} onChange={(scoring) => run(t.working, async () => setQuiz(await api.setScoring(id, scoring)))} />
+              <SoloContext value={solo}><ScoringChoice quiz={quiz} onChange={(scoring) => run(t.working, async () => setQuiz(await api.setScoring(id, scoring)))} /></SoloContext>
               {game && game.scoring !== quiz.scoring && <p className="scoring-help" role="status">{t.scoringOnRestart}</p>}
               <AnswerTimeChoice quiz={quiz} onChange={(seconds) => run(t.working, async () => setQuiz(await api.setAnswerTime(id, seconds)))} />
             </div>
