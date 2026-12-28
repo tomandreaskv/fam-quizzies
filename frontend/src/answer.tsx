@@ -16,7 +16,7 @@ export function alsoAccepted(t: Texts, q: Pick<Question, 'written'>): string {
 }
 
 /** What is shown on the TV when a bonus is on. The answer is only for when the other answer is shown too. */
-export function bonusText(t: Texts, bonus: Bonus, showAnswer: boolean): string {
+export function bonusText(t: Texts, bonus: Pick<Bonus, 'text' | 'answer'>, showAnswer: boolean): string {
   return t.bonusOn(bonus.text) + (showAnswer && bonus.answer ? ` ${t.answer}: ${bonus.answer.text}` : '')
 }
 

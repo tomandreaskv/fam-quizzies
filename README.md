@@ -105,7 +105,8 @@ Printing the sheets puts the questions in order by category. If the quiz changes
 The standings are saved as you go, so a reload loses nothing.
 
 Tick "Bonus" on a question in the editor if it has a chance of an extra point, such as naming the artist too. It counts
-only when you turn it on during the quiz.
+only when you turn it on during the quiz, with the star that is on every question. Nothing on the TV or the answer sheets
+gives a bonus away before that. Every line on the sheets has the same extra field, and only the answer key shows where the bonuses are.
 
 Write what you have in mind for a bonus, and the AI makes a question and an answer of it, with the same check against web
 sources as other questions. You accept or refuse it. You can also write both yourself, without AI, and on family questions

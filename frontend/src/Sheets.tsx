@@ -59,7 +59,7 @@ export function Sheets({ id }: { id: string }) {
           <div className="field">
             <label htmlFor="copies">{t.copies}</label>
             <input id="copies" className="number" type="number" min={1} max={MAX_TEAMS} value={copies} onChange={(e) => setCopies(e.target.value)} />
-            <p className="soft">{t.copiesHelp(rounds.length + (final ? 1 : 0), count ?? 0)}</p>
+            <p className="soft">{t.copiesHelp(rounds.length + (final ? 1 : 0), count ?? 0)}{final && ` ${t.keepFinalSheet}`}</p>
           </div>
         )}
         <div className="row">
@@ -113,7 +113,8 @@ function Sheet({ round, bonuses, isKey, extraCopy }: SheetProps) {
             ) : (
               <div className="answer-field">
                 <Field question={q} t={t} />
-                {bonusOf(q) && <span className="write">{t.bonus}</span>}
+                {/* On every line, so it does not give away where the bonuses are. */}
+                {bonuses.length > 0 && <span className="write extra">{t.sheetExtra}<i /></span>}
               </div>
             )}
           </li>
@@ -121,7 +122,7 @@ function Sheet({ round, bonuses, isKey, extraCopy }: SheetProps) {
       </ol>
       {!isKey && (
         <footer>
-          <p>{round.questions.some(({ question }) => bonusOf(question)) && t.sheetBonusHelp}</p>
+          <p>{bonuses.length > 0 && t.sheetExtraHelp}</p>
           <p className="sheet-points">{t.sheetPoints}</p>
         </footer>
       )}
