@@ -486,11 +486,11 @@ input.number { width: 130px; font-weight: 700; }
 .board .round { padding-block: calc(36 * var(--u)) calc(24 * var(--u)); }
 .board-grid { flex: 1; display: grid; gap: calc(16 * var(--u)); }
 .board-grid h2 { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: calc(100 * var(--u)); padding: calc(8 * var(--u)) calc(16 * var(--u)); border-radius: calc(20 * var(--u)); background: var(--ink); font-size: calc(46 * var(--u)); text-align: center; }
-.board-grid :is(button, .square) { min-width: 0; min-height: calc(90 * var(--u)); padding: 0 calc(16 * var(--u)); border-radius: calc(20 * var(--u)); background: #1a2fa6; color: #ffc629; font-size: calc(96 * var(--u)); line-height: 1; font-weight: 800; }
+.board-grid :is(button, .square) { min-width: 0; min-height: calc(90 * var(--u)); padding: 0 calc(16 * var(--u)); border-radius: calc(20 * var(--u)); background: #1a2fa6; color: #ffc629; font-size: calc(96 * var(--u)); line-height: 1; font-weight: 800; box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--edge); }
 .board-grid.tight h2 { min-height: calc(76 * var(--u)); font-size: calc(32 * var(--u)); }
 .board-grid.tight :is(button, .square):not(.used) { font-size: calc(68 * var(--u)); }
 .board-grid.tight :is(button, .square) { min-height: calc(62 * var(--u)); }
-.board-grid .used { background: none; box-shadow: inset 0 0 0 calc(4 * var(--u)) #1a2fa6; color: #d5dbff; font-size: calc(36 * var(--u)); font-weight: 600; }
+.board-grid .used { background: none; box-shadow: inset 0 0 0 calc(4 * var(--u)) var(--edge); color: #d5dbff; font-size: calc(36 * var(--u)); font-weight: 600; }
 .board .stage-bottom p { font-size: calc(34 * var(--u)); }
 .score-bar button:disabled { opacity: 1; }
 .bet { display: flex; align-items: center; gap: calc(40 * var(--u)); font-size: calc(60 * var(--u)); font-weight: 700; }
@@ -518,11 +518,11 @@ p.turn-now { background: var(--ink); color: #ffc629; font-size: calc(38 * var(--
 .board .score-bar .team > :is([aria-pressed=true], .on)::before { content: ''; position: absolute; left: 50%; bottom: 100%; margin-left: calc(-24 * var(--u)); border: calc(24 * var(--u)) solid transparent; border-top-color: #ffc629; border-bottom: 0; animation: point 0.8s infinite alternate ease-in-out; }
 .draw-teams { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(480 * var(--u)), 1fr)); gap: calc(28 * var(--u)); }
 .draw-teams.many { grid-template-columns: repeat(auto-fit, minmax(calc(320 * var(--u)), 1fr)); gap: calc(18 * var(--u)); }
-.draw-teams button { min-width: 0; min-height: calc(130 * var(--u)); padding: 0 calc(24 * var(--u)); border-radius: calc(28 * var(--u)); background: #1a2fa6; color: #fff; font-size: calc(64 * var(--u)); line-height: 1.2; font-weight: 800; opacity: 1; }
+.draw-teams button { min-width: 0; min-height: calc(130 * var(--u)); padding: 0 calc(24 * var(--u)); border-radius: calc(28 * var(--u)); background: #1a2fa6; color: #fff; font-size: calc(64 * var(--u)); line-height: 1.2; font-weight: 800; opacity: 1; box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--edge); }
 .draw-teams.many button { font-size: calc(40 * var(--u)); }
 .draw-teams .lit { background: #fff; color: var(--ink); }
 .draw-teams .starts { background: #ffc629; color: var(--ink); animation: pop-in 0.6s both; }
-.draw-teams .waits { background: none; box-shadow: inset 0 0 0 calc(4 * var(--u)) #1a2fa6; color: #d5dbff; }
+.draw-teams .waits { background: none; box-shadow: inset 0 0 0 calc(4 * var(--u)) var(--edge); color: #d5dbff; }
 .pop { animation: pop-in 0.5s both; }
 
 /* What a square did to the points */
