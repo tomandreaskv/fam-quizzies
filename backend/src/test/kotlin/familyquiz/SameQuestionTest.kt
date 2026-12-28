@@ -69,9 +69,11 @@ class SameQuestionTest {
         assertThat(about("80-tallet")).isNotEmpty().isEqualTo(about("1980s"))
         assertThat(about("toy story")).contains("nb-film-01", "nb-film-26")
         assertThat(about("dyr og planter")).contains("nb-science-02", "nb-science-04")
-        assertThat(about("fotball")).isEmpty()
+        assertThat(about("fotball")).isNotEmpty().allMatch { it.startsWith("nb-sport") }
+        assertThat(about("strikking")).isEmpty()
         assertThat(about("music")).allMatch { it.startsWith("nb-music") }
-        assertThat(listOf(" Musikk", "Norge", "Fotball").map(Themes::canonical)).containsExactly("music", "norway", "fotball")
+        assertThat(listOf(" Musikk", "Norge", "Dyr og natur", "Norgeshistorie", "Fotball").map(Themes::canonical))
+            .containsExactly("music", "norway", "animals", "norgeshistorie", "fotball")
     }
 
     private fun find(q: Question) = bundled.filter { it.language == q.language }.let { SameQuestion(it).find(q, it) }

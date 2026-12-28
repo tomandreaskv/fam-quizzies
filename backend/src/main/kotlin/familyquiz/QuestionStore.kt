@@ -47,13 +47,14 @@ class QuestionStore(
 
     init {
         Files.createDirectories(dataDir)
-        if (questionFile.exists()) questionFile.read().forEach(::insert)
+        // An own category that has since become built-in, such as "geografi", is one with it from now on.
+        if (questionFile.exists()) questionFile.read().map { it.copy(category = Themes.canonical(it.category)) }.forEach(::insert)
         val removed = removed().map { it.id }.toSet()
         questionFile.parse(ClassPathResource("bundled-questions.json").contentAsByteArray)
             .filter { find(it.id) == null && it.id !in removed }.forEach(::insert)
         if (privateFile.exists()) privateFile.read().forEach(::insert)
         if (historyFile.exists()) historyFile.read().forEach(::insert)
-        if (hiddenFile.exists()) hiddenCategories += hiddenFile.read()
+        if (hiddenFile.exists()) hiddenCategories += hiddenFile.read().filter { Themes.canonical(it) !in DEFAULT_CATEGORIES }
         if (keptPairsFile.exists()) keptPairs += keptPairsFile.read()
         log.info("The in-memory database has {} questions", db.sql("select count(*) from question").query(Int::class.java).single())
     }

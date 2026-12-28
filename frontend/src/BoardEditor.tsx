@@ -6,7 +6,7 @@ import { kindOf } from './kind'
 import { Listen } from './Listen'
 import { Songs } from './Songs'
 import { AiStatus, ProblemText, Progress, Replaced, Status, useReplaced } from './Status'
-import { categoryName, useTexts } from './texts'
+import { categoryFrom, categoryName, useTexts } from './texts'
 import { useTask, type TaskStatus } from './useTask'
 
 const POLL_MS = 2000
@@ -239,7 +239,7 @@ function BoardForm({ quiz, busy, status, onMake, onCancel }: {
   }, [])
 
   function add() {
-    const name = added.trim().toLowerCase()
+    const name = categoryFrom(t, added)
     if (!name || name === 'family') return
     setKnown([...new Set([...known, name])])
     setCategories([...new Set([...categories, name])])

@@ -19,7 +19,7 @@ data class Brief(
     @field:NotBlank @field:Size(max = 100) val title: String,
     /** Free text about the evening and the people, for the AI. */
     @field:Size(max = 2000) val occasion: String = "",
-    @field:Size(min = 1, max = 8) val categories: List<@NotBlank @Size(max = 40) String>,
+    @field:Size(min = 1, max = 12) val categories: List<@NotBlank @Size(max = 40) String>,
     val audience: Audience,
     val difficulty: Difficulty? = null,
     @field:Pattern(regexp = "nb|en") val language: String,
@@ -31,7 +31,7 @@ data class Brief(
     /** The names of those who will be there. Never sent to the AI or logged. */
     @field:Size(max = 60) val guests: List<@NotBlank @Size(max = 40) String> = emptyList(),
     /** How many of the questions each category gets, compared with the others. Empty means the same for all. */
-    @field:Size(max = 8) val shares: Map<@NotBlank @Size(max = 40) String, @Min(0) @Max(30) Int> = emptyMap(),
+    @field:Size(max = 12) val shares: Map<@NotBlank @Size(max = 40) String, @Min(0) @Max(30) Int> = emptyMap(),
 ) {
     /** [total] questions divided by [shares]. What is left after rounding down goes to those that lost the most. */
     fun split(total: Int = count): Map<String, Int> {
@@ -119,6 +119,29 @@ fun Quiz.isNew(q: Question): Boolean = q.source == Source.AI && q.createdAt >= c
 
 /** The question as it is in this quiz. */
 fun Quiz.themed(q: Question): Question = themes[q.id]?.let { q.copy(category = it) } ?: q
+
+/** With the names that [Brief.canonical] gives the categories, everywhere the quiz has one. */
+fun Quiz.canonical(): Quiz {
+    fun Question.renamed() = copy(category = Themes.canonical(category))
+    return copy(
+        brief = brief.canonical(),
+        themes = themes.mapValues { Themes.canonical(it.value) },
+        notes = notes.map { it.copy(proposal = it.proposal?.renamed()) },
+        bonuses = bonuses.map { it.copy(proposal = it.proposal?.renamed()) },
+        twists = twists.copy(
+            interludes = twists.interludes.map { it.copy(afterCategory = Themes.canonical(it.afterCategory)) }.distinctBy { it.afterCategory },
+        ),
+        board = board?.let { b -> b.copy(columns = b.columns.map { it.copy(category = Themes.canonical(it.category)) }) },
+        game = game?.let { g ->
+            g.copy(
+                roundPoints = g.roundPoints.groupBy { it.teamId to Themes.canonical(it.category) }
+                    .map { (key, same) -> RoundPoints(key.first, key.second, same.sumOf { it.points }) },
+                sheetMarks = g.sheetMarks.map { it.copy(category = Themes.canonical(it.category)) },
+                spins = g.spins.map { it.copy(afterCategory = Themes.canonical(it.afterCategory)) },
+            )
+        },
+    )
+}
 
 /** Every stored question the quiz points to, now or in the latest game. */
 fun Quiz.usedIds(): Set<String> =

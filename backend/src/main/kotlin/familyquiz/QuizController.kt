@@ -28,7 +28,7 @@ import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 
-val DEFAULT_CATEGORIES = listOf("music", "science", "film", "norway")
+val DEFAULT_CATEGORIES = listOf("music", "science", "film", "norway", "sport", "geography", "history", "food", "animals")
 
 /** Questions about the guests. They come in addition to the number of questions that was asked for. */
 const val FAMILY_CATEGORY = "family"

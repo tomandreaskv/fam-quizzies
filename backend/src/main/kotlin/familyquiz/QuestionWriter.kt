@@ -310,7 +310,7 @@ class QuestionWriter(
     private fun Map<String, Int>.asList() = filterValues { it > 0 }.entries.joinToString("\n") { "- ${it.key}: ${it.value}" }
 
     private companion object {
-        const val MAX_OFFERED = 150
+        const val MAX_OFFERED = 300
         const val BONUS_CHOICES = 2
     }
 }

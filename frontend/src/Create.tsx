@@ -6,11 +6,11 @@ import { Icon, kindOf } from './kind'
 import { splitOf } from './split'
 import { SplitBar } from './SplitBar'
 import { Status } from './Status'
-import { categoryName, useLanguage, useTexts } from './texts'
+import { categoryFrom, categoryName, useLanguage, useTexts } from './texts'
 import { useTask } from './useTask'
 
-const DEFAULT_CATEGORIES = ['music', 'science', 'film', 'norway']
-const MAX_CATEGORIES = 8
+const DEFAULT_CATEGORIES = ['music', 'science', 'film', 'norway', 'sport', 'geography', 'history', 'food', 'animals']
+const MAX_CATEGORIES = 12
 
 export function Create() {
   const t = useTexts()
@@ -22,7 +22,7 @@ export function Create() {
   const [form, setForm] = useState<Brief>({
     title: '',
     occasion: '',
-    categories: DEFAULT_CATEGORIES,
+    categories: DEFAULT_CATEGORIES.slice(0, 4),
     audience: 'FAMILY',
     difficulty: null,
     language,
@@ -47,7 +47,7 @@ export function Create() {
   }, [])
 
   function addCategory() {
-    const name = (ownCategory ?? '').trim().toLowerCase()
+    const name = categoryFrom(t, ownCategory ?? '')
     if (!name) return
     setKnown([...new Set([...known, name])])
     change({ categories: [...new Set([...brief.categories, name])] })

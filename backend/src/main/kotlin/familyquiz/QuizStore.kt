@@ -15,7 +15,7 @@ class QuizStore(private val db: JdbcClient, @Value("\${quiz.data-dir}") dataDir:
     private val file = JsonFile(Files.createDirectories(dataDir).resolve("quizzes.json"), "quizzes", Quiz::class.java)
 
     init {
-        if (file.exists()) file.read().forEach(::insert)
+        if (file.exists()) file.read().map(Quiz::canonical).forEach(::insert)
         log.info("The in-memory database has {} quizzes", all().size)
     }
 

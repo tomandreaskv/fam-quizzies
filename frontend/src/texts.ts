@@ -636,7 +636,7 @@ const nb = {
 
   fileFailed: 'Lydfilen kunne ikke spilles av.',
 
-  category: { music: 'Musikk', science: 'Vitenskap', film: 'Film', norway: 'Norge', family: 'Familien' } as Record<string, string>,
+  category: { music: 'Musikk', science: 'Vitenskap', film: 'Film', norway: 'Norge', sport: 'Sport', geography: 'Geografi', history: 'Historie', food: 'Mat og drikke', animals: 'Dyr og natur', family: 'Familien' } as Record<string, string>,
   problemLink: {
     buyCredit: 'Kjøp kreditt',
     includedCredit: 'Kreditt som følger med Claude Max, Ultra og Team',
@@ -1293,7 +1293,7 @@ const en: Texts = {
 
   fileFailed: 'The audio file could not be played.',
 
-  category: { music: 'Music', science: 'Science', film: 'Film', norway: 'Norway', family: 'The family' },
+  category: { music: 'Music', science: 'Science', film: 'Film', norway: 'Norway', sport: 'Sport', geography: 'Geography', history: 'History', food: 'Food and drink', animals: 'Animals and nature', family: 'The family' },
   problemLink: {
     buyCredit: 'Buy credit',
     includedCredit: 'Credit included with Claude Max, Ultra and Team',
@@ -1344,3 +1344,9 @@ export function useTexts(solo?: boolean): Texts {
 
 export const categoryName = (t: Texts, category: string) =>
   t.category[category] ?? category.charAt(0).toUpperCase() + category.slice(1)
+
+/** The category that the quizmaster typed the name of, so "Mat og drikke" is the built-in one and not a new one. */
+export function categoryFrom(t: Texts, typed: string): string {
+  const name = typed.trim().toLowerCase()
+  return Object.keys(t.category).find((c) => t.category[c].toLowerCase() === name) ?? name
+}
