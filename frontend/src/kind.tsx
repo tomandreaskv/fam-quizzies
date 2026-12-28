@@ -19,8 +19,12 @@ export function kindName(t: Texts, q: Pick<Question, 'type' | 'category' | 'musi
 /** Every other one is dark, so the ones beside each other differ in more than the colour itself. */
 const OTHER_COLOURS = ['choice', 'closest', 'truth', 'sky', 'written', 'orange'] as const
 
+/** An own category about Lofoten has its own drawing and colour. */
+export const isLofoten = (category: string) => category.toLowerCase().includes('lofoten')
+
 /** The colour of the screens for a category. Two categories after each other never share one. */
-export function colourOfCategory(category: string, index: number): Kind | 'sky' | 'orange' {
+export function colourOfCategory(category: string, index: number): Kind | 'sky' | 'orange' | 'mint' {
+  if (isLofoten(category)) return 'mint'
   return category === 'music' || category === 'family' ? category : OTHER_COLOURS[index % OTHER_COLOURS.length]
 }
 

@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react'
+import { isLofoten } from './kind'
 import { Sofa } from './Sofa'
 
 const INK = '#1B1730'
 const [BLUE, RED, YELLOW, PINK, TEAL, WHITE] = ['#2340D9', '#BE2E19', '#FFC629', '#FF9EC4', '#006D77', '#FFFFFF']
 
-export type ArtName = 'sofa' | 'record' | 'planet' | 'film' | 'mountains' | 'house' | 'cards' | 'sheets' | 'tally' | 'podium'
+export type ArtName = 'sofa' | 'record' | 'planet' | 'film' | 'mountains' | 'lofoten' | 'house' | 'cards' | 'sheets' | 'tally' | 'podium'
 
 const ART_OF: Record<string, ArtName> = { music: 'record', science: 'planet', film: 'film', norway: 'mountains', family: 'house' }
 
-/** The drawing for a category. The quizmaster's own categories share one. */
-export const artOf = (category: string): ArtName => ART_OF[category] ?? 'cards'
+/** The drawing for a category. The quizmaster's own categories share one, except Lofoten. */
+export const artOf = (category: string): ArtName => ART_OF[category] ?? (isLofoten(category) ? 'lofoten' : 'cards')
 
 /**
  * Flat drawings in the colours of the quiz, for the screens without a question. A drawing can get any background, so
@@ -28,6 +29,25 @@ const paper = (transform: string, marks: ReactNode = null) => (
     {[-70, -20, 30, 80, 130].map((y) => <path key={y} d={`M-60 ${y}H95`} stroke="#C9C5D8" strokeWidth="7" strokeLinecap="round" />)}
     {[-78, -28, 22, 72, 122].map((y) => <circle key={y} cx="-84" cy={y + 4} r="8" fill={INK} />)}
     {marks}
+  </g>
+)
+
+const gull = (transform: string) => (
+  <g transform={transform}>
+    <path d="M0 14C-22-26-66-34-104-10C-70-10-40 4-22 30zM0 14C22-26 66-34 104-10C70-10 40 4 22 30z" fill={WHITE} stroke={INK} strokeWidth="9" strokeLinejoin="round" />
+    <path d="M-104-10C-92-18-80-22-68-23L-62-8C-76-12-90-12-104-10zM104-10C92-18 80-22 68-23L62-8C76-12 90-12 104-10z" fill={INK} />
+    <ellipse cx="0" cy="24" rx="24" ry="19" fill={WHITE} stroke={INK} strokeWidth="9" />
+    <path d="M-8 26h16l-8 16z" fill={YELLOW} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+    <circle cx="-9" cy="18" r="3.5" fill={INK} /><circle cx="9" cy="18" r="3.5" fill={INK} />
+  </g>
+)
+
+const fish = (transform: string, colour: string) => (
+  <g transform={transform}>
+    <path d="M58 0L104-32Q92 0 104 32z" fill={colour} stroke={INK} strokeWidth="10" strokeLinejoin="round" />
+    <path d="M-80 0Q-10-62 66 0Q-10 62-80 0z" fill={colour} stroke={INK} strokeWidth="10" strokeLinejoin="round" />
+    <path d="M-28-28q20 28 0 56" fill="none" stroke={INK} strokeWidth="7" strokeLinecap="round" />
+    <circle cx="-48" cy="-6" r="6" fill={INK} />
   </g>
 )
 
@@ -115,6 +135,25 @@ const ART: Record<Exclude<ArtName, 'sofa'>, ReactNode> = {
       <path d="M560 400V230" stroke={INK} strokeWidth="22" strokeLinecap="round" />
       <path d="M560 400V230" stroke={WHITE} strokeWidth="8" strokeLinecap="round" />
       <g className="flag"><path d="M560 232h-96v62h96z" fill={RED} stroke={INK} strokeWidth="8" /><path d="M522 232v62M560 263h-96" stroke={WHITE} strokeWidth="18" /><path d="M522 232v62M560 263h-96" stroke={BLUE} strokeWidth="9" /></g>
+    </>
+  ),
+  lofoten: (
+    <>
+      <path d="M0 420L40 300L78 330L170 70L236 236L262 200L330 420Z" fill={INK} />
+      <path d="M250 420L318 236L344 262L418 126L486 290L512 262L600 420Z" fill={INK} />
+      <path d="M170 70L236 236L262 200L330 420H212L186 270L204 190zM418 126L486 290L512 262L600 420H470L436 300L448 220z" fill="#4A426C" />
+      <path d="M170 70L122 206l30-20 20 34 24-40 22 12zM418 126L374 206l28-12 18 30 22-32 14 12z" fill={WHITE} />
+      <path d="M0 420L40 300L78 330L170 70L236 236L262 200L293 302L318 236L344 262L418 126L486 290L512 262L600 420" fill="none" stroke={INK} strokeWidth="10" strokeLinejoin="round" />
+      <path d="M0 416h600v128a30 30 0 0 1-30 30H30a30 30 0 0 1-30-30z" fill={TEAL} stroke={INK} strokeWidth="10" strokeLinejoin="round" />
+      <path d="M396 400v52M446 400v52M496 400v52" stroke={INK} strokeWidth="12" strokeLinecap="round" />
+      <path d="M380 326h132v80H380z" fill={RED} stroke={INK} strokeWidth="9" />
+      <path d="M362 332l84-62 84 62z" fill={WHITE} stroke={INK} strokeWidth="9" strokeLinejoin="round" />
+      <path d="M400 352h34v30h-34zM462 352h28v50h-28z" fill={WHITE} />
+      <path d="M300 462h70M480 490h70M30 548h60" stroke={WHITE} strokeWidth="12" strokeLinecap="round" opacity=".7" />
+      <g className="leaping">{fish('translate(170 498) rotate(-4)', YELLOW)}</g>
+      {fish('translate(385 528) scale(-0.5 0.5)', PINK)}
+      <g className="floating-up">{gull('translate(300 70) rotate(-6)')}</g>
+      <g className="floating-up" style={{ animationDelay: '-1.6s' }}>{gull('translate(530 60) scale(0.62) rotate(8)')}</g>
     </>
   ),
   house: (
