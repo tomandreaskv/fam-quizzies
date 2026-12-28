@@ -59,6 +59,7 @@ class QuizController(
         val spotifyAvailable: Boolean,
         val bonuses: List<Bonus>,
         val writingBonuses: Map<String, QuizMaker.AiJob>,
+        val twists: Twists,
         val spares: List<Question>,
         val printedSheet: String?,
         val game: Game?,
@@ -162,6 +163,9 @@ class QuizController(
     /** Starts from the beginning, and marks the questions as played, so they are not suggested again soon. */
     @PostMapping("/quizzes/{id}/start")
     fun start(@PathVariable id: String, @Valid @RequestBody body: StartRequest) = view(maker.start(id, body.teams, body.scoring))
+
+    @PutMapping("/quizzes/{id}/twists")
+    fun setTwists(@PathVariable id: String, @Valid @RequestBody twists: Twists) = view(maker.setTwists(id, twists))
 
     @PutMapping("/quizzes/{id}/printed-sheet")
     fun sheetPrinted(@PathVariable id: String, @Valid @RequestBody body: PrintedRequest) =
@@ -304,7 +308,7 @@ class QuizController(
         QuizView(
             it.id, it.brief, usable.map(::view), maker.filling(it.id), notes, maker.revising(it.id),
             maker.findingSongs(it.id), spotify.available,
-            it.bonuses, maker.writingBonuses(it.id), questions.findUsable(it.spareIds), it.printedSheet, it.game,
+            it.bonuses, maker.writingBonuses(it.id), it.twists, questions.findUsable(it.spareIds), it.printedSheet, it.game,
         )
     }
 

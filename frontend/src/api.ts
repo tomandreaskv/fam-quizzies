@@ -84,6 +84,7 @@ export interface Quiz {
   bonuses: Bonus[]
   /** The AI at work on a bonus, by the id of the question. */
   writingBonuses: Record<string, AiJob>
+  twists: Twists
   /** Questions kept for a tie-break. */
   spares: Question[]
   /** The layout of the answer sheets when they were last printed. */
@@ -120,6 +121,45 @@ export interface Tiebreak {
   questionId: string | null
 }
 
+export const WHEEL_FIELDS = ['PLUS_TWO', 'STEAL_ONE', 'SWAP', 'MINUS_ONE', 'DARE'] as const
+export type WheelField = (typeof WHEEL_FIELDS)[number]
+
+/** What can come between two categories. */
+export const INTERLUDES = ['WHEEL'] as const
+export type InterludeKind = (typeof INTERLUDES)[number]
+
+export interface Interlude {
+  afterCategory: string
+  kind: InterludeKind
+}
+
+/** The fun extras. They are off until the quizmaster turns them on. */
+export interface Twists {
+  /** At most one after each category. */
+  interludes: Interlude[]
+  wheelFields: WheelField[]
+  /** What a team must do for the points on the dare field. Empty for the suggestion in the texts. */
+  dare: string
+  /** The last question is a final where each team bets some of its points. */
+  allIn: boolean
+}
+
+/** What came out of the wheel, with the points each team got or lost. */
+export interface Spin {
+  /** The category it came after. */
+  afterCategory: string
+  teamId: string
+  field: WheelField
+  changes: { teamId: string; points: number }[]
+}
+
+export interface Bet {
+  teamId: string
+  bet: number
+  /** Null until the answer has been judged. */
+  right: boolean | null
+}
+
 /** With sheets the answers are written on paper, and shown when a category is done. Live, each one is shown at once. */
 export type Scoring = 'SHEETS' | 'LIVE'
 
@@ -134,6 +174,8 @@ export interface Game {
   activeBonusIds: string[]
   tiebreaks: Tiebreak[]
   usedSpareIds: string[]
+  spins: Spin[]
+  bets: Bet[]
 }
 
 export interface OwnQuestion {
@@ -208,6 +250,7 @@ export const api = {
   acceptBonus: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/bonuses/${questionId}/accept`),
   refuseBonus: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/bonuses/${questionId}/refuse`),
   removeBonus: (id: string, questionId: string) => call<Quiz>('DELETE', `/quizzes/${id}/bonuses/${questionId}`),
+  setTwists: (id: string, twists: Twists) => call<Quiz>('PUT', `/quizzes/${id}/twists`, twists),
   fillSpares: (id: string) => call<Quiz>('POST', `/quizzes/${id}/spares`),
   removeSpare: (id: string, questionId: string) => call<Quiz>('DELETE', `/quizzes/${id}/spares/${questionId}`),
   addOwn: (id: string, question: OwnQuestion) => call<Quiz>('POST', `/quizzes/${id}/questions`, question),

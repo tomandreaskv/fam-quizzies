@@ -1,4 +1,4 @@
-import type { Game, Question, Team, Tiebreak, TiebreakMode } from './api'
+import type { Bet, Game, Question, Spin, Team, Tiebreak, TiebreakMode, WheelField } from './api'
 
 export const MAX_TEAMS = 10
 
@@ -7,9 +7,73 @@ const TIEBREAK_TYPES: Record<TiebreakMode, Question['type'][]> = {
   LAST_STANDING: ['TRUE_FALSE', 'MULTIPLE_CHOICE', 'WRITTEN'],
 }
 
+/** A team with fewer points than this may still bet this much, so everyone can take part in the final. */
+const LEAST_MAX_BET = 2
+
+/** Can be below zero if points are taken back after a team has lost some on the wheel. */
+function sumOf(game: Game, team: Team): number {
+  const sum = (points: { teamId: string; points: number }[]) =>
+    points.filter((p) => p.teamId === team.id).reduce((total, p) => total + p.points, 0)
+  return (
+    team.adjustment +
+    sum(game.roundPoints) +
+    sum(game.spins.flatMap((s) => s.changes)) +
+    game.points.filter((p) => p.teamId === team.id).length
+  )
+}
+
+/** What a team has to bet with. */
+export function totalBeforeBet(game: Game, team: Team): number {
+  return Math.max(0, sumOf(game, team))
+}
+
+/** Never below zero. */
 export function totalOf(game: Game, team: Team): number {
-  const fromSheets = game.roundPoints.filter((p) => p.teamId === team.id).reduce((sum, p) => sum + p.points, 0)
-  return team.adjustment + fromSheets + game.points.filter((p) => p.teamId === team.id).length
+  const before = totalBeforeBet(game, team)
+  const bet = betOf(game, team.id)
+  if (!bet || bet.right === null) return before
+  return Math.max(0, before + (bet.right ? bet.bet : -bet.bet))
+}
+
+export function betOf(game: Game, teamId: string): Bet | null {
+  return game.bets.find((b) => b.teamId === teamId) ?? null
+}
+
+export function maxBet(game: Game, team: Team): number {
+  return Math.max(LEAST_MAX_BET, totalBeforeBet(game, team))
+}
+
+export function setBet(game: Game, teamId: string, change: Partial<Bet>): Game {
+  const bet = { teamId, bet: 0, right: null, ...betOf(game, teamId), ...change }
+  return { ...game, bets: [...game.bets.filter((b) => b.teamId !== teamId), bet] }
+}
+
+/** Everyone in last place, who may spin the wheel. */
+export function lastPlace(game: Game): Team[] {
+  const least = Math.min(...game.teams.map((t) => totalOf(game, t)))
+  return game.teams.filter((t) => totalOf(game, t) === least)
+}
+
+/**
+ * What the wheel did after a category. `other` is the team to steal from or swap with. A team that failed its
+ * dare gets no spin at all. Nobody loses more than they have.
+ */
+export function spinResult(game: Game, afterCategory: string, team: Team, field: WheelField, other: Team | null): Spin {
+  const own = totalOf(game, team)
+  const others = other ? totalOf(game, other) : 0
+  const give = (points: number, from = 0) => [
+    { teamId: team.id, points },
+    ...(other ? [{ teamId: other.id, points: from }] : []),
+  ]
+  const stolen = Math.min(1, others)
+  const changes = {
+    PLUS_TWO: give(2),
+    DARE: give(2),
+    MINUS_ONE: give(-Math.min(1, own)),
+    STEAL_ONE: give(stolen, -stolen),
+    SWAP: give(others - own, own - others),
+  }[field]
+  return { afterCategory, teamId: team.id, field, changes: changes.map((c) => ({ ...c, points: c.points || 0 })) }
 }
 
 export function hasPoint(game: Game, teamId: string, questionId: string, bonus: boolean): boolean {
@@ -82,11 +146,18 @@ export function toggleBonus(game: Game, questionId: string): Game {
 }
 
 export function adjust(game: Game, teamId: string, by: number): Game {
-  return { ...game, teams: game.teams.map((t) => (t.id === teamId ? { ...t, adjustment: t.adjustment + by } : t)) }
+  return {
+    ...game,
+    teams: game.teams.map((t) => {
+      if (t.id !== teamId) return t
+      const before = totalBeforeBet(game, t)
+      return { ...t, adjustment: t.adjustment - sumOf(game, t) + Math.max(0, before + by) }
+    }),
+  }
 }
 
 export function hasStarted(game: Game): boolean {
-  return game.points.length > 0 || game.roundPoints.length > 0 || game.guesses.length > 0 || game.tiebreaks.length > 0 || game.teams.some((t) => t.adjustment !== 0)
+  return game.points.length > 0 || game.roundPoints.length > 0 || game.spins.length > 0 || game.bets.length > 0 || game.guesses.length > 0 || game.tiebreaks.length > 0 || game.teams.some((t) => t.adjustment !== 0)
 }
 
 /** Changes who is playing in the middle of a quiz. Those who stay keep their points. */
@@ -98,6 +169,9 @@ export function withTeams(game: Game, teams: Team[]): Game {
     points: game.points.filter((p) => has(p.teamId)),
     roundPoints: game.roundPoints.filter((p) => has(p.teamId)),
     guesses: game.guesses.filter((g) => has(g.teamId)),
+    bets: game.bets.filter((b) => has(b.teamId)),
+    // Those who stay keep what they won or lost, also when it was with a team that has left.
+    spins: game.spins.map((s) => ({ ...s, changes: s.changes.filter((c) => has(c.teamId)) })).filter((s) => s.changes.length > 0),
     tiebreaks: game.tiebreaks.filter((b) => b.teamIds.every(has)),
   }
 }

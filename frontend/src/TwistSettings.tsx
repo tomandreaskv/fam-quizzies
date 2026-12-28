@@ -1,0 +1,70 @@
+import { INTERLUDES, WHEEL_FIELDS, type Twists } from './api'
+import { MultiChoice } from './Choice'
+import { categoryName, useTexts } from './texts'
+
+/** The fun extras the quizmaster can turn on for a quiz. */
+export function TwistSettings({ twists, categories, disabled, onChange }: {
+  twists: Twists
+  /** The ones something can come after. */
+  categories: string[]
+  disabled: boolean
+  onChange: (twists: Twists) => void
+}) {
+  const t = useTexts()
+  const kindAfter = (category: string) => twists.interludes.find((i) => i.afterCategory === category)?.kind ?? ''
+  function choose(category: string, value: string) {
+    const kind = INTERLUDES.find((k) => k === value)
+    const others = twists.interludes.filter((i) => i.afterCategory !== category)
+    onChange({ ...twists, interludes: kind ? [...others, { afterCategory: category, kind }] : others })
+  }
+  return (
+    <section className="page twists">
+      <h2>{t.twistsTitle}</h2>
+      <p>{t.twistsHelp}</p>
+      <fieldset disabled={disabled}>
+        <h3>{t.interludes}</h3>
+        <p className="soft">{categories.length > 0 ? t.interludesHelp : t.noBreaks}</p>
+        <div className="interludes">
+          {categories.map((category) => (
+            <label key={category}>
+              {t.after(categoryName(t, category))}
+              <select value={kindAfter(category)} onChange={(e) => choose(category, e.target.value)}>
+                <option value="">{t.noInterlude}</option>
+                {INTERLUDES.map((kind) => <option key={kind} value={kind}>{t.interlude[kind]}</option>)}
+              </select>
+            </label>
+          ))}
+        </div>
+        {categories.some((category) => kindAfter(category) === 'WHEEL') && (
+          <div className="wheel-settings">
+            <MultiChoice
+              label={t.wheelFields}
+              values={twists.wheelFields}
+              options={WHEEL_FIELDS.map((value) => ({ value, text: t.wheelField[value] }))}
+              onChange={(wheelFields) => wheelFields.length > 0 && onChange({ ...twists, wheelFields })}
+            />
+            {twists.wheelFields.includes('DARE') && (
+              <div className="field">
+                <label htmlFor="dare">{t.dareLabel}</label>
+                <input
+                  id="dare"
+                  key={twists.dare}
+                  maxLength={80}
+                  placeholder={t.dareExample}
+                  defaultValue={twists.dare}
+                  onBlur={(e) => e.target.value.trim() !== twists.dare && onChange({ ...twists, dare: e.target.value.trim() })}
+                />
+              </div>
+            )}
+          </div>
+        )}
+        <h3>{t.ending}</h3>
+        <label className="pill">
+          <input type="checkbox" checked={twists.allIn} onChange={() => onChange({ ...twists, allIn: !twists.allIn })} />
+          {t.allIn}
+        </label>
+        <p className="soft">{t.allInHelp}</p>
+      </fieldset>
+    </section>
+  )
+}

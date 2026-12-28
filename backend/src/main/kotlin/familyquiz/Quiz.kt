@@ -62,6 +62,7 @@ data class Quiz(
     val removedIds: List<String> = emptyList(),
     val notes: List<Note> = emptyList(),
     val bonuses: List<Bonus> = emptyList(),
+    val twists: Twists = Twists(),
     /** Questions kept for a tie-break. They are not part of the quiz itself. */
     val spareIds: List<String> = emptyList(),
     /** The layout of the answer sheets when they were last printed, to warn if the quiz has changed since. */

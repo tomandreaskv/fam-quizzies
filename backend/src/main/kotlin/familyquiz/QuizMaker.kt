@@ -280,6 +280,8 @@ class QuizMaker(
         return if (teams.isEmpty()) quiz else fillSpares(id)
     }
 
+    fun setTwists(id: String, twists: Twists): Quiz? = quizzes.update(id) { it.copy(twists = twists) }
+
     fun sheetPrinted(id: String, layout: String): Quiz? = quizzes.update(id) { it.copy(printedSheet = layout) }
 
     fun saveGame(id: String, game: Game): Quiz? {

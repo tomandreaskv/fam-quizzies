@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Game, Question, Tiebreak } from '../src/api.ts'
-import { adjust, closest, endRound, openTiebreak, parseGuess, resumeAt, scoreGuesses, setGuess, setRoundPoints, standings, toggleBonus, togglePoint, totalOf, winnerOf, withTeams } from '../src/score.ts'
+import { adjust, closest, endRound, lastPlace, maxBet, setBet, spinResult, openTiebreak, parseGuess, resumeAt, scoreGuesses, setGuess, setRoundPoints, standings, toggleBonus, togglePoint, totalOf, winnerOf, withTeams } from '../src/score.ts'
 
 const team = (id: string, adjustment = 0) => ({ id, name: id, adjustment })
 const game = (part: Partial<Game> = {}): Game => ({
-  scoring: 'LIVE', roundPoints: [], teams: [team('a'), team('b'), team('c')], points: [], guesses: [], activeBonusIds: [], tiebreaks: [], usedSpareIds: [], ...part,
+  scoring: 'LIVE', roundPoints: [], teams: [team('a'), team('b'), team('c')], points: [], guesses: [], activeBonusIds: [], tiebreaks: [], usedSpareIds: [], spins: [], bets: [], ...part,
 })
 const duel = (teamIds: string[], outIds: string[] = []): Tiebreak => ({ mode: 'SHOWDOWN', teamIds, outIds, questionId: null })
 const order = (g: Game) => standings(g).map((p) => `${p.place}:${p.teams.map((t) => t.id).join('+')}`)
@@ -76,4 +76,37 @@ test('changing the teams keeps the points of those who stay', () => {
   assert.deepEqual(changed.tiebreaks, [])
   assert.equal(resumeAt(changed, ['q1', 'q2', 'q3']), 2)
   assert.equal(resumeAt(game(), ['q1']), 0)
+})
+
+test('the wheel never takes more points than a team has', () => {
+  const g = game({ teams: [team('a'), team('b', 5), team('c')] })
+  const [a, b, c] = g.teams
+  assert.deepEqual(lastPlace(g).map((t) => t.id), ['a', 'c'])
+  const after = (spin: ReturnType<typeof spinResult>) => {
+    const spun = { ...g, spins: [spin] }
+    return g.teams.map((t) => totalOf(spun, t))
+  }
+  assert.deepEqual(after(spinResult(g, 'film', a, 'SWAP', b)), [5, 0, 0])
+  assert.deepEqual(after(spinResult(g, 'film', a, 'STEAL_ONE', b)), [1, 4, 0])
+  assert.deepEqual(after(spinResult(g, 'film', a, 'STEAL_ONE', c)), [0, 5, 0])
+  assert.deepEqual(after(spinResult(g, 'film', a, 'MINUS_ONE', null)), [0, 5, 0])
+  assert.deepEqual(after(spinResult(g, 'film', a, 'PLUS_TWO', null)), [2, 5, 0])
+})
+
+test('a right answer adds the bet, a wrong one takes it, and nobody ends below zero', () => {
+  let g = game({ teams: [team('a', 5), team('b', 5), team('c')] })
+  assert.deepEqual(g.teams.map((t) => maxBet(g, t)), [5, 5, 2])
+  g = setBet(setBet(setBet(g, 'a', { bet: 4 }), 'b', { bet: 5, right: false }), 'c', { bet: 2, right: false })
+  assert.deepEqual(g.teams.map((t) => totalOf(g, t)), [5, 0, 0])
+  g = setBet(setBet(g, 'a', { right: true }), 'c', { right: true })
+  assert.deepEqual(g.teams.map((t) => totalOf(g, t)), [9, 0, 2])
+})
+
+test('a correction by hand always shows, also when the points under it are below zero', () => {
+  const g = game({ teams: [team('a'), team('b')], spins: [{ afterCategory: 'film', teamId: 'a', field: 'MINUS_ONE', changes: [{ teamId: 'a', points: -1 }] }] })
+  assert.equal(totalOf(g, g.teams[0]), 0)
+  const up = adjust(g, 'a', 1)
+  assert.equal(totalOf(up, up.teams[0]), 1)
+  const down = adjust(adjust(up, 'a', -1), 'a', -1)
+  assert.equal(totalOf(down, down.teams[0]), 0)
 })

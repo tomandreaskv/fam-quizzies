@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, type Quiz, type Scoring, type Team } from './api'
 import { Choice } from './Choice'
 import { Icon } from './kind'
-import { resumeSheetsAt, roundsOf, sheetLayout, stepsOf } from './rounds'
+import { resumeSheetsAt, screensOf, sheetLayout, sheetSteps } from './rounds'
 import { hasStarted, MAX_TEAMS, resumeAt, withTeams } from './score'
 import { groupedQuiz } from './Sheets'
 import { Sofa } from './Sofa'
@@ -41,14 +41,16 @@ export function Teams({ id }: { id: string }) {
   const game = quiz?.game && hasStarted(quiz.game) ? quiz.game : null
 
   const questions = quiz?.questions.map((q) => q.question) ?? []
-  const outdated = quiz?.printedSheet && quiz.printedSheet !== sheetLayout(questions, quiz.bonuses)
+  const outdated = quiz?.printedSheet && quiz.printedSheet !== sheetLayout(questions, quiz.bonuses, quiz.twists.allIn)
 
   const open = (index: number) => {
     location.hash = `#/quiz/${id}/play/${index}`
   }
   const start = (who: Team[]) =>
     run(t.working, async () => {
-      if (scoring === 'SHEETS' && who.length > 0) await groupedQuiz(id)
+      // Sheets, interludes and the final all need each category to be played in one go.
+      const { interludes, allIn } = quiz!.twists
+      if (who.length > 0 && (scoring === 'SHEETS' || interludes.length > 0 || allIn)) await groupedQuiz(id)
       await api.start(id, who.map((team) => ({ ...team, adjustment: 0 })), scoring)
       open(0)
     })
@@ -58,9 +60,11 @@ export function Teams({ id }: { id: string }) {
       const changed = withTeams(game, named)
       await api.saveGame(id, changed)
       open(
-        game.scoring === 'SHEETS'
-          ? resumeSheetsAt(changed, stepsOf(roundsOf(questions)))
-          : resumeAt(changed, questions.map((q) => q.id)),
+        changed.bets.length > 0
+          ? screensOf(quiz, game.scoring)
+          : game.scoring === 'SHEETS'
+            ? resumeSheetsAt(changed, sheetSteps(quiz))
+            : resumeAt(changed, questions.map((q) => q.id)),
       )
     })
 

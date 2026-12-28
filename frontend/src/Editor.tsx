@@ -6,9 +6,11 @@ import { CommentBox, useComments } from './Comments'
 import { Blocks, Icon, kindName, kindOf } from './kind'
 import { Listen } from './Listen'
 import { QuestionForm } from './QuestionForm'
+import { categoriesBeforeBreak } from './rounds'
 import { Songs } from './Songs'
 import { Status } from './Status'
 import { useTexts } from './texts'
+import { TwistSettings } from './TwistSettings'
 import { useTask } from './useTask'
 
 const POLL_MS = 2000
@@ -209,6 +211,13 @@ export function Editor({ id }: { id: string }) {
       {questions.some((q) => q.music) && (
         <Songs quiz={quiz} locked={locked} onClipSeconds={(seconds) => arrange(ids, brief.title, seconds)} onChange={(work) => change(t.working, work)} />
       )}
+
+      <TwistSettings
+        twists={quiz.twists}
+        categories={categoriesBeforeBreak(quiz.questions.map((q) => q.question), quiz.twists.allIn)}
+        disabled={locked}
+        onChange={(twists) => change(t.working, () => api.setTwists(id, twists))}
+      />
 
       <section className="page spares">
         <h2>{t.sparesTitle}</h2>

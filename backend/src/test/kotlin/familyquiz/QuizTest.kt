@@ -284,10 +284,12 @@ class QuizTest {
     fun `everything is still there after a restart`() {
         val quiz = app.fromStore(brief())
         app.maker.addPersonal(quiz.id) { ownQuestion("Mine?") }
+        app.maker.setTwists(quiz.id, Twists(listOf(Interlude("film", InterludeKind.WHEEL)), wheelFields = listOf(WheelField.DARE), dare = "Dance", allIn = true))
         app.maker.start(quiz.id, TEAMS, Scoring.LIVE)
         val tiebreak = Tiebreak(TiebreakMode.SHOWDOWN, listOf("a", "b"), listOf("b"), "q")
         val withOwn = app.maker.saveGame(quiz.id, Game(
             Scoring.SHEETS, TEAMS, listOf(Point("a", "q", bonus = true)), listOf(RoundPoints("b", "film", 4)), listOf(Guess("a", "q", "2.5".toBigDecimal())), listOf("q"), listOf(tiebreak),
+            listOf(Spin("film", "a", WheelField.STEAL_ONE, listOf(PointChange("a", 1), PointChange("b", -1)))), listOf(Bet("a", 2, true), Bet("b", 0)),
         ))!!
         app.questions.markPlayed(quiz.questionIds)
         app.questions.update("nb-film-01") { it.copy(audit = Audit(Audit.Status.REJECTED)) }

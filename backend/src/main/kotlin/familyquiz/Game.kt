@@ -1,6 +1,7 @@
 package familyquiz
 
 import jakarta.validation.Valid
+import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
 import java.math.BigDecimal
@@ -22,6 +23,9 @@ data class Game(
     @field:Size(max = 100) val activeBonusIds: List<String> = emptyList(),
     /** Oldest first. Only the last one can still be going on. */
     @field:Size(max = 50) val tiebreaks: List<Tiebreak> = emptyList(),
+    @field:Size(max = 100) val spins: List<Spin> = emptyList(),
+    /** What each team risked on the last question. */
+    @field:Size(max = 10) val bets: List<@Valid Bet> = emptyList(),
     /** Spare questions that have been shown, also in a tie-break that was cancelled. */
     @field:Size(max = 200) val usedSpareIds: List<String> = emptyList(),
 )
@@ -45,6 +49,33 @@ data class Point(val teamId: String, val questionId: String, val bonus: Boolean 
 data class RoundPoints(val teamId: String, val category: String, val points: Int)
 
 data class Guess(val teamId: String, val questionId: String, val value: BigDecimal)
+
+/** The fun extras in a quiz. They are off until the quizmaster turns them on. */
+data class Twists(
+    /** At most one after each category. A category without one goes on as usual. */
+    @field:Size(max = 100) val interludes: List<Interlude> = emptyList(),
+    @field:Size(min = 1) val wheelFields: List<WheelField> = WheelField.entries,
+    /** What a team must do for the points on [WheelField.DARE]. The browser has a suggestion if it is empty. */
+    @field:Size(max = 80) val dare: String = "",
+    /** The last question is a final where each team bets some of its points. */
+    val allIn: Boolean = false,
+)
+
+/** Something else between two categories. It follows its category if the order changes. */
+data class Interlude(val afterCategory: String, val kind: InterludeKind)
+
+/** [WHEEL] is spun by the team in last place. */
+enum class InterludeKind { WHEEL }
+
+enum class WheelField { PLUS_TWO, STEAL_ONE, SWAP, MINUS_ONE, DARE }
+
+/** What came out of the wheel. [changes] are the points each team got or lost, so that it can be undone. */
+data class Spin(val afterCategory: String, val teamId: String, val field: WheelField, val changes: List<PointChange>)
+
+data class PointChange(val teamId: String, val points: Int)
+
+/** [right] is null until the quizmaster has judged the answer. */
+data class Bet(val teamId: String, @field:Min(0) val bet: Int, val right: Boolean? = null)
 
 /** In a [SHOWDOWN] the closest guess wins. In [LAST_STANDING] a wrong answer puts a team out. */
 enum class TiebreakMode(val types: List<QuestionType>, val spares: Int) {
