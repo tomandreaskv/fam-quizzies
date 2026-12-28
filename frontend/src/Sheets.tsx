@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { answerText } from './answer'
 import { api, type Bonus, type Question, type Quiz } from './api'
 import { Choice } from './Choice'
+import { Icon, kindOf } from './kind'
 import { byCategory, isByCategory, roundsOf, sheetLayout, type QuizRound } from './rounds'
 import { MAX_TEAMS } from './score'
 import { Status } from './Status'
@@ -90,14 +91,15 @@ function Sheet({ round, bonuses, isKey, extraCopy }: SheetProps) {
   const bonusOf = (q: Question) => bonuses.find((b) => b.questionId === q.id)
   return (
     <section className={['sheet', isKey ? 'key' : '', extraCopy ? 'extra-copy' : ''].join(' ')}>
-      <header>
+      <header className={`kind-${kindOf(round.questions[0].question)}`}>
+        <Icon name={kindOf(round.questions[0].question)} />
         <h2>{categoryName(t, round.category)}</h2>
         {isKey ? <p>{t.answerKey}</p> : <p className="sheet-name">{t.sheetName}</p>}
       </header>
       <ol>
         {round.questions.map(({ question: q, number }) => (
           <li key={q.id}>
-            <strong className="number">{number}</strong>
+            <strong className={`sheet-number kind-${kindOf(q)}`}>{number}</strong>
             {isKey ? (
               <div>
                 <strong>{keyText(q)}</strong>

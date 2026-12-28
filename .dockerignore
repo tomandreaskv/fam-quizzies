@@ -1,0 +1,9 @@
+# Only what the build needs, so the API key and the family's own data never end up in the image.
+*
+!frontend
+frontend/node_modules
+!backend/build.gradle.kts
+!backend/settings.gradle.kts
+!backend/src
+backend/src/main/resources/static
+**/.env*

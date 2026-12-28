@@ -15,7 +15,7 @@ The backend is Kotlin with Spring Boot, built with Gradle, and the frontend is R
 
 ## Run it
 
-You need Java 21 and Node 22.
+You need Java 21 and Node 22, or [only Docker or Podman](#in-a-container).
 
 For the AI, copy `backend/.env.example` to `backend/.env` and write your key after `ANTHROPIC_API_KEY=`. Git ignores
 `.env`. You can also sign in with `ant auth login` instead of using a key
@@ -31,6 +31,25 @@ Open http://127.0.0.1:8080. Without a key you can still make quizzes from the st
 
 Only the backend talks to the AI, so the key never reaches the browser. Claude Opus 5.6 needs 30-day data retention on
 the Anthropic account. Each new question uses up to three web searches, which cost extra.
+
+### In a container
+
+With Docker or Podman you need neither Java nor Node, so this is the easy way to run the quiz on another computer.
+
+```sh
+docker compose up --build   # Podman: podman compose up --build
+```
+
+Open http://127.0.0.1:8080, and press Ctrl+C to stop. The first build downloads everything and takes a few minutes. After
+that the quiz starts without internet if you leave out `--build`.
+
+- Your quizzes, family questions and audio files are in `backend/data`, and the key is in `backend/.env`. Neither is built
+  into the image. Copy them yourself to use the same quizzes on another computer, since git ignores both.
+- The quiz can't control Spotify from a container, not even on a Mac. Use your own audio files, or play the songs from your
+  phone. For Spotify on a Mac, run the quiz directly as described above.
+- Stop the quiz here before you start it the other way. Both use port 8080 and the same files.
+
+### While you develop
 
 While you work on the frontend, keep the backend running and use `npm run dev`. Run the tests with `./gradlew test`
 in `backend` and `npm test` in `frontend`.
