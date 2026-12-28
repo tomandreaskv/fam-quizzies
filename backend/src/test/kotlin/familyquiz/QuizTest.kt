@@ -527,12 +527,19 @@ class QuizTest {
     }
 
     @Test
+    fun `a single dare from an earlier version is still read`() {
+        fun daresIn(json: String) = fileJson.readValue(json, Twists::class.java).dares
+        assertThat(daresIn("""{"dare": "Dance"}""")).containsExactly("Dance")
+        assertThat(daresIn("""{"dares": ["Dance", "Sing"]}""")).containsExactly("Dance", "Sing")
+    }
+
+    @Test
     fun `everything is still there after a restart`() {
         val quiz = app.fromStore(brief())
         app.maker.addPersonal(quiz.id) { ownQuestion("Mine?") }
         app.boards.make(quiz.id, listOf("film", "norway"), rows = 4, bets = 1)
         app.maker.setScoring(quiz.id, Scoring.SHEETS_AT_END)
-        app.maker.setTwists(quiz.id, Twists(listOf(Interlude("film", InterludeKind.WHEEL)), wheelFields = listOf(WheelField.DARE), dare = "Dance", allIn = true))
+        app.maker.setTwists(quiz.id, Twists(listOf(Interlude("film", InterludeKind.WHEEL)), wheelFields = listOf(WheelField.DARE), dares = listOf("Dance", "Sing"), allIn = true))
         app.maker.start(quiz.id, TEAMS, Scoring.LIVE)
         val tiebreak = Tiebreak(TiebreakMode.SHOWDOWN, listOf("a", "b"), listOf("b"), "q")
         val withOwn = app.maker.saveGame(quiz.id, Game(

@@ -208,8 +208,8 @@ export interface Twists {
   /** At most one after each category. */
   interludes: Interlude[]
   wheelFields: WheelField[]
-  /** What a team must do for the points on the dare field. Empty for the suggestion in the texts. */
-  dare: string
+  /** What a team can be asked to do for the points on the dare field. Empty for the suggestions in the texts. */
+  dares: string[]
   /** The last question is a final where each team bets some of its points. */
   allIn: boolean
 }

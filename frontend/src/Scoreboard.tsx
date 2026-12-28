@@ -1,6 +1,7 @@
 import type { Game, Interlude, Quiz, TiebreakMode } from './api'
 import { BoardPlay } from './BoardPlay'
 import { placesOf } from './scene'
+import { signed } from './ScoreChange'
 import { adjust, standings } from './score'
 import { useTexts } from './texts'
 import { OnTv } from './tvLink'
@@ -28,7 +29,8 @@ export function Scoreboard({ game, quiz, interlude, busy, previous, midway, edit
   const t = useTexts()
   const [spinning, setSpinning] = useKept(`spinning-${interlude?.afterCategory}`, false)
   const [onBoard, setOnBoard] = useKept(`board-${interlude?.afterCategory}`, false)
-  const spin = interlude && game.spins.find((s) => s.afterCategory === interlude.afterCategory)
+  const spin = (interlude && game.spins.find((s) => s.afterCategory === interlude.afterCategory)) ?? null
+  const otherSpins = game.spins.filter((s) => s !== spin)
   const nameOf = (id: string) => game.teams.find((team) => team.id === id)?.name ?? ''
   if (quiz && interlude?.kind === 'WHEEL' && spinning) {
     return (
@@ -36,10 +38,9 @@ export function Scoreboard({ game, quiz, interlude, busy, previous, midway, edit
         game={game}
         twists={quiz.twists}
         afterCategory={interlude.afterCategory}
-        onDone={(result) => {
-          if (result) onChange({ ...game, spins: [...game.spins, result] })
-          setSpinning(false)
-        }}
+        result={spin}
+        onResult={(result) => onChange({ ...game, spins: result ? [...otherSpins, result] : otherSpins })}
+        onClose={() => setSpinning(false)}
       />
     )
   }
@@ -51,7 +52,7 @@ export function Scoreboard({ game, quiz, interlude, busy, previous, midway, edit
   const [first] = places
   const title = midway ? t.standings : first.teams.length === 1 ? t.winner(first.teams[0].name) : t.tiedFirst
   const text = midway ? '' : first.wonBy ? t.wonTiebreak : first.teams.length === 1 ? t.doneText : t.tiedHelp
-  const spun = spin && `${t.wheel}: ${spin.changes.map((c) => `${nameOf(c.teamId)} ${signed(c.points)}`).join(', ')}`
+  const spun = spin && `${t.wheel}: ${spin.changes.map((c) => `${nameOf(c.teamId)} ${signed(c.points)}`).join(', ') || t.noPointsMoved}`
   return (
     <main className="stage result kind-closest">
       <OnTv scene={{ kind: 'standings', title, text: spun || text, places: placesOf(game) }} />
@@ -63,7 +64,7 @@ export function Scoreboard({ game, quiz, interlude, busy, previous, midway, edit
         {spin && (
           <p className="last-spin">
             {spun}{' '}
-            <button className="previous" onClick={() => onChange({ ...game, spins: game.spins.filter((s) => s !== spin) })}>{t.undo}</button>
+            <button className="previous" onClick={() => onChange({ ...game, spins: otherSpins })}>{t.undo}</button>
           </p>
         )}
         <div className="result-links">
@@ -116,5 +117,3 @@ export function Scoreboard({ game, quiz, interlude, busy, previous, midway, edit
     </main>
   )
 }
-
-const signed = (points: number) => (points > 0 ? `+${points}` : `${points}`.replace('-', '−'))

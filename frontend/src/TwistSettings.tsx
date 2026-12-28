@@ -1,8 +1,11 @@
 import { INTERLUDES, WHEEL_FIELDS, type Twists } from './api'
 import { MultiChoice } from './Choice'
+import { Icon } from './kind'
 import { Status } from './Status'
 import { categoryName, useTexts } from './texts'
 import type { TaskStatus } from './useTask'
+
+const MAX_DARES = 20
 
 /** The fun extras the quizmaster can turn on for a quiz. */
 export function TwistSettings({ twists, hasStandings, board, categories, disabled, status, onChange }: {
@@ -20,6 +23,9 @@ export function TwistSettings({ twists, hasStandings, board, categories, disable
   const t = useTexts()
   const breaks = hasStandings ? categories : []
   const kindAfter = (category: string) => twists.interludes.find((i) => i.afterCategory === category)?.kind ?? ''
+  const dares = twists.dares.length > 0 ? twists.dares : t.dareExamples
+  /** Without any, the suggestions come back. */
+  const saveDares = (changed: string[]) => onChange({ ...twists, dares: changed.map((dare) => dare.trim()).filter((dare) => dare !== '') })
   function choose(category: string, value: string) {
     const kind = INTERLUDES.find((k) => k === value)
     const others = twists.interludes.filter((i) => i.afterCategory !== category)
@@ -58,16 +64,23 @@ export function TwistSettings({ twists, hasStandings, board, categories, disable
               onChange={(wheelFields) => wheelFields.length > 0 && onChange({ ...twists, wheelFields })}
             />
             {twists.wheelFields.includes('DARE') && (
-              <div className="field">
-                <label htmlFor="dare">{t.dareLabel}</label>
-                <input
-                  id="dare"
-                  key={twists.dare}
-                  maxLength={80}
-                  placeholder={t.dareExample}
-                  defaultValue={twists.dare}
-                  onBlur={(e) => e.target.value.trim() !== twists.dare && onChange({ ...twists, dare: e.target.value.trim() })}
-                />
+              <div>
+                <h3>{t.daresTitle}</h3>
+                <p className="soft">{t.daresHelp}</p>
+                <ul className="dares">
+                  {dares.map((dare, i) => (
+                    <li key={`${i} ${dare}`}>
+                      <input aria-label={t.dareNumber(i + 1)} maxLength={100} defaultValue={dare} onBlur={(e) => e.target.value.trim() !== dare && saveDares(dares.with(i, e.target.value))} />
+                      <button type="button" aria-label={t.removeDare(dare)} title={t.removeDare(dare)} onClick={() => saveDares(dares.filter((_, other) => other !== i))}><Icon name="cross" /></button>
+                    </li>
+                  ))}
+                  {dares.length < MAX_DARES && (
+                    <li key={`new ${dares.length}`}>
+                      <input aria-label={t.newDare} placeholder={t.newDare} maxLength={100} onBlur={(e) => e.target.value.trim() && saveDares([...dares, e.target.value])} />
+                    </li>
+                  )}
+                </ul>
+                {twists.dares.length > 0 && <button type="button" className="link" onClick={() => saveDares([])}>{t.suggestedDares}</button>}
               </div>
             )}
           </div>

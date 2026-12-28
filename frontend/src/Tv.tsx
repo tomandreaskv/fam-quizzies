@@ -6,7 +6,7 @@ import { TeamsBar } from './ScoreBar'
 import { Sofa } from './Sofa'
 import { useLanguage, useTexts } from './texts'
 import { useScene } from './tvLink'
-import { WheelDisc } from './Wheel'
+import { WheelDisc, WheelText } from './Wheel'
 
 /** The window on the TV. It has nothing to press, except the click a browser needs to fill the screen. */
 export function Tv() {
@@ -103,8 +103,7 @@ function SceneView({ scene }: { scene: Scene | null }) {
       return (
         <main className="stage result kind-closest">
           <div className="result-text">
-            <h1 className="medium">{scene.title}</h1>
-            {scene.text && <p>{scene.text}</p>}
+            <WheelText {...scene} />
           </div>
           <WheelDisc segments={scene.segments} landed={scene.landed} />
         </main>

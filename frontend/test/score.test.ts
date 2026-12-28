@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Game, Question, Tiebreak } from '../src/api.ts'
-import { adjust, closest, endRound, lastPlace, maxBet, setBet, spinResult, openTiebreak, parseGuess, scoreGuesses, setGuess, setRoundPoints, standings, toggleBonus, togglePoint, totalOf, winnerOf, withTeams } from '../src/score.ts'
+import { adjust, closest, endRound, lastPlace, maxBet, setBet, spinResult, spinTotals, openTiebreak, parseGuess, scoreGuesses, setGuess, setRoundPoints, standings, toggleBonus, togglePoint, totalOf, winnerOf, withTeams } from '../src/score.ts'
 
 const team = (id: string, adjustment = 0) => ({ id, name: id, adjustment })
 const game = (part: Partial<Game> = {}): Game => ({
@@ -107,4 +107,12 @@ test('a correction by hand always shows, also when the points under it are below
   assert.equal(totalOf(up, up.teams[0]), 1)
   const down = adjust(adjust(up, 'a', -1), 'a', -1)
   assert.equal(totalOf(down, down.teams[0]), 0)
+})
+
+test('the wheel shows the totals before and after, and a failed dare is kept without points', () => {
+  const g = game({ teams: [team('a'), team('b', 5), team('c')] })
+  const swap = spinResult(g, 'film', g.teams[0], 'SWAP', g.teams[1])
+  assert.deepEqual(spinTotals({ ...g, spins: [swap] }, swap), [{ id: 'a', name: 'a', before: 0, after: 5 }, { id: 'b', name: 'b', before: 5, after: 0 }])
+  const failed = { afterCategory: 'film', teamId: 'a', field: 'DARE' as const, changes: [] }
+  assert.deepEqual(withTeams({ ...g, spins: [failed] }, g.teams).spins, [failed])
 })

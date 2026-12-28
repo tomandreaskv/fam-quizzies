@@ -31,7 +31,7 @@ test('the answers can wait until every category is done', () => {
 })
 
 test('the rehearsal has the same order as the evening, without the screens that need teams', () => {
-  const twists = { interludes: [], wheelFields: [], dare: '', allIn: false }
+  const twists = { interludes: [], wheelFields: [], dares: [], allIn: false }
   const quiz = (part: object) =>
     ({ questions: mixed.map((question) => ({ question })), scoring: 'SHEETS', twists, game: { scoring: 'SHEETS' }, ...part }) as unknown as Quiz
   assert.deepEqual(planOf(quiz({}), true).steps!.map((s) => s.kind), [
