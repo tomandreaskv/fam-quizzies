@@ -170,6 +170,11 @@ rows and how many hidden jokers there are. The board is filled with stored quest
 the top and hard at the bottom. The AI can write and check questions for the squares that are still empty, and you can swap
 any of them beforehand.
 
+The board never gets a question that is like one in the quiz, its bonuses or the tie-breaks. That means one that asks nearly
+the same, plays the same song or gives away the answer. The quiz does not get one that is like a square either. This works
+without the AI, but it can miss a question in completely different words. If you change a question by hand so that it is like
+a square, the editor and the board tell you, and you can swap the square.
+
 - The first time the board opens, the quiz draws which team starts. You can also press the team that goes first yourself. A
   reload does not draw again.
 - The teams take turns to choose a square and answer aloud. The other teams may give another answer before you show the right

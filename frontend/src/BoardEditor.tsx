@@ -52,6 +52,12 @@ export function BoardEditor({ id }: { id: string }) {
     }, at)
   const squares = board?.columns.flatMap((c) => c.squares) ?? []
   const missing = squares.filter((s) => !s.question).length
+  const alike = squares.flatMap((s) => (s.resembles && s.question ? [s.question.question.id] : []))
+  const swapAlike = async () => {
+    let latest = quiz
+    for (const questionId of alike) latest = await api.swapOnBoard(id, questionId)
+    return latest
+  }
   const songs = squares.flatMap((s) => (s.question?.question.music ? [s.question] : []))
 
   return (
@@ -90,11 +96,20 @@ export function BoardEditor({ id }: { id: string }) {
               <Status {...statusAt('fill')} />
             </div>
           )}
+          {!filling && alike.length > 0 && (
+            <div className="notice">
+              <p>{t.board.alike(alike.length)}</p>
+              <div className="row">
+                <button disabled={locked || swapping} onClick={() => change('alike', swapAlike, t.swapping)}>{t.board.swapAlike(alike.length)}</button>
+              </div>
+            </div>
+          )}
+          <Status {...statusAt('alike')} />
           {board.columns.map(({ category, squares }) => (
             <section key={category} className="board-column">
               <h2>{categoryName(t, category)}</h2>
               <ol className="questions">
-                {squares.map(({ question: item, bet }, row) => (
+                {squares.map(({ question: item, bet, resembles }, row) => (
                   <li key={item?.question.id ?? row}>
                     <div className={`position kind-${item ? kindOf(item.question) : 'closest'}`} title={t.board.worth(row + 1)}>{row + 1}</div>
                     {item ? (
@@ -117,6 +132,7 @@ export function BoardEditor({ id }: { id: string }) {
                           </button>
                         </div>
                         <div className="question-status">
+                          {resembles && <p className="heard">{t.board.resembles(resembles)}</p>}
                           {!quiz.swapping[item.question.id]?.running && <Replaced old={replaced[item.question.id]} />}
                           <AiStatus job={quiz.swapping[item.question.id]} text={t.swapping} />
                           <Status {...statusAt(`swap-${item.question.id}`)} done={false} />

@@ -88,8 +88,11 @@ class QuizController(
 
     data class ColumnView(val category: String, val squares: List<SquareView>)
 
-    /** The question is null if the square still needs one. */
-    data class SquareView(val question: QuestionView?, val bet: Boolean)
+    /**
+     * The question is null if the square still needs one. [resembles] is a question in the quiz itself that asks nearly
+     * the same, or where one of them gives away the answer to the other.
+     */
+    data class SquareView(val question: QuestionView?, val bet: Boolean, val resembles: String?)
 
     /** The answer is included, since the first version trusts players not to look. */
     data class QuestionView(
@@ -454,17 +457,17 @@ class QuizController(
         QuizView(
             it.id, it.brief, usable.map(::view), maker.filling(it.id), maker.swapping(it.id) + boards.swapping(it.id), notes, maker.revising(it.id),
             maker.findingSongs(it.id), spotify.available,
-            it.bonuses, maker.writingBonuses(it.id), it.scoring, it.twists, questions.findUsable(it.spareIds), it.board?.let { board -> view(board, ::view) },
+            it.bonuses, maker.writingBonuses(it.id), it.scoring, it.twists, questions.findUsable(it.spareIds), it.board?.let { board -> view(board, maker.boardClashes(it), ::view) },
             boards.filling(it.id), it.printedSheet, it.game,
             usable.count(it::isNew),
         )
     }
 
-    private fun view(board: Board, view: (Question) -> QuestionView): BoardView {
+    private fun view(board: Board, clashes: Map<String, Question>, view: (Question) -> QuestionView): BoardView {
         val usable = questions.findUsable(board.questionIds).associateBy { it.id }
         return BoardView(
             board.columns.map { column ->
-                ColumnView(column.category, column.squares.map { SquareView(usable[it.questionId]?.copy(category = column.category)?.let(view), it.bet) })
+                ColumnView(column.category, column.squares.map { SquareView(usable[it.questionId]?.copy(category = column.category)?.let(view), it.bet, clashes[it.questionId]?.text) })
             },
         )
     }

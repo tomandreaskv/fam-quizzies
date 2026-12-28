@@ -102,5 +102,8 @@ fun Quiz.themed(q: Question): Question = themes[q.id]?.let { q.copy(category = i
 fun Quiz.usedIds(): Set<String> =
     (questionIds + spareIds + board?.questionIds.orEmpty() + game?.usedSpareIds.orEmpty() + game?.boardTurns.orEmpty().map { it.questionId }).toSet()
 
-/** Questions that must not be suggested for this quiz, because it has them already or had them taken out. */
+/**
+ * Questions that must not be suggested for this quiz, because it has them already or had them taken out. Those that only
+ * ask nearly the same are found by [QuizMaker.takenForQuiz] and [QuizMaker.takenForBoard].
+ */
 fun Quiz.takenIds(): List<String> = questionIds + removedIds + spareIds + board?.questionIds.orEmpty()

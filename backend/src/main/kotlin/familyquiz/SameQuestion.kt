@@ -15,8 +15,13 @@ class SameQuestion(all: Collection<Question>) {
         val names: Set<String>,
         /** Each accepted answer as a set of words. Empty for true or false, since half of all those are the same. */
         val answers: List<Set<String>>,
+        /** The last word of each answer that is a name, since "Munch" says as much as "Edvard Munch". */
+        val lastNames: List<Set<String>>,
+        /** The title and artist of the song. */
+        val song: Set<String>,
     ) {
         val everything = text + answers.firstOrNull().orEmpty()
+        val told = everything + song
     }
 
     private val gists = all.associate { it.id to gistOf(it) }
@@ -26,6 +31,25 @@ class SameQuestion(all: Collection<Question>) {
     fun find(q: Question, among: Collection<Question>): Question? {
         val gist = gists[q.id] ?: gistOf(q)
         return among.find { it.id != q.id && same(q, gist, it, gists[it.id] ?: gistOf(it)) }
+    }
+
+    /**
+     * Whether both should not be used on the same evening: they ask nearly the same, play the same song, or one of them
+     * gives away the answer to the other.
+     */
+    fun clash(a: Question, b: Question): Boolean {
+        if (a.id == b.id) return true
+        if (a.language != b.language) return false
+        val song = normalize(a.music?.title.orEmpty())
+        if (song.isNotEmpty() && song == normalize(b.music?.title.orEmpty())) return true
+        val gistA = gists[a.id] ?: gistOf(a)
+        val gistB = gists[b.id] ?: gistOf(b)
+        return same(a, gistA, b, gistB) || givesAway(gistA, gistB) || givesAway(gistB, gistA)
+    }
+
+    /** Whether [told] mentions both the answer to [asked] and a name that [asked] is about. */
+    private fun givesAway(told: Gist, asked: Gist): Boolean = (asked.answers + asked.lastNames).any { answer ->
+        told.told.containsAll(answer) && (asked.names + asked.song - answer).any { it in told.told }
     }
 
     private fun same(a: Question, gistA: Gist, b: Question, gistB: Gist): Boolean {
@@ -66,6 +90,10 @@ class SameQuestion(all: Collection<Question>) {
             names = stems(names.map { it.value }),
             // An answer of small words only, such as "The Who", is kept as it is.
             answers = answers.map { answer -> stems(WORD.findAll(answer).map { it.value }.toList()).ifEmpty { setOf(normalize(answer)) } },
+            lastNames = answers.map { answer -> WORD.findAll(answer).map { it.value }.toList() }
+                .filter { words -> words.size > 1 && words.all { it.first().isUpperCase() } }
+                .map { stems(it.takeLast(1)) }.filter { it.isNotEmpty() },
+            song = stems(q.music?.let { song -> WORD.findAll("${song.title} ${song.artist}").map { it.value }.toList() }.orEmpty()),
         )
     }
 

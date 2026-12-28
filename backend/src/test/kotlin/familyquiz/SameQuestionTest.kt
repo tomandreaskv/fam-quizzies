@@ -37,6 +37,26 @@ class SameQuestionTest {
     }
 
     @Test
+    fun `two questions clash if one gives away the answer to the other, or they play the same song`() {
+        val same = SameQuestion(bundled)
+        val song = written("Hvem synger denne?", "a-ha").copy(id = "song", music = Music("Take On Me", "a-ha"))
+        for ((one, other) in listOf(
+            written("Hvem spiller Jack i Titanic?", "Leonardo DiCaprio") to written("I hvilken film om et skip spiller DiCaprio?", "Titanic"),
+            written("Hvilket band hadde en hit med Take On Me?", "a-ha") to song,
+            written("Hvilket år kom denne sangen?", "1985").copy(music = Music("Take on me", "a-ha")) to song,
+            written("Hvem har malt «Skrik»?", "Edvard Munch") to written("Hvor ble Skrik av Munch stjålet i 1994?", "Nasjonalgalleriet"),
+        )) {
+            assertThat(same.clash(one, other.copy(id = "other"))).`as`(one.text).isTrue()
+            assertThat(same.clash(other.copy(id = "other"), one)).`as`(other.text).isTrue()
+        }
+        for ((one, other) in listOf(
+            written("Hvem har malt «Skrik»?", "Edvard Munch") to written("Hvilket år ble Edvard Munch født?", "1863"),
+            written("Hvem regisserte Jaws?", "Steven Spielberg") to written("Hvem regisserte E.T.?", "Steven Spielberg"),
+            written("Hva er hovedstaden i Peru?", "Lima") to written("Hva er hovedstaden i Chile?", "Santiago"),
+        )) assertThat(same.clash(one, other.copy(id = "other"))).`as`(one.text).isFalse()
+    }
+
+    @Test
     fun `no bundled questions ask the same`() {
         for (q in bundled) assertThat(find(q)?.id).`as`(q.id).isNull()
     }

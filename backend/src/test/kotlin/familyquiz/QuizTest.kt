@@ -478,6 +478,47 @@ class QuizTest {
     }
 
     @Test
+    fun `the board and the quiz never get questions that are like each other`() {
+        // Every stored film question gets a twin in other words, as if both were there before the check was made.
+        val films = app.questions.candidates(brief(listOf("film"), audience = Audience.ADULTS), emptyList()) +
+            app.questions.candidates(brief(listOf("film")), emptyList())
+        val file = JsonFile(dir.resolve("questions.json"), "questions", Question::class.java)
+        file.write(films.distinctBy { it.id }.map { it.copy(id = "twin-${it.id}", text = "Vet du dette? ${it.text}") })
+        val app = App(NOW)
+        fun original(id: String) = id.removePrefix("twin-")
+
+        val quiz = app.fromStore(brief(listOf("film"), count = 6))
+        val board = app.boards.make(quiz.id, listOf("film", "science"), rows = 4, bets = 0)!!.board!!
+        assertThat(board.columns[0].squares.mapNotNull { it.questionId }).hasSize(4)
+        val swappedBoard = app.boards.swap(quiz.id, board.questionIds.first())!!
+        val swapped = app.maker.swap(quiz.id, swappedBoard.questionIds.first())!!
+        val started = app.maker.start(quiz.id, TEAMS, Scoring.SHEETS)!!
+
+        val onBoard = started.board!!.questionIds.map(::original)
+        assertThat(onBoard).doesNotHaveDuplicates().doesNotContainAnyElementsOf(swapped.questionIds.map(::original))
+        assertThat(started.spareIds.map(::original)).isNotEmpty().doesNotContainAnyElementsOf(onBoard + swapped.questionIds.map(::original))
+        assertThat(app.maker.boardClashes(started)).isEmpty()
+    }
+
+    @Test
+    fun `a square that a changed question or a bonus is like is pointed out, and can be swapped without AI`() {
+        val quiz = app.fromStore(brief(listOf("norway"), count = 2))
+        val board = app.boards.make(quiz.id, listOf("film", "science"), rows = 3, bets = 0)!!.board!!
+        val (first, second) = board.questionIds.mapNotNull(app.questions::find)
+        assertThat(app.maker.boardClashes(app.quizzes.find(quiz.id)!!)).isEmpty()
+
+        app.maker.edit(quiz.id, quiz.questionIds[0]) { second.copy(id = it.id, text = "Hei! ${second.text}") }
+        app.maker.writeOwnBonus(quiz.id, quiz.questionIds[1], first.text, correctText(first)!!)
+        assertThat(app.maker.boardClashes(app.quizzes.find(quiz.id)!!).keys).containsExactlyInAnyOrder(first.id, second.id)
+
+        app.boards.swap(quiz.id, first.id)
+        val after = app.boards.swap(quiz.id, second.id)!!
+        assertThat(after.board!!.questionIds).hasSize(6)
+        assertThat(app.maker.boardClashes(after)).isEmpty()
+        assertThat(ai.prompts).isEmpty()
+    }
+
+    @Test
     fun `AI fills only the empty squares of a board, and keeps the rest`() {
         ai.type = QuestionType.WRITTEN
         val quiz = app.maker.create(brief(listOf("film")), emptyList())

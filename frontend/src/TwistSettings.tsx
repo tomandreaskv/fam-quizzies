@@ -12,8 +12,8 @@ export function TwistSettings({ twists, hasStandings, board, categories, disable
   twists: Twists
   /** False when no answers come before the end. Then there is no team in last place, and nothing can come in between. */
   hasStandings: boolean
-  /** Where the Jeopardy board is made, and whether it is. */
-  board: { link: string; made: boolean }
+  /** Where the Jeopardy board is made, whether it is, and how many squares are too like a question in the quiz. */
+  board: { link: string; made: boolean; alike: number }
   /** The ones something can come after. */
   categories: string[]
   disabled: boolean
@@ -52,6 +52,7 @@ export function TwistSettings({ twists, hasStandings, board, categories, disable
         {breaks.some((category) => kindAfter(category) === 'BOARD') && (
           <p className="row board-link">
             {!board.made && <strong>{t.board.notMade}</strong>}
+            {board.alike > 0 && <strong className="heard">{t.board.alike(board.alike)}</strong>}
             <a className="button" href={board.link}>{board.made ? t.board.editLink : t.board.makeLink}</a>
           </p>
         )}
