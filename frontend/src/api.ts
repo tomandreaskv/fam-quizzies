@@ -164,6 +164,8 @@ export interface Quiz {
   game: Game | null
   /** How many of the questions the AI has written since the quiz was made. */
   newFromAi: number
+  /** Roughly, in US dollars. */
+  aiCost: number
 }
 
 /** A question with a chance of an extra point, and what gives it. */

@@ -10,8 +10,6 @@ class BoardMaker(
     private val maker: QuizMaker,
     private val quizzes: QuizStore,
     private val questions: QuestionStore,
-    private val writer: QuestionWriter,
-    private val checker: QuestionChecker,
 ) {
     private val fillings = ConcurrentHashMap<String, QuizMaker.AiJob>()
 
@@ -64,22 +62,17 @@ class BoardMaker(
     fun fillWithAi(id: String, report: (QuizMaker.AiStep) -> Unit = {}): Quiz? {
         report(QuizMaker.AiStep.CHOOSING)
         fillWithChosen(id) ?: return null
-        val rejected = mutableListOf<Question>()
+        val pile = QuizMaker.Pile()
         for (difficulty in Difficulty.entries) {
+            pile.waiting = emptyList()
             for (round in 1..ROUNDS) {
                 val quiz = quizzes.find(id) ?: return null
                 val needed = gapsIn(quiz).filter { it.difficulty == difficulty }.groupingBy { it.category }.eachCount()
                 if (needed.isEmpty()) break
                 val brief = quiz.brief.copy(categories = needed.keys.toList(), difficulty = difficulty, types = Board.TYPES)
-                // One more in each category, because some will not pass the check.
-                report(QuizMaker.AiStep.WRITING)
-                val written = writer.write(brief, quiz.answers, needed.mapValues { it.value + 1 }, rejected)
-                report(QuizMaker.AiStep.CHECKING)
-                val passed = checker.check(questions.withoutKnown(written))
-                val new = questions.addNew(passed)
+                val new = maker.writeAndCheck(brief, quiz.answers, needed, pile, report)
                 val taken = maker.takenForBoard(quizzes.find(id) ?: return null)
                 val stored = new.filter { it.id !in taken }.groupBy { it.category }
-                rejected += written.filter { w -> stored.values.flatten().none { it.id == w.id } }
                 quizzes.update(id) { q ->
                     val gaps = gapsIn(q).filter { it.difficulty == difficulty }.groupBy { it.category }
                     place(q, gaps.flatMap { (category, column) -> column.zip(stored[category].orEmpty()) })
@@ -172,6 +165,6 @@ class BoardMaker(
         minByOrNull { abs(it.difficulty.ordinal - difficulty.ordinal) }
 
     private companion object {
-        const val ROUNDS = 2
+        const val ROUNDS = 3
     }
 }

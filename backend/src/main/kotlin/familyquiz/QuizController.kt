@@ -76,6 +76,8 @@ class QuizController(
         val game: Game?,
         /** How many of the questions the AI has written since the quiz was made. */
         val newFromAi: Int,
+        /** Roughly what the AI has cost for the quiz, in US dollars. */
+        val aiCost: Double,
     )
 
     /** Two stored questions that ask nearly the same. */
@@ -464,6 +466,7 @@ class QuizController(
             it.bonuses, maker.writingBonuses(it.id), it.scoring, it.twists, questions.findUsable(it.spareIds), it.board?.let { board -> view(board, maker.boardClashes(it), ::view) },
             boards.filling(it.id), it.printedSheet, it.game,
             usable.count(it::isNew),
+            it.aiCost,
         )
     }
 

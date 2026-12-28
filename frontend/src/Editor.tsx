@@ -110,6 +110,7 @@ export function Editor({ id }: { id: string }) {
                 }}
               />
               <p>{t.questionCount(questions.length)}. {quiz.newFromAi > 0 && `${t.origin(stored, quiz.newFromAi)} `}{t.saved}</p>
+              {quiz.aiCost > 0 && <p>{t.aiCost(quiz.aiCost)}</p>}
             </div>
             <div className="row">
               {ids.length > 0 && <a className="button big" href={`#/quiz/${id}/rehearse/0`}>{t.rehearse}</a>}

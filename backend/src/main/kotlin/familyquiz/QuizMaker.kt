@@ -87,7 +87,9 @@ class QuizMaker(
             val start = System.nanoTime()
             log.info("{} started in the background for quiz {}", name, id)
             val problem = try {
-                job { step -> jobs[key] = AiJob(running = true, step = step) }
+                AiCost.track({ dollars -> quizzes.update(id) { it.copy(aiCost = it.aiCost + dollars) } }) {
+                    job { step -> jobs[key] = AiJob(running = true, step = step) }
+                }
                 log.info("{} finished for quiz {} in {} ms", name, id, millisSince(start))
                 null
             } catch (e: AiUnavailableException) {
@@ -199,7 +201,7 @@ class QuizMaker(
 
     /**
      * Lets the AI choose stored questions that suit the crowd, then writes and checks new ones for the rest. Each
-     * round is saved, so a failure on the way keeps what is done. New questions that are not needed stay in the store.
+     * round is saved, so a failure on the way keeps what is done.
      */
     fun fillWithAi(id: String, report: (AiStep) -> Unit = {}): Quiz? {
         var quiz = quizzes.find(id) ?: return null
@@ -207,25 +209,49 @@ class QuizMaker(
         report(AiStep.CHOOSING)
         quiz = append(id, chooseStored(quiz.brief, quiz.answers, takenForQuiz(quiz), neededFromStore(quiz))) ?: return null
 
-        val rejected = mutableListOf<Question>()
+        val pile = Pile()
         val maxRounds = Math.ceilDiv(needed(quiz).values.sum(), WRITE_AT_ONCE) + EXTRA_ROUNDS
         for (round in 1..maxRounds) {
             val needed = needed(quiz)
             if (needed.values.sum() == 0) break
-            report(AiStep.WRITING)
-            val written = writer.write(quiz.brief, quiz.answers, portion(needed), rejected)
-            report(AiStep.CHECKING)
-            // Before the check, because that costs the most.
-            val passed = checker.check(questions.withoutKnown(written))
-            val stored = questions.addNew(passed)
+            val stored = writeAndCheck(quiz.brief, quiz.answers, portion(needed), pile, report)
+            log.info("Round {}: {} new questions stored, {} written ones are left", round, stored.size, pile.waiting.size)
             val taken = takenForQuiz(quizzes.find(id) ?: return null)
             val fits = stored.filter { it.id !in taken }
-            rejected += written.filter { w -> fits.none { it.id == w.id } }
-            log.info("Round {}: {} written, {} passed the check, {} stored", round, written.size, passed.size, stored.size)
             quiz = append(id, fits.upTo(needed)) ?: return null
         }
         if (quiz.questionIds.isEmpty()) throw AiUnavailableException(AiProblem.NONE_PASSED)
         return quiz
+    }
+
+    /** What the AI has written so far in one job. */
+    class Pile {
+        /** Not checked yet. */
+        var waiting = emptyList<Question>()
+        val rejected = mutableListOf<Question>()
+    }
+
+    /**
+     * Stores new questions that have passed the check, at most [wanted] in each category. The AI writes a spare in each
+     * category, since that costs little. The check costs the most, so a spare waits in the [pile] until it is needed.
+     */
+    fun writeAndCheck(
+        brief: Brief, answers: List<Answer>, wanted: Map<String, Int>, pile: Pile, report: (AiStep) -> Unit,
+    ): List<Question> {
+        val have = pile.waiting.upTo(wanted).groupingBy { it.category }.eachCount()
+        val short = wanted.mapValues { (category, n) -> n - (have[category] ?: 0) }.filterValues { it > 0 }
+        if (short.isNotEmpty()) {
+            report(AiStep.WRITING)
+            val written = writer.write(brief, answers, short.mapValues { it.value + 1 }, pile.rejected + pile.waiting)
+            pile.waiting = questions.withoutKnown(pile.waiting + written)
+            pile.rejected += written - pile.waiting.toSet()
+        }
+        report(AiStep.CHECKING)
+        val batch = pile.waiting.upTo(wanted)
+        pile.waiting -= batch.toSet()
+        val stored = questions.addNew(checker.check(batch))
+        pile.rejected += batch.filter { q -> stored.none { it.id == q.id } }
+        return stored
     }
 
     /** Puts a stored question in the same place at once if one fits. Otherwise the AI writes one in the background. */
@@ -345,10 +371,10 @@ class QuizMaker(
         val written = writer.writeBonus(quiz.brief, quiz.answers, main, bonus.text)
         report(AiStep.CHECKING)
         // The checker needs the question it belongs to, or a bonus such as "Who directed it?" means nothing.
-        val checked = checker.check(
-            written.map { it.copy(text = "${it.text} (This is a bonus to the question \"${main.text}\", where the answer is \"${correctText(main)}\".)") },
-        )
-        val proposal = written.firstNotNullOfOrNull { w -> checked.find { it.id == w.id }?.copy(text = w.text) }
+        val proposal = written.firstNotNullOfOrNull { w ->
+            val whole = "${w.text} (This is a bonus to the question \"${main.text}\", where the answer is \"${correctText(main)}\".)"
+            checker.check(listOf(w.copy(text = whole))).firstOrNull()?.copy(text = w.text)
+        }
         // If the quizmaster has written something else in the meantime, that is what counts.
         return updateBonus(id, questionId) {
             if (it.text != bonus.text || it.answer != bonus.answer) it else it.copy(proposal = proposal, failed = proposal == null)
@@ -509,9 +535,11 @@ class QuizMaker(
         report(AiStep.WRITING)
         val written = writer.write(brief, answers, mapOf(old.category to SWAP_CHOICES), listOf(old))
         report(AiStep.CHECKING)
-        val stored = questions.addNew(checker.check(questions.withoutKnown(written)))
-        val unfit = taken()
-        return stored.firstOrNull { it.id !in unfit }
+        // One at a time, because the check costs the most and the first one is usually good enough.
+        return questions.withoutKnown(written).firstNotNullOfOrNull { q ->
+            val stored = questions.addNew(checker.check(listOf(q))).firstOrNull()
+            stored?.takeIf { it.id !in taken() }
+        }
             ?: throw AiUnavailableException(AiProblem.NONE_PASSED)
     }
 
@@ -561,18 +589,17 @@ class QuizMaker(
         return needed
     }
 
-    /** The first [WRITE_AT_ONCE] of what is needed, plus a spare in each category because some will be rejected. */
+    /** The first [WRITE_AT_ONCE] of what is needed. */
     private fun portion(needed: Map<String, Int>): Map<String, Int> {
         var left = WRITE_AT_ONCE
         return needed.mapValues { (_, n) -> minOf(n, left).also { left -= it } }
             .filterValues { it > 0 }
-            .mapValues { it.value + 1 }
     }
 
     private companion object {
         const val WRITE_AT_ONCE = 8
         val SAME_EVENING: Duration = Duration.ofHours(12)
-        const val EXTRA_ROUNDS = 2
+        const val EXTRA_ROUNDS = 3
         const val SWAP_CHOICES = 2
     }
 }

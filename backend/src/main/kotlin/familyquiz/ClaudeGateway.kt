@@ -10,6 +10,7 @@ import com.anthropic.errors.NoCredentialsException
 import com.anthropic.helpers.BetaMessageAccumulator
 import com.anthropic.models.ErrorType
 import com.anthropic.models.beta.AnthropicBeta
+import com.anthropic.models.beta.messages.BetaCacheControlEphemeral
 import com.anthropic.models.beta.messages.BetaOutputConfig
 import com.anthropic.models.beta.messages.BetaStopReason
 import com.anthropic.models.beta.messages.BetaWebSearchTool20260318
@@ -109,6 +110,8 @@ class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
                 .allowedCallers(listOf(BetaWebSearchTool20260318.AllowedCaller.DIRECT))
             if (onlySite != null) search.allowedDomains(listOf(onlySite))
             request.addTool(search.build())
+            // The AI reads everything found so far again after each search. With caching that costs a twentieth.
+            request.cacheControl(BetaCacheControlEphemeral.builder().build())
         }
         // Tells who asks and for what, such as QuestionChecker.Findings.
         val task = answerType.name.substringAfterLast('.').replace('$', '.')
@@ -137,9 +140,8 @@ class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
         start: Long,
     ): Reply<T> {
         var params = first
-        var tokensIn = 0L
-        var tokensOut = 0L
-        var searches = 0L
+        var total = AiCost.Use()
+        var retried = false
         val pages = mutableMapOf<String, String>()
         repeat(MAX_PARTS) { part ->
             // Streamed, because a silent connection can be cut while the AI thinks and searches for minutes.
@@ -148,19 +150,29 @@ class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
             val response = accumulator.message(answerType)
             pages += searchResults(response)
             val usage = response.usage()
-            tokensIn += usage.inputTokens()
-            tokensOut += usage.outputTokens()
-            searches += usage.serverToolUse().getOrNull()?.webSearchRequests() ?: 0
+            val use = AiCost.Use(
+                usage.inputTokens(), usage.cacheCreationInputTokens().getOrNull() ?: 0, usage.cacheReadInputTokens().getOrNull() ?: 0,
+                usage.outputTokens(), usage.serverToolUse().getOrNull()?.webSearchRequests() ?: 0,
+            )
+            total += use
+            val cost = AiCost.of(response.model().toString(), use)
+            if (cost == null) log.warn("The price of {} is not known, so its cost is not counted", response.model()) else AiCost.add(cost)
             log.debug("Part {} of {} is here, stop reason {}", part + 1, task, response.stopReason().getOrNull())
             when (val stop = response.stopReason().getOrNull()) {
                 BetaStopReason.END_TURN -> return Reply(lastText(response), pages).also {
                     log.info(
-                        "The AI answered {} in {} ms: model {}, {} tokens in, {} tokens out, {} web searches",
-                        task, millisSince(start), response.model(), tokensIn, tokensOut, searches,
+                        "The AI answered {} in {} ms: model {}, {} tokens in, {} to the cache, {} from the cache, {} tokens out, {} web searches",
+                        task, millisSince(start), response.model(), total.input, total.cacheWrite, total.cacheRead, total.output, total.searches,
                     )
                 }
                 BetaStopReason.PAUSE_TURN ->
                     params = params.toBuilder().addMessage(response.rawMessage).build()
+                // Rare, and sending the same request again can go well.
+                BetaStopReason.SCHEMA_ENFORCEMENT_FAILED if !retried -> {
+                    log.warn("The answer for {} did not have the right form, so the AI is asked once more", task)
+                    retried = true
+                    params = first
+                }
                 else -> {
                     log.warn("AI response not usable, stop reason {}", stop)
                     throw AiUnavailableException(AiProblem.NO_ANSWER)

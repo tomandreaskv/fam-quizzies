@@ -89,6 +89,8 @@ data class Quiz(
     val game: Game? = null,
     /** The latest evening it was played, or null if that was only a test. */
     val eveningId: String? = null,
+    /** Roughly what the AI has cost for this quiz, in US dollars. */
+    val aiCost: Double = 0.0,
     val createdAt: Instant,
 )
 

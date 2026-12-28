@@ -85,6 +85,11 @@ class QuizTest {
         val questions = app.questions.findUsable(quiz.questionIds)
         assertThat(questions).hasSize(3).allMatch { it.audit.status == Audit.Status.VERIFIED }
         assertThat(questions).noneMatch { it.text.contains("fact 1?") }
+
+        // The spare that was written waits until one is rejected, because the check costs the most.
+        val checked = ai.prompts.filter { it.contains("You check quiz questions") }.map { Regex("^Question \\d+:", RegexOption.MULTILINE).findAll(it).count() }
+        assertThat(checked).containsExactly(3, 1)
+        assertThat(ai.prompts.count { it.contains("You write quiz questions") }).isEqualTo(1)
     }
 
     @Test
@@ -93,7 +98,7 @@ class QuizTest {
         val quiz = app.maker.create(brief(listOf("football"), count = 12), emptyList())
 
         assertThatThrownBy { app.maker.fillWithAi(quiz.id) }.isInstanceOf(AiUnavailableException::class.java)
-        assertThat(app.quizzes.find(quiz.id)!!.questionIds).hasSize(9)
+        assertThat(app.quizzes.find(quiz.id)!!.questionIds).hasSize(8)
     }
 
     @Test
@@ -642,7 +647,7 @@ class QuizTest {
             quizzes, questions, writer, checker, songs, SpotifyPlayer(Path.of("no-osascript")), clock, evenings,
         )
 
-        val boards = BoardMaker(maker, quizzes, questions, writer, checker)
+        val boards = BoardMaker(maker, quizzes, questions)
 
         fun fromStore(brief: Brief) = maker.fillFromStore(maker.create(brief, emptyList()).id)!!
 

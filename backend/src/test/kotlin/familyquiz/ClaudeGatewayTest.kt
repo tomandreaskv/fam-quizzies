@@ -8,7 +8,10 @@ import com.anthropic.errors.RateLimitException
 import com.anthropic.errors.SseException
 import com.anthropic.errors.UnauthorizedException
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.Test
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
 
 class ClaudeGatewayTest {
     @Test
@@ -34,6 +37,21 @@ class ClaudeGatewayTest {
         val midAnswer = SseException.builder().statusCode(200).headers(headers).body(body("overloaded_error", "Overloaded")).build()
         assertThat(problemOf(midAnswer)).isEqualTo(AiProblem.BUSY)
         assertThat(problemOf(AnthropicIoException("no network"))).isEqualTo(AiProblem.UNREACHABLE)
+    }
+
+    @Test
+    fun `the cost counts tokens, cache and searches, also from other threads`() {
+        val use = AiCost.Use(input = 100_000, cacheWrite = 100_000, cacheRead = 1_000_000, output = 10_000, searches = 12)
+        assertThat(AiCost.of("claude-opus-5-6", use)).isCloseTo(0.4 + 0.5 + 0.2 + 0.2 + 0.12, within(1e-9))
+        assertThat(AiCost.of("claude-sonnet-5-6", AiCost.Use(output = 1_000_000))).isEqualTo(10.0)
+        assertThat(AiCost.of("another-model", use)).isNull()
+
+        val costs = CopyOnWriteArrayList<Double>()
+        AiCost.track({ costs += it }) {
+            Executors.newVirtualThreadPerTaskExecutor().use { threads -> repeat(3) { threads.submit { AiCost.add(1.0) } } }
+        }
+        AiCost.add(1.0)
+        assertThat(costs).hasSize(3)
     }
 
     private fun body(type: String, message: String): JsonValue =

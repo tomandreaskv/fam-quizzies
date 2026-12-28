@@ -36,6 +36,10 @@ to your Console organization first. The app says so when the credit is used up.
 Only the backend talks to the AI, so the key never reaches the browser. Claude Opus 5.6 needs 30-day data retention on
 the Anthropic account. Each new question uses up to three web searches, which cost extra.
 
+Claude Sonnet 5.6 writes the questions, because it costs half as much for each token, and Claude Opus 5.6 checks the
+answers. Change `QUIZ_AI_MODEL` and `QUIZ_AI_CHECKER_MODEL` in `backend/.env` to use other models, and restart. The editor
+shows roughly what the AI has cost for each quiz. The [Claude Console](https://platform.claude.com/spending/billing) has the real amount.
+
 ### In a container
 
 With Docker or Podman you need neither Java nor Node, so this is the easy way to run the quiz on another computer.
