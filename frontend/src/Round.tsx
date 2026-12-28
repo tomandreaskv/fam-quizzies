@@ -157,11 +157,11 @@ function Options({ question: q, revealed, picked, onPick }: OptionsProps) {
         const right = revealed && o.id === q.correctOptionId
         return (
           <button key={o.id} className={right ? 'right' : revealed ? 'faded' : ''} disabled={revealed || !onPick} onClick={() => onPick?.(o.id)}>
-            {isTruth ? <Icon name={o.id === 'true' ? 'check' : 'cross'} /> : <span className="letter">{'ABCD'[i]}</span>}
+            {/* With the answer shown, a check mark only means right, and "false" can be right. */}
+            {!isTruth ? <span className="letter">{'ABCD'[i]}</span> : !revealed && <Icon name={o.id === 'true' ? 'check' : 'cross'} />}
             <span className="option-text">{o.text}</span>
-            {/* The right one may be the cross, so a check mark would be confusing. */}
-            {right && <span className={isTruth ? 'chosen' : 'visually-hidden'}>{t.correct}</span>}
-            {right && !isTruth && <Icon name="check" />}
+            {right && <span className="visually-hidden">{t.correct}</span>}
+            {right && <Icon name="check" />}
             {revealed && !right && o.id === picked && <span className="chosen">{t.chosen}</span>}
           </button>
         )

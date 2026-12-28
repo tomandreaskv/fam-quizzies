@@ -259,8 +259,6 @@ input.number { width: 130px; font-weight: 700; }
 .options.truth { --size: 132; }
 .options.truth button { justify-content: center; font-weight: 800; }
 .options.truth .option-text { flex: none; }
-.options.truth .right { position: relative; }
-.options.truth .chosen { position: absolute; bottom: calc(28 * var(--u)); font-size: calc(48 * var(--u)); }
 .options.truth .icon { width: 1em; height: 1em; }
 .big-answer { font-size: calc(200 * var(--u)); line-height: 0.95; font-weight: 800; letter-spacing: -0.02em; }
 .big-answer { overflow-wrap: anywhere; }
@@ -715,9 +713,10 @@ p.turn-now { background: var(--ink); color: #ffc629; font-size: calc(38 * var(--
 }
 @media (max-width: 900px) {
   .rehearsal { flex-direction: column; }
-  .rehearsal .stage { --u: 100vw / 900; min-height: 0; }
+  .rehearsal .stage { --u: 100vw / 1920; min-height: 0; }
   .rehearsal aside { flex: none; min-height: 0; }
 }
+@media (max-width: 900px) and (max-aspect-ratio: 1/1) { .rehearsal .stage { --u: 100vw / 900; } }
 @media (max-width: 700px) {
   .top, .band { padding-inline: 20px; }
   .page, .content { padding: 32px 20px; }

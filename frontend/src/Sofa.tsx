@@ -18,7 +18,7 @@ export function Sofa() {
       <circle cx="190" cy="216" r="8" fill="#FFFFFF" />
       <ellipse cx="190" cy="294" rx="33" ry="38" fill="#3A2A22" />
       <path d="M157 290q-4 50 8 70h50q12-20 8-70z" fill="#3A2A22" />
-      <ellipse cx="282" cy="318" rx="27" ry="30" fill="#E0A030" />
+      <ellipse cx="282" cy="318" rx="27" ry="30" fill="#A8480C" />
       <path d="M282 262L264 298H300Z" fill="#2340D9" />
       <circle cx="282" cy="260" r="7" fill="#FFFFFF" />
       <ellipse cx="382" cy="288" rx="35" ry="38" fill="#8A3B1E" />

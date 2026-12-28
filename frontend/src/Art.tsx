@@ -11,7 +11,10 @@ const ART_OF: Record<string, ArtName> = { music: 'record', science: 'planet', fi
 /** The drawing for a category. The quizmaster's own categories share one. */
 export const artOf = (category: string): ArtName => ART_OF[category] ?? 'cards'
 
-/** Flat drawings in the colours of the quiz, for the screens without a question. */
+/**
+ * Flat drawings in the colours of the quiz, for the screens without a question. A drawing can get any background, so
+ * whatever touches it needs an outline.
+ */
 export function Art({ name }: { name: ArtName }) {
   if (name === 'sofa') return <Sofa />
   return <svg className={`art ${name}`} aria-hidden="true" viewBox="0 0 600 600">{ART[name]}</svg>
@@ -30,6 +33,7 @@ const paper = (transform: string, marks: ReactNode = null) => (
 
 const pencil = (
   <>
+    <path d="M0 0l56-30h232a12 12 0 0 1 12 12v36a12 12 0 0 1-12 12H56z" fill="none" stroke={INK} strokeWidth="14" strokeLinejoin="round" />
     <path d="M0 0l56-30v60z" fill="#F3D9B1" />
     <path d="M0 0l20-11v22z" fill={INK} />
     <path d="M56-30h190v60H56z" fill={YELLOW} />
@@ -55,6 +59,7 @@ const ART: Record<Exclude<ArtName, 'sofa'>, ReactNode> = {
         <circle cx="280" cy="320" r="16" fill={INK} />
       </g>
       <circle cx="540" cy="70" r="40" fill={WHITE} stroke={INK} strokeWidth="10" />
+      <path d="M540 70L500 330L405 420" fill="none" stroke={INK} strokeWidth="42" strokeLinejoin="round" strokeLinecap="round" />
       <path d="M540 70L500 330L405 420" fill="none" stroke={WHITE} strokeWidth="24" strokeLinejoin="round" strokeLinecap="round" />
       <path d="M432 372l28 30-62 58-36-38z" fill={RED} />
       <g className="floating-up"><path d="M60 150V60l70-18v90" fill="none" stroke={INK} strokeWidth="14" strokeLinejoin="round" /><ellipse cx="42" cy="152" rx="24" ry="18" fill={INK} /><ellipse cx="112" cy="134" rx="24" ry="18" fill={INK} /></g>
@@ -62,10 +67,12 @@ const ART: Record<Exclude<ArtName, 'sofa'>, ReactNode> = {
   ),
   planet: (
     <>
-      {[[70, 90, 12], [520, 80, 16], [560, 330, 10], [40, 380, 14], [330, 40, 9]].map(([x, y, r]) => <circle key={x} className="twinkle" cx={x} cy={y} r={r} fill={YELLOW} />)}
-      <circle cx="290" cy="270" r="165" fill={YELLOW} />
-      <path d="M136 210q150 60 308 0a165 165 0 0 1 10 40q-160 66-328 0a165 165 0 0 1 10-40z" fill="#F09A1A" />
-      <path d="M150 358q140 40 280 0a165 165 0 0 1-30 36q-110 26-220 0a165 165 0 0 1-30-36z" fill="#F09A1A" />
+      {[[70, 90, 12], [520, 80, 16], [560, 330, 10], [90, 440, 14], [330, 40, 9]].map(([x, y, r]) => <circle key={x} className="twinkle" cx={x} cy={y} r={r} fill={WHITE} stroke={INK} strokeWidth="5" />)}
+      <circle cx="290" cy="270" r="165" fill="#E8801A" />
+      <path d="M136 210q150 60 308 0a165 165 0 0 1 10 40q-160 66-328 0a165 165 0 0 1 10-40z" fill="#A8480C" />
+      <path d="M150 358q140 40 280 0a165 165 0 0 1-30 36q-110 26-220 0a165 165 0 0 1-30-36z" fill="#A8480C" />
+      <circle cx="290" cy="270" r="165" fill="none" stroke={INK} strokeWidth="12" />
+      <path d="M128 226C10 262-20 330 60 350C170 378 420 320 520 240C580 190 540 158 440 170" fill="none" stroke={INK} strokeWidth="44" strokeLinecap="round" />
       <path d="M128 226C10 262-20 330 60 350C170 378 420 320 520 240C580 190 540 158 440 170" fill="none" stroke={PINK} strokeWidth="26" strokeLinecap="round" />
       <g className="floating-up">
         <path d="M430 390h70M446 392v60l-62 104a22 22 0 0 0 19 34h124a22 22 0 0 0 19-34l-62-104v-60" fill={WHITE} stroke={INK} strokeWidth="12" strokeLinejoin="round" strokeLinecap="round" />
@@ -94,17 +101,19 @@ const ART: Record<Exclude<ArtName, 'sofa'>, ReactNode> = {
   ),
   mountains: (
     <>
-      <circle className="rising" cx="430" cy="170" r="84" fill={YELLOW} />
+      <circle className="rising" cx="430" cy="170" r="84" fill={YELLOW} stroke={INK} strokeWidth="10" />
       <path d="M0 440L190 110L330 350L400 250L600 440Z" fill={INK} />
       <path d="M190 110L128 218l40-16 26 34 32-30 26 12z" fill={WHITE} />
       <path d="M400 250l-34 50 26-8 20 18 22-22z" fill={WHITE} />
-      <path d="M0 430h600v110a30 30 0 0 1-30 30H30a30 30 0 0 1-30-30z" fill={TEAL} />
+      <path d="M0 440L190 110L330 350L400 250L600 440" fill="none" stroke={INK} strokeWidth="10" strokeLinejoin="round" />
+      <path d="M0 430h600v110a30 30 0 0 1-30 30H30a30 30 0 0 1-30-30z" fill={TEAL} stroke={INK} strokeWidth="10" strokeLinejoin="round" />
       <path d="M60 480h90M230 520h120M420 476h70" stroke={WHITE} strokeWidth="12" strokeLinecap="round" opacity=".7" />
       <path d="M330 430q130-70 270-40v50H330z" fill="#0B6B3A" />
       <path d="M396 330h120v84H396z" fill={RED} stroke={INK} strokeWidth="8" />
       <path d="M380 336l76-60 76 60z" fill={WHITE} stroke={INK} strokeWidth="8" strokeLinejoin="round" />
       <path d="M442 366h30v48h-30z" fill={WHITE} />
-      <path d="M560 400V230" stroke={WHITE} strokeWidth="10" strokeLinecap="round" />
+      <path d="M560 400V230" stroke={INK} strokeWidth="22" strokeLinecap="round" />
+      <path d="M560 400V230" stroke={WHITE} strokeWidth="8" strokeLinecap="round" />
       <g className="flag"><path d="M560 232h-96v62h96z" fill={RED} stroke={INK} strokeWidth="8" /><path d="M522 232v62M560 263h-96" stroke={WHITE} strokeWidth="18" /><path d="M522 232v62M560 263h-96" stroke={BLUE} strokeWidth="9" /></g>
     </>
   ),
