@@ -65,6 +65,7 @@ class QuizController(
         val bonuses: List<Bonus>,
         val writingBonuses: Map<String, QuizMaker.AiJob>,
         val scoring: Scoring,
+        val answerSeconds: Int,
         val twists: Twists,
         val spares: List<Question>,
         val board: BoardView?,
@@ -157,6 +158,9 @@ class QuizController(
     data class BetRequest(val bet: Boolean)
 
     data class ScoringRequest(val scoring: Scoring)
+
+    /** Without a countdown, [seconds] is 0. */
+    data class AnswerTimeRequest(@field:Min(0) @field:Max(300) val seconds: Int)
 
     data class PrintedRequest(@field:NotBlank @field:Size(max = 10000) val layout: String)
 
@@ -289,6 +293,9 @@ class QuizController(
 
     @PutMapping("/quizzes/{id}/scoring")
     fun setScoring(@PathVariable id: String, @RequestBody body: ScoringRequest) = view(maker.setScoring(id, body.scoring))
+
+    @PutMapping("/quizzes/{id}/answer-time")
+    fun setAnswerTime(@PathVariable id: String, @Valid @RequestBody body: AnswerTimeRequest) = view(maker.setAnswerTime(id, body.seconds))
 
     @PutMapping("/quizzes/{id}/twists")
     fun setTwists(@PathVariable id: String, @Valid @RequestBody twists: Twists) = view(maker.setTwists(id, twists))
@@ -457,7 +464,7 @@ class QuizController(
         QuizView(
             it.id, it.brief, usable.map(::view), maker.filling(it.id), maker.swapping(it.id) + boards.swapping(it.id), notes, maker.revising(it.id),
             maker.findingSongs(it.id), spotify.available,
-            it.bonuses, maker.writingBonuses(it.id), it.scoring, it.twists, questions.findUsable(it.spareIds), it.board?.let { board -> view(board, maker.boardClashes(it), ::view) },
+            it.bonuses, maker.writingBonuses(it.id), it.scoring, it.answerSeconds, it.twists, questions.findUsable(it.spareIds), it.board?.let { board -> view(board, maker.boardClashes(it), ::view) },
             boards.filling(it.id), it.printedSheet, it.game,
             usable.count(it::isNew),
         )

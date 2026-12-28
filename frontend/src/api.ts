@@ -153,6 +153,8 @@ export interface Quiz {
   writingBonuses: Record<string, AiJob>
   /** How it will be played, also in the rehearsal. The game keeps the one it was started with. */
   scoring: Scoring
+  /** How long the teams have to write each answer, or 0 for no countdown. */
+  answerSeconds: number
   twists: Twists
   /** Questions kept for a tie-break. */
   spares: Question[]
@@ -344,6 +346,7 @@ export const api = {
   refuseBonus: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/bonuses/${questionId}/refuse`),
   removeBonus: (id: string, questionId: string) => call<Quiz>('DELETE', `/quizzes/${id}/bonuses/${questionId}`),
   setScoring: (id: string, scoring: Scoring) => call<Quiz>('PUT', `/quizzes/${id}/scoring`, { scoring }),
+  setAnswerTime: (id: string, seconds: number) => call<Quiz>('PUT', `/quizzes/${id}/answer-time`, { seconds }),
   setTwists: (id: string, twists: Twists) => call<Quiz>('PUT', `/quizzes/${id}/twists`, twists),
   fillSpares: (id: string) => call<Quiz>('POST', `/quizzes/${id}/spares`),
   removeSpare: (id: string, questionId: string) => call<Quiz>('DELETE', `/quizzes/${id}/spares/${questionId}`),

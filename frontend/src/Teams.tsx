@@ -4,6 +4,7 @@ import { GuestPicker } from './GuestPicker'
 import { Icon } from './kind'
 import { planOf, printOutdated } from './rounds'
 import { hasStarted, MAX_TEAMS, withTeams } from './score'
+import { AnswerTimeChoice } from './AnswerTimeChoice'
 import { ScoringChoice } from './ScoringChoice'
 import { groupedQuiz } from './Sheets'
 import { Sofa } from './Sofa'
@@ -113,6 +114,7 @@ export function Teams({ id }: { id: string }) {
             <div>
               <ScoringChoice quiz={quiz} onChange={(scoring) => run(t.working, async () => setQuiz(await api.setScoring(id, scoring)))} />
               {game && game.scoring !== quiz.scoring && <p className="scoring-help" role="status">{t.scoringOnRestart}</p>}
+              <AnswerTimeChoice quiz={quiz} onChange={(seconds) => run(t.working, async () => setQuiz(await api.setAnswerTime(id, seconds)))} />
             </div>
             <div>
               <GuestPicker label={t.guests.people} guests={quiz.brief.guests} disabled={!!busy} onChange={(guests) => run(t.saving, async () => setQuiz(await api.setGuests(id, guests)), 'guests')} />

@@ -8,6 +8,7 @@ import { Blocks, Icon, kindName, kindOf } from './kind'
 import { Listen } from './Listen'
 import { QuestionForm } from './QuestionForm'
 import { categoriesBeforeBreak } from './rounds'
+import { AnswerTimeChoice } from './AnswerTimeChoice'
 import { ScoringChoice } from './ScoringChoice'
 import { Songs } from './Songs'
 import { AiStatus, Progress, Replaced, Status, useReplaced } from './Status'
@@ -233,6 +234,7 @@ export function Editor({ id }: { id: string }) {
       <section className="page twists">
         <fieldset disabled={locked}>
           <ScoringChoice quiz={quiz} onChange={(scoring) => change('scoring', () => api.setScoring(id, scoring))} />
+          <AnswerTimeChoice quiz={quiz} onChange={(seconds) => change('scoring', () => api.setAnswerTime(id, seconds))} />
         </fieldset>
         <Status {...statusAt('scoring')} />
       </section>

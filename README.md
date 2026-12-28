@@ -137,6 +137,12 @@ Choose when the answers come, in the editor or when you write the teams. The dre
   time. There are no standings along the way, so nothing can come between the categories.
 - **No sheets, after each question.** The answer comes at once, and you press the ones who were right.
 
+Tick "Nedtelling for å skrive svaret" in the same place to give the teams a limited time for each answer, 30 seconds unless you
+change it. The clock is large on the TV, turns red for the last five seconds, and then asks them to put down their pens. It
+starts when the question appears, or when the song is over. You can stop it, add ten seconds or drop it for a question. It never
+moves on or shows an answer by itself, and it goes on where it was after a reload. It is also there in the final, in tie-breaks and
+in the dress rehearsal, but not on the Jeopardy board, where the teams answer aloud.
+
 When the answers come at the very end, you can print one sheet per category or one sheet for the whole quiz. The answer key has
 the same layout.
 

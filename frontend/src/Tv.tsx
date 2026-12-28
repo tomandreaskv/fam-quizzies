@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AnswerClock } from './AnswerClock'
 import { Icon, Blocks, KindLabel } from './kind'
 import { UsedSquare } from './BoardPlay'
 import { DrawTeams } from './Draw'
@@ -70,7 +71,7 @@ function SceneView({ scene }: { scene: Scene | null }) {
               picked={scene.picked}
               aloud={scene.aloud}
               song={scene.song}
-              below={scene.song && scene.song.left !== null && <p role="status">{scene.song.left > 0 ? t.listen : t.timeUp}</p>}
+              below={scene.song && scene.song.left !== null && <p role="status">{scene.song.left > 0 ? t.listen : t.songOver}</p>}
             />
             <div className="stage-bottom">
               <div>
@@ -79,6 +80,7 @@ function SceneView({ scene }: { scene: Scene | null }) {
                 {scene.note && <p className="turn-now">{scene.note}</p>}
                 {scene.change && <ScoreMoment change={scene.change} />}
               </div>
+              {scene.time && <AnswerClock clock={scene.time} />}
             </div>
           </div>
           {scene.teams && <SceneTeams teams={scene.teams} answered={scene.revealed} change={scene.change} />}

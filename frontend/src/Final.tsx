@@ -107,6 +107,7 @@ export function Final({ quiz, game, question, screen, index, to, next, onChange 
         question={question}
         player={quiz.questions.find((q) => q.question.id === question.id)!.player}
         clipSeconds={quiz.brief.clipSeconds}
+        answerSeconds={quiz.answerSeconds}
         sheet={asking ? 'ask' : 'answer'}
         tv={{ colour: 'final', top: asking ? t.allIn : t.finalAnswer }}
         previous={previous}

@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
+import { AnswerTimeControls } from './AnswerClock'
 import { answerText } from './answer'
 import type { Player, Question } from './api'
 import { Icon, KindLabel } from './kind'
 import { forGuests, type SceneSong, type Surroundings } from './scene'
 import { songProblem, useTexts } from './texts'
 import { OnTv } from './tvLink'
+import { useAnswerTime } from './useAnswerTime'
 import { useClip } from './useClip'
 import { useKept } from './useKept'
 
@@ -12,6 +14,8 @@ interface RoundProps {
   question: Question
   player: Player | null
   clipSeconds: number
+  /** How long the teams have to write the answer, or 0 for no countdown. */
+  answerSeconds?: number
   /**
    * For a quiz with answer sheets. First the question is asked without a way to see the answer, and later the answer
    * is shown at once.
@@ -28,11 +32,17 @@ interface RoundProps {
   next: ReactNode
 }
 
-export function Round({ question: q, player, clipSeconds, sheet, aloud = false, onReveal, tv, extra, previous, next }: RoundProps) {
+export function Round({ question: q, player, clipSeconds, answerSeconds = 0, sheet, aloud = false, onReveal, tv, extra, previous, next }: RoundProps) {
   const t = useTexts()
   const [revealed, setRevealed] = useKept(`revealed-${sheet}-${q.id}`, sheet === 'answer')
   const [picked, setPicked] = useKept<string | null>(`picked-${sheet}-${q.id}`, null)
   const clip = useClip(q, player, clipSeconds)
+  const time = useAnswerTime({
+    name: q.id,
+    seconds: answerSeconds,
+    asking: !revealed && !aloud,
+    song: q.music && { running: clip.starting || clip.running, ended: clip.left === 0 },
+  })
   const reveal = () => {
     setRevealed(true)
     onReveal?.()
@@ -42,13 +52,13 @@ export function Round({ question: q, player, clipSeconds, sheet, aloud = false, 
     clip.problem ? songProblem(t, clip.problem)
     : clip.starting ? t.startingSong
     : clip.running ? t.listen
-    : clip.left === 0 ? (player ? t.timeUp : t.stopPhone)
+    : clip.left === 0 ? (player ? t.songOver : t.stopPhone)
     : player ? t.readyFile : t.readyPhone
 
   return (
     <div className="round">
       <OnTv
-        scene={{ kind: 'question', ...tv, question: forGuests(q, revealed), revealed, picked, aloud, song: q.music && { left: clip.left, total: clipSeconds } }}
+        scene={{ kind: 'question', ...tv, question: forGuests(q, revealed), revealed, picked, aloud, song: q.music && { left: clip.left, total: clipSeconds }, time: time?.clock ?? null }}
         question={q}
       />
       <QuestionView
@@ -69,6 +79,7 @@ export function Round({ question: q, player, clipSeconds, sheet, aloud = false, 
         }
       />
       {player === 'FILE' && q.music && <audio ref={clip.audio} src={`/api/questions/${q.id}/audio`} preload="metadata" />}
+      {time && <AnswerTimeControls time={time} />}
       <div className="stage-bottom">
         <div>
           {!aloud && <KindLabel question={q} />}

@@ -93,6 +93,7 @@ export function SheetPlay({ quiz, game, steps, index, to, next, editTeams, onCha
         question={question}
         player={item.player}
         clipSeconds={quiz.brief.clipSeconds}
+        answerSeconds={quiz.answerSeconds}
         sheet={asking ? 'ask' : 'answer'}
         tv={{ colour: kindOf(question), top, blocks, bonus: activeBonus(t, quiz, game, question, !asking) }}
         extra={game && (asking || on) && <BonusButton quiz={quiz} game={game} question={question} revealed={!asking} onChange={onChange} />}
