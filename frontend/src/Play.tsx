@@ -1,15 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { bonusText } from './answer'
 import { api, type Game, type Question, type Quiz, type Tiebreak, type TiebreakMode } from './api'
 import { CommentBox, useComments } from './Comments'
 import { Blocks, kindOf } from './kind'
+import { Final } from './Final'
 import { Listen } from './Listen'
 import { Round } from './Round'
-import { roundsOf, stepsOf } from './rounds'
+import { byCategory, FINAL_SCREENS, interludeAfter, screensOf, sheetSteps, splitFinal } from './rounds'
 import { closest, endRound, nextSpare, openTiebreak, scoreGuesses, stillIn, toggleBonus, winnerOf } from './score'
 import { Guesses, GuessText, ScoreBar, TeamsBar } from './ScoreBar'
 import { Scoreboard } from './Scoreboard'
 import { SheetPlay } from './SheetPlay'
 import { Sofa } from './Sofa'
+import { SongStart } from './SongStart'
 import { Status } from './Status'
 import { useTexts } from './texts'
 import { useGame } from './useGame'
@@ -51,8 +54,10 @@ export function Play({ id, index, rehearsal }: Props) {
   // Points are never counted in the rehearsal.
   const game = rehearsal ? null : quiz.game
   const editTeams = `#/quiz/${id}/teams`
-  const steps = game?.scoring === 'SHEETS' ? stepsOf(roundsOf(questions)) : null
-  const screens = steps?.length ?? questions.length
+  const steps = game?.scoring === 'SHEETS' ? sheetSteps(quiz) : null
+  const screens = game ? screensOf(quiz, game.scoring) : questions.length
+  const { final } = splitFinal(steps ? byCategory(questions) : questions, !!game && quiz.twists.allIn)
+  const finalScreen = final && FINAL_SCREENS[index - (screens - FINAL_SCREENS.length)]
 
   /** Puts a spare question on the screen, and finds more of them if they have run out. */
   async function ask(game: Game, tiebreaks: Tiebreak[], next: Tiebreak) {
@@ -100,6 +105,14 @@ export function Play({ id, index, rehearsal }: Props) {
       </>
     )
   }
+  if (game && final && finalScreen) {
+    return (
+      <>
+        <Final key={finalScreen} quiz={quiz} game={game} question={final} screen={finalScreen} index={index} to={to} onChange={save} />
+        <SaveProblem><Status busy={null} problem={saveProblem} /></SaveProblem>
+      </>
+    )
+  }
   if (game && steps) {
     return (
       <>
@@ -121,12 +134,17 @@ export function Play({ id, index, rehearsal }: Props) {
     )
   }
 
+  const { category } = current.question
+  const endsCategory = !questions.slice(index + 1).some((q) => q.category === category && q !== final)
+  const interlude = game && endsCategory ? interludeAfter(quiz, category) : null
   if (game && standingsAt === index) {
     return (
       <>
         <Scoreboard
           game={game}
           busy={!!busy}
+          quiz={quiz}
+          interlude={interlude}
           midway={{ next: to(index + 1), onBack: () => { setRevealedAt(null); setStandingsAt(null) } }}
           editTeams={editTeams}
           onChange={save}
@@ -159,14 +177,16 @@ export function Play({ id, index, rehearsal }: Props) {
           if (scored && scored !== game) save(scored)
         }}
         extra={game && bonus && (
-          <button className="bonus" aria-pressed={game.activeBonusIds.includes(bonus.questionId)} onClick={() => save(toggleBonus(game, bonus.questionId))}>
-            {game.activeBonusIds.includes(bonus.questionId) ? t.bonusOn(bonus.text) : t.turnOnBonus}
+          <button className={`bonus${bonus.text.length > 60 ? ' long' : ''}`} aria-pressed={game.activeBonusIds.includes(bonus.questionId)} onClick={() => save(toggleBonus(game, bonus.questionId))}>
+            {game.activeBonusIds.includes(bonus.questionId) ? bonusText(t, bonus, revealedAt === index) : t.turnOnBonus}
           </button>
         )}
         previous={index > 0 && <a className="previous" href={to(index - 1)}>{t.previous}</a>}
         next={rehearsal && last
           ? <button className="next" onClick={toReview}>{t.toComments}</button>
-          : <a className="next" href={to(index + 1)}>{!last ? t.next : game ? t.toResult : t.finish}</a>}
+          : interlude
+            ? <button className="next" onClick={() => setStandingsAt(index)}>{t.toStandings}</button>
+            : <a className="next" href={to(index + 1)}>{!last ? t.next : game ? t.toResult : t.finish}</a>}
       />
       {game && <ScoreBar game={game} question={current.question} revealed={revealedAt === index} editTeams={editTeams} onStandings={() => setStandingsAt(index)} onChange={save} />}
       {game && <SaveProblem><Status busy={null} problem={saveProblem} /></SaveProblem>}
@@ -190,6 +210,19 @@ export function Play({ id, index, rehearsal }: Props) {
         />
         {!current.player && (
           <Listen key={`song-${current.question.id}`} question={current.question} player={null} spotifyTrackId={current.spotifyTrackId} clipSeconds={quiz.brief.clipSeconds} />
+        )}
+        {current.question.music && (
+          <SongStart
+            key={`start-${current.question.id}`}
+            question={current.question}
+            player={current.player}
+            open
+            disabled={!!busy}
+            onSave={(seconds) => run(t.working, async () => {
+              await api.startSongAt(current.question.id, seconds)
+              setQuiz(await api.quiz(id))
+            })}
+          />
         )}
         <Status busy={busy} problem={problem ?? comments.problem} />
         <div className="leave">

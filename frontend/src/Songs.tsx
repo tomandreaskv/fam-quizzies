@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, type Music, type Quiz } from './api'
 import { Listen, spotifyLink } from './Listen'
+import { clock, SongStart } from './SongStart'
 import { Status } from './Status'
 import { useTexts } from './texts'
 
@@ -18,18 +19,19 @@ interface Props {
 export function Songs({ quiz, locked, onClipSeconds, onChange }: Props) {
   const t = useTexts()
   const [copied, setCopied] = useState('')
-  const songs = quiz.questions.flatMap(({ question, player, spotifyTrackId }, i) =>
-    question.music ? [{ question, music: question.music, position: i + 1, player, spotifyTrackId }] : [],
+  const songs = quiz.questions.flatMap(({ question, player, spotifyTrackId, needsStart }, i) =>
+    question.music ? [{ question, music: question.music, position: i + 1, player, spotifyTrackId, needsStart }] : [],
   )
   const { clipSeconds } = quiz.brief
   const mac = quiz.spotifyAvailable
   const searching = quiz.findingSongs?.running ?? false
   const missing = songs.filter((s) => !s.player)
-  const canSearch = missing.some((s) => !s.question.personal)
+  const canSearch = mac && missing.some((s) => !s.question.personal)
+  const needStart = songs.some((s) => s.needsStart)
 
   function copy() {
     const list = songs.filter((s) => s.player !== 'FILE')
-      .map((s) => `${s.position}. ${s.music.artist}, «${s.music.title}»\n${spotifyLink(s.music, s.spotifyTrackId)}`)
+      .map((s) => `${s.position}. ${s.music.artist}, «${s.music.title}» (${t.startsAt(clock(s.music.startSeconds))})\n${spotifyLink(s.music, s.spotifyTrackId)}`)
       .join('\n\n')
     navigator.clipboard.writeText(list).then(() => setCopied(t.copied), () => setCopied(t.copyFailed))
   }
@@ -40,11 +42,12 @@ export function Songs({ quiz, locked, onClipSeconds, onChange }: Props) {
         <div>
           <h2>{mac ? t.songsTitleMac : t.songsTitle}</h2>
           <p>{mac ? t.songsHelpMac : t.songsHelp}</p>
+          <p>{t.startHelp}</p>
           {mac && missing.length > 0 && <p><strong>{t.songsMissing(missing.length)}</strong></p>}
           <div className="row">
-            {mac && canSearch && (
+            {(canSearch || needStart) && (
               <button className="dark" disabled={locked || searching} onClick={() => onChange(() => api.findSongs(quiz.id))}>
-                {searching ? t.findingSongs : t.findSongs}
+                {searching ? t.findingSongs : canSearch ? t.findSongs : t.findStarts}
               </button>
             )}
             <button className={mac ? 'link' : 'dark'} disabled={songs.every((s) => s.player === 'FILE')} onClick={copy}>{t.copySongs}</button>
@@ -76,7 +79,12 @@ export function Songs({ quiz, locked, onClipSeconds, onChange }: Props) {
               <li key={s.question.id}>
                 <span className="position">{s.position}</span>
                 <strong>{s.music.artist}, «{s.music.title}»</strong>
-                {s.player === 'FILE' ? <span>{t.ownFile}</span> : mac ? (
+                {s.player === 'FILE' ? (
+                  <div className="tools">
+                    <span>{t.ownFile}</span>
+                    <Listen question={s.question} player={s.player} spotifyTrackId={null} clipSeconds={clipSeconds} />
+                  </div>
+                ) : mac ? (
                   <MacSong
                     key={s.spotifyTrackId}
                     song={s}
@@ -85,6 +93,13 @@ export function Songs({ quiz, locked, onClipSeconds, onChange }: Props) {
                     onLink={(link) => onChange(async () => { await api.linkSong(s.question.id, link); return api.quiz(quiz.id) })}
                   />
                 ) : <a href={spotifyLink(s.music, s.spotifyTrackId)} target="_blank" rel="noreferrer">{t.findInSpotify}</a>}
+                <SongStart
+                  key={`${s.player} ${s.spotifyTrackId}`}
+                  question={s.question}
+                  player={s.player}
+                  disabled={locked}
+                  onSave={(seconds) => onChange(async () => { await api.startSongAt(s.question.id, seconds); return api.quiz(quiz.id) })}
+                />
               </li>
             ))}
           </ul>

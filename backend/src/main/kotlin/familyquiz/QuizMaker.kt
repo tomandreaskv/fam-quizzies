@@ -13,7 +13,7 @@ class QuizMaker(
     private val questions: QuestionStore,
     private val writer: QuestionWriter,
     private val checker: QuestionChecker,
-    private val tracks: SpotifyTracks,
+    private val songs: SongLibrary,
     private val spotify: SpotifyPlayer,
     private val clock: Clock,
 ) {
@@ -25,43 +25,59 @@ class QuizMaker(
     private val revisions = ConcurrentHashMap<String, AiJob>()
     private val songSearches = ConcurrentHashMap<String, AiJob>()
 
+    /** By the id of the quiz and of the question, so several bonuses can be written at the same time. */
+    private val bonusJobs = ConcurrentHashMap<Pair<String, String>, AiJob>()
+
     fun filling(id: String): AiJob? = fillings[id]
 
     fun revising(id: String): AiJob? = revisions[id]
 
+    /** By the id of the question. */
+    fun writingBonuses(id: String): Map<String, AiJob> = bonusJobs.filterKeys { it.first == id }.mapKeys { it.key.second }
+
     fun findingSongs(id: String): AiJob? = songSearches[id]
 
-    /** Finds the songs too when they can be played here, so the quizmaster does not have to ask for it. */
-    fun startFillWithAi(id: String): Quiz? = start(fillings, id) {
-        fillWithAi(id).also { if (spotify.available) startFindSongs(id) }
+    /** Prepares the songs too, so the quizmaster does not have to ask for it. */
+    fun startFillWithAi(id: String): Quiz? = runJob("Fill with AI", fillings, id, id) {
+        fillWithAi(id).also { startFindSongs(id) }
     }
 
-    /** Leaves out the songs of personal questions, since nothing from those is sent to the AI. */
-    fun startFindSongs(id: String): Quiz? = start(songSearches, id) {
+    /**
+     * Finds where to start each song, and its Spotify track if Spotify can play here. Leaves out personal questions,
+     * since nothing from those is sent to the AI.
+     */
+    fun startFindSongs(id: String): Quiz? = runJob("Find songs", songSearches, id, id) {
         quizzes.find(id)?.also { quiz ->
-            tracks.findMissing(questions.findUsable(quiz.questionIds).filter { !it.personal }.mapNotNull { it.music })
+            val shared = questions.findUsable(quiz.questionIds + quiz.board?.questionIds.orEmpty()).filter { !it.personal }
+            songs.findMissingStarts(shared)
+            if (spotify.available) songs.findMissingTracks(shared.mapNotNull { it.music })
         }
     }
 
-    fun startRevise(id: String): Quiz? = start(revisions, id, ::revise)
+    fun startRevise(id: String): Quiz? = runJob("Revise", revisions, id, id) { revise(id) }
 
     /** Runs the job in the background, because it can take longer than a browser waits for an answer. */
-    private fun start(jobs: ConcurrentHashMap<String, AiJob>, id: String, job: (String) -> Quiz?): Quiz? {
+    fun <K : Any> runJob(name: String, jobs: ConcurrentHashMap<K, AiJob>, key: K, id: String, job: () -> Quiz?): Quiz? {
         val quiz = quizzes.find(id) ?: return null
-        val before = jobs.put(id, AiJob(running = true))
+        val before = jobs.put(key, AiJob(running = true))
         if (before?.running == true) return quiz
-        Thread.startVirtualThread {
+        val work = withRequestId {
+            val start = System.nanoTime()
+            log.info("{} started in the background for quiz {}", name, id)
             val problem = try {
-                job(id)
+                job()
+                log.info("{} finished for quiz {} in {} ms", name, id, millisSince(start))
                 null
             } catch (e: AiUnavailableException) {
+                log.warn("{} stopped for quiz {} after {} ms: {}", name, id, millisSince(start), e.problem)
                 e.problem
             } catch (e: Exception) {
-                log.error("The AI job for quiz {} failed", id, e)
+                log.error("{} failed for quiz {} after {} ms", name, id, millisSince(start), e)
                 AiProblem.NO_ANSWER
             }
-            jobs[id] = AiJob(running = false, problem)
+            jobs[key] = AiJob(running = false, problem)
         }
+        Thread.startVirtualThread(work)
         return quiz
     }
 
@@ -77,7 +93,7 @@ class QuizMaker(
     /** Adds stored questions until the quiz has as many as asked for, or there are no more that fit. */
     fun fillFromStore(id: String): Quiz? {
         val quiz = quizzes.find(id) ?: return null
-        val candidates = questions.candidates(quiz.brief, quiz.takenIds)
+        val candidates = questions.candidates(quiz.brief, quiz.takenIds())
         return append(id, candidates.upTo(needed(quiz)))
     }
 
@@ -88,7 +104,7 @@ class QuizMaker(
     fun fillWithAi(id: String): Quiz? {
         var quiz = quizzes.find(id) ?: return null
         if (needed(quiz).values.sum() == 0) return quiz
-        val candidates = questions.candidates(quiz.brief, quiz.takenIds)
+        val candidates = questions.candidates(quiz.brief, quiz.takenIds())
         quiz = append(id, writer.select(quiz.brief, quiz.answers, candidates, needed(quiz))) ?: return null
 
         val rejected = mutableListOf<Question>()
@@ -112,7 +128,7 @@ class QuizMaker(
         val quiz = quizzes.find(id) ?: return null
         val old = questions.find(questionId)?.takeIf { !it.personal } ?: return null
         val brief = quiz.brief.copy(categories = listOf(old.category))
-        val replacement = questions.candidates(brief, quiz.takenIds).firstOrNull()
+        val replacement = questions.candidates(brief, quiz.takenIds()).firstOrNull()
             ?: writeForSwap(brief, quiz.answers, old)
         return replace(id, questionId, replacement.id)
     }
@@ -182,8 +198,50 @@ class QuizMaker(
         return if (stored.id == questionId) comment(id, questionId, "") else replace(id, questionId, stored.id, keepBonus = true)
     }
 
-    /** Marks a question as a chance of extra points, or takes the mark away. */
-    fun setBonus(id: String, questionId: String, bonus: Bonus?): Quiz? = quizzes.update(id) { q ->
+    /** Marks a question as a chance of extra points. What the AI confirmed no longer counts if the text is changed. */
+    fun writeOwnBonus(id: String, questionId: String, text: String, answer: String): Quiz? {
+        val before = quizzes.find(id)?.bonuses?.find { it.questionId == questionId }
+        if (before != null && before.text == text && before.answer?.text.orEmpty() == answer) return quizzes.find(id)
+        val written = if (answer.isEmpty()) null else WrittenAnswer(answer)
+        return setBonus(id, questionId, Bonus(questionId, text, written))
+    }
+
+    fun removeBonus(id: String, questionId: String): Quiz? = setBonus(id, questionId, null)
+
+    /** Lets the AI write and check a bonus question. Never for a personal question, since nothing from it is sent. */
+    fun startWriteBonus(id: String, questionId: String): Quiz? {
+        if (questions.find(questionId)?.personal != false) return quizzes.find(id)
+        return runJob("Write bonus", bonusJobs, id to questionId, id) { proposeBonus(id, questionId) }
+    }
+
+    fun proposeBonus(id: String, questionId: String): Quiz? {
+        val quiz = quizzes.find(id) ?: return null
+        val main = questions.find(questionId)?.takeIf { !it.personal } ?: return quiz
+        val bonus = quiz.bonuses.find { it.questionId == questionId } ?: return quiz
+        val written = writer.writeBonus(quiz.brief, quiz.answers, main, bonus.text)
+        // The checker needs the question it belongs to, or a bonus such as "Who directed it?" means nothing.
+        val checked = checker.check(
+            written.map { it.copy(text = "${it.text} (This is a bonus to the question \"${main.text}\", where the answer is \"${correctText(main)}\".)") },
+        )
+        val proposal = written.firstNotNullOfOrNull { w -> checked.find { it.id == w.id }?.copy(text = w.text) }
+        // If the quizmaster has written something else in the meantime, that is what counts.
+        return updateBonus(id, questionId) {
+            if (it.text != bonus.text || it.answer != bonus.answer) it else it.copy(proposal = proposal, failed = proposal == null)
+        }
+    }
+
+    fun acceptBonus(id: String, questionId: String): Quiz? = updateBonus(id, questionId) { bonus ->
+        bonus.proposal?.let { Bonus(questionId, it.text, it.written, it.audit.sources) } ?: bonus
+    }
+
+    fun refuseBonus(id: String, questionId: String): Quiz? =
+        updateBonus(id, questionId) { it.copy(proposal = null, failed = false) }
+
+    private fun updateBonus(id: String, questionId: String, change: (Bonus) -> Bonus): Quiz? =
+        quizzes.update(id) { q -> q.copy(bonuses = q.bonuses.map { if (it.questionId == questionId) change(it) else it }) }
+
+    /** Sets or takes away the bonus of a question in the quiz. */
+    private fun setBonus(id: String, questionId: String, bonus: Bonus?): Quiz? = quizzes.update(id) { q ->
         if (questionId !in q.questionIds) q
         else q.copy(bonuses = q.bonuses.filter { it.questionId != questionId } + listOfNotNull(bonus))
     }
@@ -201,7 +259,7 @@ class QuizMaker(
                 val brief = q.brief.copy(categories = categories, types = mode.types, difficulty = null)
                 // There are few questions for children only, so family questions make up the rest.
                 val found = listOf(brief, brief.copy(audience = Audience.FAMILY))
-                    .flatMap { questions.candidates(it, q.takenIds) }
+                    .flatMap { questions.candidates(it, q.takenIds()) }
                     .filter { it.music == null }.distinctBy { it.id }
                 q.copy(spareIds = q.spareIds + found.take(missing).map { it.id })
             }
@@ -227,16 +285,18 @@ class QuizMaker(
         return if (teams.isEmpty()) quiz else fillSpares(id)
     }
 
+    fun setTwists(id: String, twists: Twists): Quiz? = quizzes.update(id) { it.copy(twists = twists) }
+
     fun sheetPrinted(id: String, layout: String): Quiz? = quizzes.update(id) { it.copy(printedSheet = layout) }
 
     fun saveGame(id: String, game: Game): Quiz? {
         val before = quizzes.find(id) ?: return null
         questions.markPlayed(game.usedSpareIds.filter { it in before.spareIds } - before.game?.usedSpareIds.orEmpty().toSet())
+        val onBoard = before.board?.questionIds.orEmpty()
+        val opened = game.boardTurns.map { it.questionId } - before.game?.boardTurns.orEmpty().map { it.questionId }.toSet()
+        questions.markPlayed(opened.filter { it in onBoard })
         return quizzes.update(id) { it.copy(game = game) }
     }
-
-    /** Questions that must not be suggested for this quiz. */
-    private val Quiz.takenIds get() = questionIds + removedIds + spareIds
 
     private fun replace(id: String, oldId: String, newId: String, keepBonus: Boolean = false): Quiz? =
         quizzes.update(id) { q ->
@@ -251,7 +311,8 @@ class QuizMaker(
 
     private fun Quiz.withoutNote(questionId: String) = copy(notes = notes.filter { it.questionId != questionId })
 
-    private fun writeForSwap(brief: Brief, answers: List<Answer>, old: Question): Question {
+    /** Writes a checked question to use instead of [old]. */
+    fun writeForSwap(brief: Brief, answers: List<Answer>, old: Question): Question {
         val written = writer.write(brief, answers, mapOf(old.category to SWAP_CHOICES), listOf(old))
         return questions.addNew(checker.check(written)).firstOrNull()
             ?: throw AiUnavailableException(AiProblem.NONE_PASSED)

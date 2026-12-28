@@ -34,9 +34,15 @@ class QuestionChecker(
         @field:JsonPropertyDescription("The letter of every option that is a correct answer. Empty if none is, or if the question has no options")
         val correctOptionIds: List<String>,
         @field:JsonPropertyDescription(
-            "For a question without options: the number you found, digits only with a point for decimals. Else empty",
+            "For a question where the answer is a number: the number you found, digits only with a point for " +
+                "decimals. Else empty",
         )
         val number: String,
+        @field:JsonPropertyDescription(
+            "For a question where the players write the answer: the answer you found in its full, usual form, then " +
+                "other spellings and shorter forms of the same answer that deserve a point. Else empty",
+        )
+        val writtenAnswers: List<String>,
         @field:JsonPropertyDescription(
             "False if the question is unclear, contains a false claim, depends on opinion, or could not be " +
                 "confirmed by a source",
@@ -56,7 +62,7 @@ class QuestionChecker(
     fun check(questions: List<Question>): List<Question> {
         val results = Executors.newVirtualThreadPerTaskExecutor().use { threads ->
             questions.chunked(BATCH_SIZE)
-                .map { batch -> threads.submit(Callable { checkBatch(batch) }) }
+                .map { batch -> threads.submit(Callable(withRequestId { checkBatch(batch) })) }
                 .map { runCatching { it.get() } }
         }
         val failures = results.mapNotNull { (it.exceptionOrNull() as? ExecutionException)?.cause ?: it.exceptionOrNull() }
@@ -64,6 +70,7 @@ class QuestionChecker(
         failures.find { it !is AiUnavailableException }?.let { throw it }
 
         val passed = results.flatMap { it.getOrDefault(emptyList()) }
+        log.info("{} of {} questions passed the check", passed.size, questions.size)
         if (passed.isEmpty()) failures.firstOrNull()?.let { throw it }
         return passed
     }
@@ -75,6 +82,8 @@ class QuestionChecker(
             |
             |For each question, search the web and work out the answer yourself. Do not rely on memory alone.
             |Test every option, because a question where two options can be correct must be rejected.
+            |Where the players write the answer, they see no options. If two different answers can be defended, the
+            |question is not sound.
             |Also check the claims inside the question, such as names, years and places.
             |
             |Judge every source before you rely on it. Reliable sources are encyclopedias, public agencies,
@@ -95,17 +104,20 @@ class QuestionChecker(
         )
         return batch.mapIndexedNotNull { i, q ->
             val finding = reply.value.findings.find { it.questionNumber == i + 1 }
+            if (finding == null) log.info("Rejected question {}: the checker did not answer", q.id)
             finding?.let { judge(q, it, reply.foundPages.keys) }
-                .also { if (it == null) log.info("Rejected \"{}\": {}", q.text, finding?.problem ?.ifBlank { "different answer or weak sources" } ?: "no finding") }
         }
     }
 
     /** The answer the writer marked is left out on purpose. */
     private fun describe(number: Int, q: Question): String {
         val song = q.music?.let { "\nThe players hear the song \"${it.title}\" by ${it.artist}." }.orEmpty()
-        val options = q.options.joinToString("") { "\n  ${it.id}. ${it.text}" }
-            .ifEmpty { "\n  The answer is a number" + q.number?.unit?.let { unit -> if (unit.isEmpty()) "." else " in $unit." } }
-        return "Question $number: ${q.text}$song$options"
+        val answer = when (q.type) {
+            QuestionType.CLOSEST_NUMBER -> "\n  The answer is a number" + if (q.number?.unit.isNullOrEmpty()) "." else " in ${q.number.unit}."
+            QuestionType.WRITTEN -> "\n  The players write the answer themselves."
+            else -> q.options.joinToString("") { "\n  ${it.id}. ${it.text}" }
+        }
+        return "Question $number: ${q.text}$song$answer"
     }
 
     /**
@@ -114,14 +126,28 @@ class QuestionChecker(
      */
     fun judge(q: Question, finding: Finding, foundUrls: Set<String>): Question? {
         val found = finding.number.trim().toBigDecimalOrNull()
-        val sameAnswer =
-            if (q.number == null) finding.correctOptionIds == listOf(q.correctOptionId)
-            else found != null && sameNumber(q.number.value, found)
+        val sameAnswer = when {
+            q.number != null -> found != null && sameNumber(q.number.value, found)
+            q.written != null -> sameWritten(q.written, finding.writtenAnswers)
+            else -> finding.correctOptionIds == listOf(q.correctOptionId)
+        }
         // The web search must really have returned the page, so a made-up link does not count.
         val sources = sourceRules.accepted(finding.sources.filter { it.reliable && it.url in foundUrls }.map { it.url })
-        if (!finding.sound || !sameAnswer || sources.isEmpty() || finding.explanation.isBlank()) return null
+        val problem = when {
+            !finding.sound -> "unclear, wrong or not confirmed"
+            !sameAnswer -> "the checker found another answer"
+            sources.isEmpty() -> "too weak sources"
+            finding.explanation.isBlank() -> "no explanation"
+            else -> null
+        }
+        if (problem != null) {
+            log.info("Rejected question {} ({}, {}): {}", q.id, q.category, q.type, problem)
+            log.debug("Rejected question {} is \"{}\". The checker says: {}", q.id, q.text, finding.problem)
+            return null
+        }
         return q.copy(
             number = q.number?.copy(value = found!!),
+            written = q.written?.let { writtenAnswer(it.text, finding.writtenAnswers.take(MAX_ACCEPTED)) },
             explanation = finding.explanation,
             audit = Audit(Audit.Status.VERIFIED, clock.instant(), sources),
         )
@@ -133,7 +159,18 @@ class QuestionChecker(
         return if (b.abs() > BigDecimal(3000)) difference <= b.abs() * BigDecimal("0.01") else difference.signum() == 0
     }
 
+    /**
+     * One of them must have the full answer of the other among its forms. Two short forms alone are not enough, since
+     * different kings can both be called Harald.
+     */
+    private fun sameWritten(writer: WrittenAnswer, checker: List<String>): Boolean {
+        val found = checker.map(::normalize).filter { it.isNotEmpty() }
+        val written = (listOf(writer.text) + writer.accepted).map(::normalize)
+        return found.isNotEmpty() && (written.first() in found || found.first() in written)
+    }
+
     private companion object {
+        const val MAX_ACCEPTED = 8
         const val BATCH_SIZE = 4
         const val SEARCHES_PER_QUESTION = 3
     }

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { answerText } from './answer'
 import type { Player, Question } from './api'
 import { Icon, KindLabel } from './kind'
-import { clipProblem, useTexts } from './texts'
+import { songProblem, useTexts } from './texts'
 import { useClip } from './useClip'
 
 interface RoundProps {
@@ -14,6 +14,8 @@ interface RoundProps {
    * is shown at once.
    */
   sheet?: 'ask' | 'answer'
+  /** The teams answer aloud, so nothing on the screen asks them to write. */
+  aloud?: boolean
   onReveal?: () => void
   /** Shown beside the kind of question. */
   extra?: ReactNode
@@ -21,7 +23,7 @@ interface RoundProps {
   next: ReactNode
 }
 
-export function Round({ question: q, player, clipSeconds, sheet, onReveal, extra, previous, next }: RoundProps) {
+export function Round({ question: q, player, clipSeconds, sheet, aloud = false, onReveal, extra, previous, next }: RoundProps) {
   const t = useTexts()
   const [revealed, setRevealed] = useState(sheet === 'answer')
   const [picked, setPicked] = useState<string | null>(null)
@@ -35,6 +37,8 @@ export function Round({ question: q, player, clipSeconds, sheet, onReveal, extra
     <>
       {q.type === 'CLOSEST_NUMBER' ? (
         <Closest question={q} revealed={revealed} />
+      ) : q.type === 'WRITTEN' ? (
+        <Written question={q} revealed={revealed} aloud={aloud} />
       ) : (
         <Options question={q} revealed={revealed} picked={picked} locked={sheet === 'ask'} onPick={(o) => { setPicked(o); reveal() }} />
       )}
@@ -42,7 +46,7 @@ export function Round({ question: q, player, clipSeconds, sheet, onReveal, extra
     </>
   )
   const message =
-    clip.problem ? clipProblem(t, clip.problem)
+    clip.problem ? songProblem(t, clip.problem)
     : clip.starting ? t.startingSong
     : clip.running ? t.listen
     : clip.left === 0 ? (player ? t.timeUp : t.stopPhone)
@@ -78,7 +82,7 @@ export function Round({ question: q, player, clipSeconds, sheet, onReveal, extra
       )}
       <div className="stage-bottom">
         <div>
-          <KindLabel question={q} />
+          {!aloud && <KindLabel question={q} />}
           {extra}
         </div>
         <div>
@@ -154,6 +158,32 @@ function Closest({ question: q, revealed }: { question: Question; revealed: bool
               </g>
             ))
           )}
+        </svg>
+      )}
+    </>
+  )
+}
+
+/** A blank strip of paper, and then the answer. */
+function Written({ question: q, revealed, aloud }: { question: Question; revealed: boolean; aloud: boolean }) {
+  const t = useTexts()
+  const text = answerText(q)
+  if (revealed) return <p className={`big-answer${text.length > 26 ? ' longest' : text.length > 11 ? ' long' : ''}`}>{text}</p>
+  if (aloud) return <p>{t.board.answerAloud}</p>
+  return (
+    <>
+      <p>{t.writtenHelp}</p>
+      {!q.music && (
+        <svg className="paper" aria-hidden="true" viewBox="0 0 1728 330">
+          <rect y="70" width="1728" height="260" rx="28" fill="#FFFFFF" />
+          <path d="M90 250H1638" stroke="#1B1730" strokeWidth="9" strokeLinecap="round" />
+          <path d="M100 215c40-90 80-90 70-20s50 50 80-10 60-20 40 20 60 30 90-10" fill="none" stroke="#2340D9" strokeWidth="13" strokeLinecap="round" />
+          <g transform="translate(385 200) rotate(-50) scale(0.78)">
+            <path d="M0 0l56-30v60z" fill="#F3D9B1" />
+            <path d="M0 0l20-11v22z" fill="#1B1730" />
+            <path d="M56-30h190v60H56z" fill="#FFC629" />
+            <path d="M246-30h34a10 10 0 0 1 10 10v40a10 10 0 0 1-10 10h-34z" fill="#C9341E" />
+          </g>
         </svg>
       )}
     </>

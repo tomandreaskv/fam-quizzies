@@ -7,6 +7,7 @@ import { useTask } from './useTask'
 
 const BLANK = '___'
 const TEMPLATES_AT_ONCE = 6
+const MAX_ACCEPTED = 20
 
 interface Props {
   /** Left out for a new question about the family. */
@@ -22,9 +23,10 @@ function start(q?: Question) {
   return {
     type: q?.type ?? ('MULTIPLE_CHOICE' as const),
     text: q?.text ?? '',
-    correct: q?.number ? String(q.number.value) : (q?.options.find((o) => o.id === q.correctOptionId)?.text ?? ''),
+    correct: q?.number ? String(q.number.value) : q?.written ? q.written.text : (q?.options.find((o) => o.id === q.correctOptionId)?.text ?? ''),
     isTrue: q?.type !== 'TRUE_FALSE' || q.correctOptionId === 'true',
     wrong: [0, 1, 2].map((i) => wrong[i] ?? ''),
+    accepted: q?.written?.accepted.join('\n') ?? '',
     unit: q?.number?.unit ?? '',
     explanation: q?.explanation ?? '',
     songTitle: q?.music?.title ?? '',
@@ -57,9 +59,13 @@ export function QuestionForm({ question, brief, busy, onSave, onCancel }: Props)
   const wrong = form.wrong.map((w) => w.trim()).filter(Boolean)
   const correct = form.correct.trim()
   const answers = [correct, ...wrong].map((a) => a.toLowerCase())
-  const answerReady =
-    form.type === 'TRUE_FALSE' ||
-    (form.type === 'CLOSEST_NUMBER' ? /^-?\d+([.,]\d+)?$/.test(correct) : correct !== '' && wrong.length > 0 && new Set(answers).size === answers.length)
+  const accepted = form.accepted.split('\n').map((a) => a.trim()).filter(Boolean)
+  const answerReady = {
+    TRUE_FALSE: true,
+    CLOSEST_NUMBER: /^-?\d+([.,]\d+)?$/.test(correct),
+    WRITTEN: /[\p{L}\p{N}]/u.test(correct) && accepted.length <= MAX_ACCEPTED,
+    MULTIPLE_CHOICE: correct !== '' && wrong.length > 0 && new Set(answers).size === answers.length,
+  }[form.type]
   const songReady = !form.songTitle.trim() === !form.songArtist.trim()
   const ready = !busy && form.text.trim() !== '' && blanks === 0 && answerReady && songReady
 
@@ -73,6 +79,7 @@ export function QuestionForm({ question, brief, busy, onSave, onCancel }: Props)
       text: form.text,
       correctAnswer: form.type === 'TRUE_FALSE' ? String(form.isTrue) : correct,
       wrongAnswers: form.type === 'MULTIPLE_CHOICE' ? wrong : [],
+      acceptedAnswers: form.type === 'WRITTEN' ? accepted : [],
       unit: form.type === 'CLOSEST_NUMBER' ? form.unit : '',
       explanation: form.explanation,
       music: title ? { title, artist, startSeconds: sameSong ? question!.music!.startSeconds : 0 } : null,
@@ -135,6 +142,13 @@ export function QuestionForm({ question, brief, busy, onSave, onCancel }: Props)
               />
             </div>
           ))}
+        </div>
+      )}
+      {form.type === 'WRITTEN' && (
+        <div className="field">
+          <label htmlFor="q-accepted">{t.acceptedAnswers}</label>
+          <textarea id="q-accepted" rows={3} maxLength={1000} value={form.accepted} aria-describedby="q-accepted-help" onChange={(e) => change({ accepted: e.target.value })} />
+          <p id="q-accepted-help" className="soft">{t.acceptedHelp}</p>
         </div>
       )}
       {form.type === 'CLOSEST_NUMBER' && (

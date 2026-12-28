@@ -35,8 +35,11 @@ class QuizTest {
     fun `every bundled question has a source and an answer`() {
         for (q in listOf("nb", "en").flatMap { app.questions.candidates(brief(language = it, audience = Audience.ADULTS), emptyList()) }) {
             assertThat(q.audit.sources).`as`(q.id).isNotEmpty()
-            if (q.type == QuestionType.CLOSEST_NUMBER) assertThat(q.number).`as`(q.id).isNotNull()
-            else assertThat(q.options.map { it.id }).`as`(q.id).contains(q.correctOptionId)
+            when (q.type) {
+                QuestionType.CLOSEST_NUMBER -> assertThat(q.number).`as`(q.id).isNotNull()
+                QuestionType.WRITTEN -> assertThat(q.written).`as`(q.id).isNotNull()
+                else -> assertThat(q.options.map { it.id }).`as`(q.id).contains(q.correctOptionId)
+            }
         }
     }
 
@@ -160,8 +163,8 @@ class QuizTest {
             "https://open.spotify.com/track/${"b".repeat(22)}" to "Something else - song and lyrics by Artist",
         )
         fun song(n: Int) = Music("Song $n", "Artist")
-        app.tracks.findMissing(listOf(song(1), song(2), song(3)))
-        assertThat(listOf(song(1), song(2), song(3)).map { App(NOW).tracks.find(it) }).containsExactly("a".repeat(22), null, null)
+        app.songs.findMissingTracks(listOf(song(1), song(2), song(3)))
+        assertThat(listOf(song(1), song(2), song(3)).map { App(NOW).songs.trackId(it) }).containsExactly("a".repeat(22), null, null)
 
         val quiz = app.maker.create(brief(), emptyList())
         app.maker.addPersonal(quiz.id) { ownQuestion("Our song?").copy(music = Music("Solveig's waltz", "Birger")) }
@@ -171,13 +174,29 @@ class QuizTest {
     }
 
     @Test
+    fun `a song starts where the quizmaster chose, then where it is known to be good, then where the AI says`() {
+        val bundled = Music("Dancing Queen", "ABBA")
+        assertThat(app.songs.startSeconds(bundled)).isGreaterThan(0)
+
+        fun question(n: Int, start: Int = 0) = ownQuestion("Q$n").copy(personal = false, music = Music("Song $n", "Artist", start))
+        val questions = listOf(question(1), question(2, start = 33), question(3), ownQuestion("Ours").copy(music = Music("Solveig", "B")))
+        app.songs.saveStart(questions[2].music!!, 0)
+        app.songs.findMissingStarts(questions)
+
+        assertThat(questions.map { App(NOW).songs.startSeconds(it.music!!) }).containsExactly(50, 33, 0, 0)
+        assertThat(ai.prompts.single()).contains("Song 1").doesNotContain("Song 2\"", "Song 3\"", "Solveig")
+        app.songs.saveTrack(questions[0].music!!, "a".repeat(22))
+        assertThat(app.songs.startSeconds(questions[0].music!!)).isEqualTo(50)
+    }
+
+    @Test
     fun `only links to a Spotify track are accepted`() {
         val id = "0GjEhVFGZW8afUYGChu3Rr"
         for (link in listOf("https://open.spotify.com/track/$id?si=abc", " https://open.spotify.com/intl-no/track/$id", "spotify:track:$id")) {
-            assertThat(SpotifyTracks.trackIdOf(link)).`as`(link).isEqualTo(id)
+            assertThat(SongLibrary.trackIdOf(link)).`as`(link).isEqualTo(id)
         }
         for (link in listOf("", "https://open.spotify.com/album/$id", "https://evil.example/track/$id", "spotify:track:$id\"; quit", "$id")) {
-            assertThat(SpotifyTracks.trackIdOf(link)).`as`(link).isNull()
+            assertThat(SongLibrary.trackIdOf(link)).`as`(link).isNull()
         }
     }
 
@@ -211,12 +230,104 @@ class QuizTest {
     fun `a bonus follows an edited question, and goes away with a swapped one`() {
         val quiz = app.fromStore(brief(listOf("film"), count = 3))
         val (first, second) = quiz.questionIds
-        app.maker.setBonus(quiz.id, first, Bonus(first, "Name the director too"))
-        app.maker.setBonus(quiz.id, second, Bonus(second))
+        app.maker.writeOwnBonus(quiz.id, first, "Name the director too", "")
+        app.maker.writeOwnBonus(quiz.id, second, "", "")
 
         val edited = app.maker.edit(quiz.id, first) { it.copy(text = "New text?") }!!
         assertThat(edited.bonuses).containsExactly(Bonus(edited.questionIds[0], "Name the director too"), Bonus(second))
         assertThat(app.maker.swap(quiz.id, second)!!.bonuses).hasSize(1)
+    }
+
+    @Test
+    fun `the AI turns an idea into a checked bonus, which counts only when it is accepted`() {
+        val quiz = app.withAi(brief(listOf("football"), count = 1))
+        val id = quiz.questionIds.single()
+        app.maker.writeOwnBonus(quiz.id, id, "the year", "")
+        ai.accept = { !it.startsWith("the year 1?") }
+
+        val proposed = app.maker.proposeBonus(quiz.id, id)!!.bonuses.single()
+        assertThat(proposed.text).isEqualTo("the year")
+        assertThat(proposed.proposal!!.text).isEqualTo("the year 2?")
+        assertThat(ai.prompts.last()).contains(app.questions.find(id)!!.text)
+
+        val accepted = app.maker.acceptBonus(quiz.id, id)!!.bonuses.single()
+        assertThat(accepted).isEqualTo(Bonus(id, "the year 2?", WrittenAnswer("Oslo", listOf("Christiania")), listOf(PAGE)))
+        assertThat(App(NOW).quizzes.find(quiz.id)!!.bonuses).containsExactly(accepted)
+        assertThat(app.maker.writeOwnBonus(quiz.id, id, "the year 2?", "Bergen")!!.bonuses.single().sources).isEmpty()
+
+        ai.accept = { false }
+        assertThat(app.maker.proposeBonus(quiz.id, id)!!.bonuses.single()).isEqualTo(Bonus(id, "the year 2?", WrittenAnswer("Bergen"), failed = true))
+    }
+
+    @Test
+    fun `a bonus on a personal question is never sent to the AI`() {
+        val quiz = app.maker.create(brief(listOf("norway"), count = 1), emptyList())
+        val id = app.maker.addPersonal(quiz.id) { ownQuestion("Who lost Solveig's ring?") }!!.questionIds.single()
+        app.maker.writeOwnBonus(quiz.id, id, "Where did Birger find it?", "In the cake")
+        app.maker.startWriteBonus(quiz.id, id)
+        app.maker.proposeBonus(quiz.id, id)
+
+        assertThat(ai.prompts).isEmpty()
+        assertThat(app.maker.writingBonuses(quiz.id)).isEmpty()
+        assertThat(app.quizzes.find(quiz.id)!!.bonuses.single().answer).isEqualTo(WrittenAnswer("In the cake"))
+    }
+
+    @Test
+    fun `a board gets unused questions that get harder downwards, and the quiz does not take them back`() {
+        val quiz = app.fromStore(brief(count = 8))
+        val board = app.boards.make(quiz.id, listOf("Film ", "science"), rows = 3, bets = 2)!!.board!!
+
+        assertThat(board.columns.map { it.category }).containsExactly("film", "science")
+        for (column in board.columns) {
+            val questions = app.questions.findUsable(column.squares.mapNotNull { it.questionId })
+            assertThat(questions).hasSize(3).allMatch { it.type in Board.TYPES }
+            assertThat(questions.map { it.difficulty }).isSorted()
+        }
+        assertThat(board.questionIds).doesNotContainAnyElementsOf(quiz.questionIds)
+        assertThat(board.columns.map { it.squares.first().bet }).containsOnly(false)
+        assertThat(board.columns.flatMap { it.squares }.count { it.bet }).isEqualTo(2)
+        assertThat(app.maker.start(quiz.id, TEAMS, Scoring.SHEETS)!!.spareIds).doesNotContainAnyElementsOf(board.questionIds)
+    }
+
+    @Test
+    fun `AI fills only the empty squares of a board, and keeps the rest`() {
+        ai.type = QuestionType.WRITTEN
+        val quiz = app.maker.create(brief(listOf("film")), emptyList())
+        val before = app.boards.make(quiz.id, listOf("film", "football"), rows = 4, bets = 1)!!.board!!
+        assertThat(before.columns[1].squares.mapNotNull { it.questionId }).isEmpty()
+
+        val after = app.boards.fillWithAi(quiz.id)!!.board!!
+        assertThat(after.columns[0]).isEqualTo(before.columns[0])
+        assertThat(after.columns[1].squares.map { it.bet }).isEqualTo(before.columns[1].squares.map { it.bet })
+        assertThat(after.columns[1].squares.map { app.questions.find(it.questionId!!)!!.difficulty })
+            .containsExactly(Difficulty.EASY, Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD)
+    }
+
+    @Test
+    fun `a rejected question on the board is replaced, and a swap keeps the square and its bet`() {
+        val quiz = app.maker.create(brief(listOf("film")), emptyList())
+        val board = app.boards.make(quiz.id, listOf("film", "science"), rows = 3, bets = 0)!!.board!!
+        val (first, second) = board.questionIds
+        app.questions.update(first) { it.copy(audit = Audit(Audit.Status.REJECTED)) }
+        val filled = app.boards.fillFromStore(quiz.id)!!.board!!
+        assertThat(filled.questionIds).hasSize(6).doesNotContain(first).containsAll(board.questionIds - first)
+
+        app.boards.setBet(quiz.id, second, true)
+        val swapped = app.boards.swap(quiz.id, second)!!
+        assertThat(swapped.board!!.columns[0].squares[1].bet).isTrue()
+        assertThat(swapped.board!!.questionIds).hasSize(6).doesNotContain(second)
+        assertThat(swapped.removedIds).contains(second)
+    }
+
+    @Test
+    fun `only the opened squares of a board count as played`() {
+        val quiz = app.maker.create(brief(listOf("film")), emptyList())
+        val ids = app.boards.make(quiz.id, listOf("film", "science"), rows = 3, bets = 0)!!.board!!.questionIds
+        app.maker.start(quiz.id, TEAMS, Scoring.SHEETS)
+        app.maker.saveGame(quiz.id, Game(teams = TEAMS, boardTurns = listOf(BoardTurn(ids[0], "a", "b", 1))))
+
+        val fresh = app.questions.candidates(brief(), emptyList()).map { it.id }
+        assertThat(fresh).doesNotContain(ids[0]).containsAll(ids.drop(1))
     }
 
     @Test
@@ -231,10 +342,14 @@ class QuizTest {
     fun `everything is still there after a restart`() {
         val quiz = app.fromStore(brief())
         app.maker.addPersonal(quiz.id) { ownQuestion("Mine?") }
+        app.boards.make(quiz.id, listOf("film", "norway"), rows = 4, bets = 1)
+        app.maker.setTwists(quiz.id, Twists(listOf(Interlude("film", InterludeKind.WHEEL)), wheelFields = listOf(WheelField.DARE), dare = "Dance", allIn = true))
         app.maker.start(quiz.id, TEAMS, Scoring.LIVE)
         val tiebreak = Tiebreak(TiebreakMode.SHOWDOWN, listOf("a", "b"), listOf("b"), "q")
         val withOwn = app.maker.saveGame(quiz.id, Game(
             Scoring.SHEETS, TEAMS, listOf(Point("a", "q", bonus = true)), listOf(RoundPoints("b", "film", 4)), listOf(Guess("a", "q", "2.5".toBigDecimal())), listOf("q"), listOf(tiebreak),
+            listOf(Spin("film", "a", WheelField.STEAL_ONE, listOf(PointChange("a", 1), PointChange("b", -1)))), listOf(Bet("a", 2, true), Bet("b", 0)),
+            boardTurns = listOf(BoardTurn("q", "a", "a", -2, bet = 3)),
         ))!!
         app.questions.markPlayed(quiz.questionIds)
         app.questions.update("nb-film-01") { it.copy(audit = Audit(Audit.Status.REJECTED)) }
@@ -251,6 +366,9 @@ class QuizTest {
     fun `answers are built for each type, and nonsense is refused`() {
         assertThat(answerOf(QuestionType.TRUE_FALSE, "True", emptyList(), "", "nb")!!.correctOptionId).isEqualTo("true")
         assertThat(answerOf(QuestionType.CLOSEST_NUMBER, "24,5", emptyList(), "km", "nb")!!.number).isEqualTo(NumberAnswer("24.5".toBigDecimal(), "km"))
+        assertThat(answerOf(QuestionType.WRITTEN, " Edvard Munch ", emptyList(), "", "nb", listOf("Munch", "edvard munch", " ", "munch"))!!.written)
+            .isEqualTo(WrittenAnswer("Edvard Munch", listOf("Munch")))
+        assertThat(answerOf(QuestionType.WRITTEN, "?", emptyList(), "", "nb")).isNull()
         assertThat(answerOf(QuestionType.CLOSEST_NUMBER, "many", emptyList(), "", "nb")).isNull()
         assertThat(answerOf(QuestionType.MULTIPLE_CHOICE, "Oslo", listOf("oslo "), "", "nb")).isNull()
         assertThat(answerOf(QuestionType.MULTIPLE_CHOICE, "Oslo", emptyList(), "", "nb")).isNull()
@@ -263,12 +381,14 @@ class QuizTest {
         )
         val questions = QuestionStore(db, clock, dir, repeatAfterDays = 30)
         val quizzes = QuizStore(db, dir)
-        val tracks = SpotifyTracks(ai, "w", dir)
+        val songs = SongLibrary(ai, "w", dir)
+        private val writer = QuestionWriter(questions, ai, clock, "w")
+        private val checker = QuestionChecker(ai, clock, SourceRules(listOf("example.org"), emptyList()), "c")
         val maker = QuizMaker(
-            quizzes, questions, QuestionWriter(questions, ai, clock, "w"),
-            QuestionChecker(ai, clock, SourceRules(listOf("example.org"), emptyList()), "c"),
-            tracks, SpotifyPlayer(Path.of("no-osascript")), clock,
+            quizzes, questions, writer, checker, songs, SpotifyPlayer(Path.of("no-osascript")), clock,
         )
+
+        val boards = BoardMaker(maker, quizzes, questions, writer, checker)
 
         fun fromStore(brief: Brief) = maker.fillFromStore(maker.create(brief, emptyList()).id)!!
 
@@ -287,6 +407,7 @@ class QuizTest {
     private class ScriptedAi : ClaudeGateway() {
         val prompts = mutableListOf<String>()
         var accept: (String) -> Boolean = { true }
+        var type = QuestionType.TRUE_FALSE
         var failAfterChecks = Int.MAX_VALUE
         var pages = mapOf(PAGE to "Page")
         private var written = 0
@@ -305,10 +426,15 @@ class QuizTest {
                         },
                     )
                 }
-                SpotifyTracks.Links::class.java -> SpotifyTracks.Links(
-                    pages.keys.mapIndexed { i, url -> SpotifyTracks.Link(i + 1, url) } +
-                        SpotifyTracks.Link(3, "https://open.spotify.com/track/${"c".repeat(22)}"),
+                SongLibrary.Starts::class.java -> SongLibrary.Starts(List(4) { SongLibrary.Start(it + 1, 50) })
+                SongLibrary.Links::class.java -> SongLibrary.Links(
+                    pages.keys.mapIndexed { i, url -> SongLibrary.Link(i + 1, url) } +
+                        SongLibrary.Link(3, "https://open.spotify.com/track/${"c".repeat(22)}"),
                 )
+                QuestionWriter.BonusDrafts::class.java -> {
+                    val idea = Regex("idea for the bonus: (.+)").find(prompt)!!.groupValues[1]
+                    QuestionWriter.BonusDrafts(List(2) { QuestionWriter.BonusDraft("$idea ${it + 1}?", "Oslo", listOf("Christiania")) })
+                }
                 QuestionWriter.Revisions::class.java -> QuestionWriter.Revisions(
                     Regex("^Question (\\d+): (.+)\\n(?:.+\\n)+?Comment from the quizmaster: (.+)$", RegexOption.MULTILINE)
                         .findAll(prompt).map {
@@ -321,7 +447,7 @@ class QuizTest {
                 else -> QuestionChecker.Findings(
                     Regex("^Question (\\d+): (.+)$", RegexOption.MULTILINE).findAll(prompt).map {
                         QuestionChecker.Finding(
-                            it.groupValues[1].toInt(), listOf("true"), "", accept(it.groupValues[2]), "Checked.", listOf(QuestionChecker.RatedSource(PAGE, "", true)), "",
+                            it.groupValues[1].toInt(), listOf("true"), "", listOf("Oslo", "Christiania"), accept(it.groupValues[2]), "Checked.", listOf(QuestionChecker.RatedSource(PAGE, "", true)), "",
                         )
                     }.toList(),
                 )
@@ -330,7 +456,7 @@ class QuizTest {
         }
 
         private fun draft(category: String) = QuestionWriter.Draft(
-            category, QuestionType.TRUE_FALSE, "Is this fact ${++written}?", "true", emptyList(), "", "Why.",
+            category, type, "Is this fact ${++written}?", if (type == QuestionType.WRITTEN) "Oslo" else "true", emptyList(), emptyList(), "", "Why.",
             Difficulty.EASY, Audience.FAMILY, emptyList(), "", if (category == "music") "Song $written" else "", "Artist", 0,
         )
     }

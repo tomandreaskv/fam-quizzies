@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useState } from 'react'
-import { answerText } from './answer'
+import { alsoAccepted, answerText, bonusText } from './answer'
 import { api, type Bonus, type Question, type Quiz } from './api'
 import { Choice } from './Choice'
 import { Icon, kindOf } from './kind'
-import { byCategory, isByCategory, roundsOf, sheetLayout, type QuizRound } from './rounds'
+import { byCategory, isByCategory, roundsOf, sheetLayout, splitFinal, type QuizRound } from './rounds'
 import { MAX_TEAMS } from './score'
 import { Status } from './Status'
 import { categoryName, useTexts, type Texts } from './texts'
@@ -38,11 +38,14 @@ export function Sheets({ id }: { id: string }) {
   if (!quiz) return <main className="page"><Status busy={busy} problem={problem} /></main>
 
   const questions = quiz.questions.map((q) => q.question)
+  const { main, final } = splitFinal(questions, quiz.twists.allIn)
+  const rounds = roundsOf(main)
   const count = /^\d+$/.test(copies) && Number(copies) >= 1 && Number(copies) <= MAX_TEAMS ? Number(copies) : null
   const ready = questions.length > 0 && (what === 'key' || count !== null)
+  const copyNumbers = Array.from({ length: what === 'key' ? 1 : (count ?? 1) }, (_, copy) => copy)
   const print = () =>
     run(t.working, async () => {
-      if (what === 'sheets') setQuiz(await api.sheetPrinted(id, sheetLayout(questions, quiz.bonuses)))
+      if (what === 'sheets') setQuiz(await api.sheetPrinted(id, sheetLayout(questions, quiz.bonuses, quiz.twists.allIn)))
       window.print()
     })
 
@@ -56,7 +59,7 @@ export function Sheets({ id }: { id: string }) {
           <div className="field">
             <label htmlFor="copies">{t.copies}</label>
             <input id="copies" className="number" type="number" min={1} max={MAX_TEAMS} value={copies} onChange={(e) => setCopies(e.target.value)} />
-            <p className="soft">{t.copiesHelp(roundsOf(questions).length, count ?? 0)}</p>
+            <p className="soft">{t.copiesHelp(rounds.length + (final ? 1 : 0), count ?? 0)}</p>
           </div>
         )}
         <div className="row">
@@ -66,13 +69,12 @@ export function Sheets({ id }: { id: string }) {
         </div>
         <Status busy={busy} problem={problem} />
       </div>
-      {roundsOf(questions).map((round) => (
+      {rounds.map((round) => (
         <Fragment key={round.category}>
-          {Array.from({ length: what === 'key' ? 1 : (count ?? 1) }, (_, copy) => (
-            <Sheet key={copy} round={round} bonuses={quiz.bonuses} isKey={what === 'key'} extraCopy={copy > 0} />
-          ))}
+          {copyNumbers.map((copy) => <Sheet key={copy} round={round} bonuses={quiz.bonuses} isKey={what === 'key'} extraCopy={copy > 0} />)}
         </Fragment>
       ))}
+      {final && copyNumbers.map((copy) => <FinalSheet key={copy} question={final} isKey={what === 'key'} extraCopy={copy > 0} />)}
     </main>
   )
 }
@@ -104,8 +106,9 @@ function Sheet({ round, bonuses, isKey, extraCopy }: SheetProps) {
               <div>
                 <strong>{keyText(q)}</strong>
                 {q.type === 'CLOSEST_NUMBER' && ` (${t.type.CLOSEST_NUMBER.toLowerCase()})`}
+                {alsoAccepted(t, q) && ` (${alsoAccepted(t, q)})`}
                 <span className="soft"> {q.text}</span>
-                {bonusOf(q) && <div>{t.bonusOn(bonusOf(q)!.text)}</div>}
+                {bonusOf(q) && <BonusKey bonus={bonusOf(q)!} />}
               </div>
             ) : (
               <div className="answer-field">
@@ -126,6 +129,41 @@ function Sheet({ round, bonuses, isKey, extraCopy }: SheetProps) {
   )
 }
 
+/** The bet and the answer to the last question. The category is left out, since it is a surprise. */
+function FinalSheet({ question, isKey, extraCopy }: { question: Question; isKey: boolean; extraCopy: boolean }) {
+  const t = useTexts()
+  const accepted = alsoAccepted(t, question)
+  return (
+    <section className={['sheet', isKey ? 'key' : '', extraCopy ? 'extra-copy' : ''].join(' ')}>
+      <header className="kind-final">
+        <h2>{t.allIn}</h2>
+        {isKey ? <p>{t.answerKey}</p> : <p className="sheet-name">{t.sheetName}</p>}
+      </header>
+      <ol>
+        {isKey ? (
+          <li><div><strong>{keyText(question)}</strong>{accepted && ` (${accepted})`}<span className="soft"> {question.text}</span></div></li>
+        ) : (
+          <>
+            <li><div className="answer-field"><span className="write">{t.bet}:<i />{t.points}</span></div></li>
+            <li><div className="answer-field"><Field question={question} t={t} /></div></li>
+          </>
+        )}
+      </ol>
+    </section>
+  )
+}
+
+function BonusKey({ bonus }: { bonus: Bonus }) {
+  const t = useTexts()
+  const accepted = alsoAccepted(t, { written: bonus.answer })
+  return (
+    <div>
+      {bonusText(t, bonus, false)} <strong>{bonus.answer?.text}</strong>
+      {accepted && ` (${accepted})`}
+    </div>
+  )
+}
+
 /** With the letter in front, since that is what is circled on the sheet. */
 function keyText(q: Question) {
   const letter = q.type === 'MULTIPLE_CHOICE' ? `${'ABCD'[q.options.findIndex((o) => o.id === q.correctOptionId)]}: ` : ''
@@ -134,6 +172,7 @@ function keyText(q: Question) {
 
 function Field({ question: q, t }: { question: Question; t: Texts }) {
   if (q.type === 'CLOSEST_NUMBER') return <span className="write">{t.sheetNumber}<i />{q.number?.unit}</span>
+  if (q.type === 'WRITTEN') return <span className="write wide">{t.sheetAnswerField}<i /></span>
   const choices = q.type === 'TRUE_FALSE' ? [t.isTrue, t.isFalse] : q.options.map((_, i) => 'ABCD'[i])
   return choices.map((choice) => <span key={choice} className="circle">{choice}</span>)
 }

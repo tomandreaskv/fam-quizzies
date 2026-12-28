@@ -5187,6 +5187,398 @@
         ],
         "note": null
       }
+    },
+    {
+      "id": "nb-science-23",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "chemistry"
+      ],
+      "text": "Hvilket grunnstoff har det kjemiske symbolet Fe?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Jern",
+        "accepted": [
+          "Ferrum"
+        ]
+      },
+      "explanation": "Fe kommer av ferrum, som er det latinske navnet på jern.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://snl.no/Fe_-_atomsymbol"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-24",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "medicine",
+        "history"
+      ],
+      "text": "Hvem oppdaget penicillinet i 1928?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Alexander Fleming",
+        "accepted": [
+          "Fleming"
+        ]
+      },
+      "explanation": "Han kom hjem fra sommerferie og fant mugg som hadde stoppet bakteriene i en skål.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Discovery_of_penicillin"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-25",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "space"
+      ],
+      "text": "Hvilken planet blir ofte kalt den røde planeten?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Mars",
+        "accepted": []
+      },
+      "explanation": "Støvet på bakken inneholder jern som har rustet.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://snl.no/Mars"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-science-26",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "science",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "physics"
+      ],
+      "text": "Hvem er kjent for relativitetsteorien?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Albert Einstein",
+        "accepted": [
+          "Einstein"
+        ]
+      },
+      "explanation": "Han la fram den første delen i 1905 og den andre i 1915.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Theory_of_relativity"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-24",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animation"
+      ],
+      "text": "Hva heter snømannen i Frost?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Olaf",
+        "accepted": [
+          "Olav"
+        ]
+      },
+      "explanation": "Olaf drømmer om å oppleve sommeren.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Olaf_(Frozen)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-25",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "90s",
+        "actors"
+      ],
+      "text": "Hvem spiller Jack i Titanic fra 1997?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Leonardo DiCaprio",
+        "accepted": [
+          "DiCaprio"
+        ]
+      },
+      "explanation": "Kate Winslet spiller Rose.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Titanic_(1997_film)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-film-26",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "film",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animation"
+      ],
+      "text": "Hva heter cowboydukken i Toy Story?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Woody",
+        "accepted": [
+          "Sheriff Woody"
+        ]
+      },
+      "explanation": "Han er favorittleken til Andy.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Woody_(Toy_Story)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-13",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "geography"
+      ],
+      "text": "Hva heter Norges største innsjø?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Mjøsa",
+        "accepted": []
+      },
+      "explanation": "Mjøsa er 369 kvadratkilometer stor. Hamar, Gjøvik og Lillehammer ligger ved den.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://snl.no/Mj%C3%B8sa"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-14",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "literature"
+      ],
+      "text": "Hvem skrev skuespillet «Et dukkehjem»?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Henrik Ibsen",
+        "accepted": [
+          "Ibsen"
+        ]
+      },
+      "explanation": "Stykket kom ut i 1879 og handler om Nora, som forlater mann og barn.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://snl.no/Henrik_Ibsen"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-15",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "art"
+      ],
+      "text": "Hvem malte «Skrik»?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Edvard Munch",
+        "accepted": [
+          "Munch"
+        ]
+      },
+      "explanation": "Den mest kjente utgaven er fra 1893 og henger på Nasjonalmuseet i Oslo.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://snl.no/Skrik_-_maleri"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-norway-16",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "norway",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "geography"
+      ],
+      "text": "Hvilken norsk by blir kalt Nordens Paris?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Tromsø",
+        "accepted": []
+      },
+      "explanation": "Byen ligger nord for polarsirkelen.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Troms%C3%B8_Municipality"
+        ],
+        "note": null
+      }
     }
   ]
 }

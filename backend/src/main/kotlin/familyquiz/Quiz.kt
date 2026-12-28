@@ -37,9 +37,20 @@ data class Note(
 /** A question with a chance of extra points. It counts only when the quizmaster turns it on during the quiz. */
 data class Bonus(
     val questionId: String,
-    /** What gives the extra point, such as naming the artist too. May be empty. */
+    /** What gives the extra point, such as naming the artist too. May be empty. Also the idea that the AI works from. */
     val text: String = "",
-)
+    val answer: WrittenAnswer? = null,
+    /** Where the AI confirmed the answer. Empty when the quizmaster wrote it. */
+    val sources: List<String> = emptyList(),
+    /** Written and checked by the AI, but not in use until the quizmaster accepts it. */
+    val proposal: Question? = null,
+    /** The AI tried, and nothing it wrote passed the check. */
+    val failed: Boolean = false,
+) {
+    companion object {
+        const val MAX_TEXT = 120
+    }
+}
 
 /** One entry in quizzes.json. It points to questions by id. */
 data class Quiz(
@@ -51,11 +62,16 @@ data class Quiz(
     val removedIds: List<String> = emptyList(),
     val notes: List<Note> = emptyList(),
     val bonuses: List<Bonus> = emptyList(),
+    val twists: Twists = Twists(),
     /** Questions kept for a tie-break. They are not part of the quiz itself. */
     val spareIds: List<String> = emptyList(),
+    val board: Board? = null,
     /** The layout of the answer sheets when they were last printed, to warn if the quiz has changed since. */
     val printedSheet: String? = null,
     /** The latest evening it was played with points, or null. */
     val game: Game? = null,
     val createdAt: Instant,
 )
+
+/** Questions that must not be suggested for this quiz, because it has them already or had them taken out. */
+fun Quiz.takenIds(): List<String> = questionIds + removedIds + spareIds + board?.questionIds.orEmpty()

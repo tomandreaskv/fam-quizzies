@@ -40,6 +40,10 @@ class QuestionWriter(
         val correctAnswer: String,
         @field:JsonPropertyDescription("Exactly 3 answers that are clearly wrong. Empty unless MULTIPLE_CHOICE")
         val wrongAnswers: List<String>,
+        @field:JsonPropertyDescription(
+            "Other spellings and shorter forms of the same answer that deserve a point. Empty unless WRITTEN",
+        )
+        val acceptedAnswers: List<String>,
         @field:JsonPropertyDescription("Unit of a CLOSEST_NUMBER answer, such as metres. Empty for years and others")
         val unit: String,
         @field:JsonPropertyDescription("One sentence shown after the answer") val explanation: String,
@@ -50,11 +54,20 @@ class QuestionWriter(
         val validUntil: String,
         @field:JsonPropertyDescription("Song to play, or empty if the question has no song") val songTitle: String,
         @field:JsonPropertyDescription("Artist of the song, or empty") val songArtist: String,
-        @field:JsonPropertyDescription("Second where a recognisable part of the song starts, or 0")
+        @field:JsonPropertyDescription("Second where the first chorus starts, a little before the singing, or 0 if the question is about the opening")
         val songStartSeconds: Int,
     )
 
     data class Drafts(val questions: List<Draft>)
+
+    data class BonusDraft(
+        @field:JsonPropertyDescription("The bonus question, at most 90 characters") val text: String,
+        @field:JsonPropertyDescription("The answer in its full, usual form, without an article") val answer: String,
+        @field:JsonPropertyDescription("Other spellings and shorter forms of the same answer that deserve a point")
+        val acceptedAnswers: List<String>,
+    )
+
+    data class BonusDrafts(val bonuses: List<BonusDraft>)
 
     data class Revision(val questionNumber: Int, val question: Draft)
 
@@ -121,10 +134,10 @@ class QuestionWriter(
      */
     fun revise(brief: Brief, answers: List<Answer>, comments: List<Pair<Question, String>>): Map<String, Question> {
         val questions = comments.map { it.first }
-        // A question may keep a type or category that the brief no longer asks for.
+        // A comment may ask for another type, such as the same question without options.
         val allowed = brief.copy(
             categories = questions.map { it.category }.distinct(),
-            types = (brief.types + questions.map { it.type }).distinct(),
+            types = QuestionType.entries,
         )
         val prompt = """
             |You improve quiz questions that were written for a specific group of people.
@@ -132,8 +145,8 @@ class QuestionWriter(
             |
             |The quizmaster has rehearsed the quiz and commented on the questions at the end. Give one new version of
             |each question that does what its comment asks for. Keep what the comment does not mention, and keep the
-            |category. If the comment asks for something else entirely, or the question can't be saved, write a
-            |new question in the same category.
+            |category. Keep the type too, unless the comment asks for another. If the comment asks for something else
+            |entirely, or the question can't be saved, write a new question of the same type and category.
             |
             |${rules(allowed)}
             |
@@ -146,19 +159,55 @@ class QuestionWriter(
         }.toMap()
     }
 
-    private fun describe(number: Int, q: Question, comment: String): String {
-        val correct = q.number?.let { "${it.value.toPlainString()} ${it.unit}".trim() }
-            ?: q.options.find { it.id == q.correctOptionId }?.text
+    /**
+     * Makes a bonus question out of the quizmaster's [idea], or out of the question alone if the idea is empty. Gives
+     * a few versions, best first, neither checked nor stored. Each is a question of its own without options.
+     */
+    fun writeBonus(brief: Brief, answers: List<Answer>, main: Question, idea: String): List<Question> {
+        val prompt = """
+            |You write quiz questions for a specific group of people.
+            |${describe(brief, answers)}
+            |
+            |A question in the quiz has a bonus question that gives an extra point. This is the question:
+            |${describe(main)}
+            |
+            |The quizmaster's idea for the bonus: ${idea.ifEmpty { "none, so find something fun that fits" }}
+            |
+            |Turn the idea into $BONUS_CHOICES versions of a proper bonus question, best first.
+            |- Follow the idea. If it can't be used as it is, stay as close to it as you can.
+            |- The players write the answer on paper, without options. Ask for one name, title, place, year or word.
+            |- There must be only one right answer, which can be confirmed on the web and will not change.
+            |- The players see the bonus together with the question, before any answer is shown. Never give away the
+            |  answer to the question or to the bonus, and do not ask for the same thing twice.
+            |- If they hear a song, do not name the song or the artist in the bonus.
+            |- Never ask about the guests themselves.
+            |- Write in natural ${languageName(brief.language)}, in at most 90 characters.
+        """.trimMargin()
+        return claude.ask(model, prompt, BonusDrafts::class.java, Effort.HIGH).value.bonuses.take(BONUS_CHOICES).mapNotNull { draft ->
+            val answer = answerOf(QuestionType.WRITTEN, draft.answer, emptyList(), "", brief.language, draft.acceptedAnswers)
+            if (draft.text.isBlank() || draft.text.trim().length > Bonus.MAX_TEXT || answer == null) return@mapNotNull null
+            Question(
+                id = UUID.randomUUID().toString(), type = QuestionType.WRITTEN, language = brief.language,
+                category = main.category, difficulty = main.difficulty, audience = main.audience, text = draft.text.trim(),
+                written = answer.written, explanation = "", music = main.music, source = Source.AI, createdAt = clock.instant(),
+            )
+        }
+    }
+
+    private fun describe(number: Int, q: Question, comment: String) =
+        "Question $number: ${describe(q)}\nComment from the quizmaster: $comment"
+
+    private fun describe(q: Question): String {
         val wrong = q.options.filter { it.id != q.correctOptionId }.joinToString { it.text }
         return """
-            |Question $number: ${q.text}
+            |${q.text}
             |Category: ${q.category}
             |Type: ${q.type}
-            |Correct answer: $correct
+            |Correct answer: ${correctText(q)}
+            |Also accepted: ${q.written?.accepted.orEmpty().joinToString("; ").ifEmpty { "none" }}
             |Wrong answers: ${wrong.ifEmpty { "none" }}
             |Explanation: ${q.explanation}
             |Song: ${q.music?.let { "\"${it.title}\" by ${it.artist}, from second ${it.startSeconds}" } ?: "none"}
-            |Comment from the quizmaster: $comment
         """.trimMargin()
     }
 
@@ -168,6 +217,9 @@ class QuestionWriter(
         |- TRUE_FALSE is a statement, not a question. Make about half of them false.
         |- CLOSEST_NUMBER asks for a number that can be looked up, does not change over time and is hard to know
         |  exactly. Everyone guesses, and the closest guess wins. Say the unit in the question.
+        |- WRITTEN has no options. Everyone writes the answer on paper, so ask for one name, title, place or word
+        |  that these people have a fair chance of knowing. There must be only one right answer, even for someone
+        |  who sees no options. Write the answer in its full, usual form, without an article.
         |
         |Rules:
         |- Make them fun for exactly these people. Prefer surprising facts that start a conversation.
@@ -177,8 +229,8 @@ class QuestionWriter(
         |- Use the titles and names that are common in that language. Keep tags in lower case English.
         |- Do not give the answer away in the question.
         |- In the category "music", every question is about one well-known song that the guests hear while they
-        |  think. The music player can show the title, artist and album, so never ask for those, and do not name
-        |  the song in the question. In other categories, leave the song fields empty.
+        |  think. Do not name the song or the artist in the question. Only a WRITTEN question may ask for the title
+        |  or the artist, and it asks for one of them, not both. In other categories, leave the song fields empty.
         |- Today is ${LocalDate.now(clock.withZone(ZoneOffset.UTC))}.
     """.trimMargin()
 
@@ -186,7 +238,7 @@ class QuestionWriter(
     private fun toQuestion(draft: Draft, brief: Brief): Question? {
         val category = brief.categories.find { it.equals(draft.category.trim(), ignoreCase = true) } ?: return null
         val hasSong = category == "music" && draft.songTitle.isNotBlank() && draft.songArtist.isNotBlank()
-        val answer = answerOf(draft.type, draft.correctAnswer, draft.wrongAnswers, draft.unit, brief.language)
+        val answer = answerOf(draft.type, draft.correctAnswer, draft.wrongAnswers, draft.unit, brief.language, draft.acceptedAnswers)
         if (draft.text.isBlank() || answer == null || draft.type !in brief.types) return null
         if (draft.type == QuestionType.MULTIPLE_CHOICE && answer.options.size != 4) return null
         if (category == "music" && !hasSong) return null
@@ -203,6 +255,7 @@ class QuestionWriter(
             options = answer.options,
             correctOptionId = answer.correctOptionId,
             number = answer.number,
+            written = answer.written,
             explanation = draft.explanation.trim(),
             music = if (hasSong) Music(draft.songTitle, draft.songArtist, maxOf(0, draft.songStartSeconds)) else null,
             validUntil = parseDate(draft.validUntil),
@@ -240,13 +293,26 @@ class QuestionWriter(
 
     private companion object {
         const val MAX_OFFERED = 150
+        const val BONUS_CHOICES = 2
     }
 }
 
-class AnswerKey(val options: List<Option> = emptyList(), val correctOptionId: String? = null, val number: NumberAnswer? = null)
+fun correctText(q: Question): String? =
+    q.number?.let { "${it.value.toPlainString()} ${it.unit}".trim() }
+        ?: q.written?.text
+        ?: q.options.find { it.id == q.correctOptionId }?.text
+
+class AnswerKey(
+    val options: List<Option> = emptyList(),
+    val correctOptionId: String? = null,
+    val number: NumberAnswer? = null,
+    val written: WrittenAnswer? = null,
+)
 
 /** Builds the answer part of a question from plain text, or returns null if it does not make sense for the type. */
-fun answerOf(type: QuestionType, correct: String, wrong: List<String>, unit: String, language: String): AnswerKey? =
+fun answerOf(
+    type: QuestionType, correct: String, wrong: List<String>, unit: String, language: String, accepted: List<String> = emptyList(),
+): AnswerKey? =
     when (type) {
         QuestionType.MULTIPLE_CHOICE -> {
             val texts = (wrong + correct).map { it.trim() }
@@ -264,7 +330,13 @@ fun answerOf(type: QuestionType, correct: String, wrong: List<String>, unit: Str
         }
         QuestionType.CLOSEST_NUMBER ->
             correct.trim().replace(',', '.').toBigDecimalOrNull()?.let { AnswerKey(number = NumberAnswer(it, unit.trim())) }
+        QuestionType.WRITTEN ->
+            correct.trim().takeIf { normalize(it).isNotEmpty() }?.let { AnswerKey(written = writtenAnswer(it, accepted)) }
     }
+
+/** Leaves out accepted forms that only repeat the answer or each other. */
+fun writtenAnswer(text: String, accepted: List<String>) =
+    WrittenAnswer(text, (listOf(text) + accepted.map { it.trim() }.filter { it.isNotEmpty() }).distinctBy { it.lowercase() }.drop(1))
 
 /** Keeps the first questions of each category, as many as [needed] says. */
 fun List<Question>.upTo(needed: Map<String, Int>): List<Question> =

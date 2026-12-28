@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { answerText, Sources } from './answer'
+import { alsoAccepted, answerText, Sources } from './answer'
 import { api, type OwnQuestion, type Question, type Quiz } from './api'
 import { CommentBox, useComments } from './Comments'
 import { Listen } from './Listen'
@@ -130,9 +130,10 @@ function Version({ title, question: q }: { title: string; question: Question }) 
       <h2>{q.text}</h2>
       <p>{t.answer}: <strong>{answerText(q)}</strong></p>
       {q.type === 'MULTIPLE_CHOICE' && <p>{t.otherAnswers}: {others.join(', ')}</p>}
+      {q.written && <p>{alsoAccepted(t, q)}</p>}
       {q.music && <p>{q.music.artist}, «{q.music.title}»</p>}
       {q.explanation && <p>{q.explanation}</p>}
-      <p className="soft"><Sources question={q} /></p>
+      <p className="soft"><Sources urls={q.audit.sources} /></p>
     </div>
   )
 }

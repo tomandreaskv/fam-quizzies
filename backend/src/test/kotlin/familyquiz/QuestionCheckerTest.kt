@@ -38,6 +38,17 @@ class QuestionCheckerTest {
     }
 
     @Test
+    fun `a written answer must be the same, and the forms the checker found are accepted`() {
+        val munch = written("Edvard Munch", "Munch")
+        assertThat(judge(munch, written = listOf("Edvard Munch", "Munch", "E. Munch"))!!.written)
+            .isEqualTo(WrittenAnswer("Edvard Munch", listOf("Munch", "E. Munch")))
+        assertThat(judge(munch, written = listOf("Munch"))).isNotNull()
+        assertThat(judge(written("Harald Hårfagre", "Harald"), written = listOf("Harald V", "Harald"))).isNull()
+        assertThat(judge(munch, written = listOf("Henrik Ibsen"))).isNull()
+        assertThat(judge(munch)).isNull()
+    }
+
+    @Test
     fun `one trusted site is enough, others need two different ones`() {
         assertThat(RULES.accepted(listOf(PAGE))).containsExactly(PAGE)
         assertThat(RULES.accepted(listOf("https://a.example/1"))).isEmpty()
@@ -56,14 +67,20 @@ class QuestionCheckerTest {
         q: Question,
         correct: List<String> = emptyList(),
         number: String = "",
+        written: List<String> = emptyList(),
         urls: List<String> = listOf(PAGE),
         sound: Boolean = true,
         reliable: Boolean = true,
-    ) = checker.judge(q, QuestionChecker.Finding(1, correct, number, sound, "From the checker.", urls.map { QuestionChecker.RatedSource(it, "", reliable) }, ""), setOf(PAGE))
+    ) = checker.judge(q, QuestionChecker.Finding(1, correct, number, written, sound, "From the checker.", urls.map { QuestionChecker.RatedSource(it, "", reliable) }, ""), setOf(PAGE))
 
     private fun number(value: String) = CAPITAL.copy(
         type = QuestionType.CLOSEST_NUMBER, options = emptyList(), correctOptionId = null,
         number = NumberAnswer(BigDecimal(value)),
+    )
+
+    private fun written(answer: String, vararg accepted: String) = CAPITAL.copy(
+        type = QuestionType.WRITTEN, options = emptyList(), correctOptionId = null,
+        written = WrittenAnswer(answer, accepted.toList()),
     )
 
     private companion object {

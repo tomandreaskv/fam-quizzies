@@ -66,6 +66,12 @@ The trusted and blocked sites are `quiz.trusted-sites` and `quiz.blocked-sites` 
 [application.properties](backend/src/main/resources/application.properties). The editor links to the sources, because no
 check is perfect.
 
+## Questions without options
+
+With "Skriv svaret" the teams write the answer themselves, such as a name or the title of a song. Nothing is typed into the
+app. The answer sheet has a line to write on, and the answer key also lists other forms that give a point, such as just the
+last name. To remove the options from a question you already have, edit it and choose this type. The right answer is kept.
+
 ## Points, bonus and tie-breaks
 
 Write the teams or players when you start, and choose how to collect points:
@@ -82,8 +88,34 @@ The standings are saved as you go, so a reload loses nothing.
 Tick "Bonus" on a question in the editor if it has a chance of an extra point, such as naming the artist too. It counts
 only when you turn it on during the quiz.
 
+Write what you have in mind for a bonus, and the AI makes a question and an answer of it, with the same check against web
+sources as other questions. You accept or refuse it. You can also write both yourself, without AI, and on family questions
+that is the only way, since nothing from those is sent. The answer to the bonus is in the answer key.
+
+There are two extras you can turn on for a quiz, under the questions in the editor:
+
+- **Something between the categories.** You choose which transitions have a wheel of fortune or a Jeopardy board. It comes
+  with the standings after that category. The team in last place spins the wheel. You choose the fields, and a spin can be
+  skipped or undone. The board has [its own section](#jeopardy-board).
+- **All or nothing.** The last question becomes a final. The teams see the category, bet some of their points in secret, and
+  then get the question. A right answer adds the bet, and a wrong one takes it. Everyone may bet at least 2 points. The
+  final has a sheet of its own.
+
 If it is a tie, choose between two ways to settle it. In a showdown the closest guess wins, and in last one standing a
 wrong answer puts you out. They use stored questions that are not in the quiz. You can look them over in the editor.
+
+## Jeopardy board
+
+Choose the board for one or more transitions, and follow the link there to make it. You choose the categories, the number of
+rows and how many hidden bet squares there are. The board is filled with stored questions that are not in the quiz, easy at
+the top and hard at the bottom. The AI can write and check questions for the squares that are still empty, and you can swap
+any of them beforehand.
+
+- The teams take turns to choose a square and answer aloud. The other teams may give another answer before you show the right
+  one. Then press the first team that was right. A square gives as many points as its row, and a wrong answer costs nothing.
+- On a bet square, only the team that found it answers. It bets up to all its points, or up to the value of the bottom row
+  if it has fewer. A wrong answer takes the bet, but never below zero.
+- Press a used square to correct the points. The board remembers the used squares, so it can come back later in the quiz.
 
 ## Family questions
 
@@ -105,7 +137,7 @@ Git ignores the whole folder.
 | `quizzes.json` | Saved quizzes, which point to questions by id, with the teams and points from the latest time |
 | `play-history.json` | When each question was played. It is not suggested again for 30 days |
 | `family-templates.json` | Templates the AI has added |
-| `spotify-tracks.json` | Spotify links found by the AI or pasted by you |
+| `spotify-tracks.json` | For each song, the Spotify link and where it starts, found by the AI or chosen by you |
 | `hidden-categories.json` | Categories you removed. Their questions are kept, and using the name again brings it back |
 
 `questions.json` can be used in other apps. Each file has a `schemaVersion`, and a question looks like this:
@@ -124,6 +156,7 @@ Git ignores the whole folder.
   "options": [{ "id": "a", "text": "Tana" }, { "id": "b", "text": "Glomma" }],
   "correctOptionId": "b",
   "number": null,
+  "written": null,
   "explanation": "Glomma er 621 kilometer lang.",
   "music": null,
   "validUntil": null,
@@ -140,12 +173,33 @@ Git ignores the whole folder.
 ```
 
 `TRUE_FALSE` questions have the option ids `true` and `false`. `CLOSEST_NUMBER` questions have
-`"number": { "value": 2469, "unit": "meter" }` instead of options.
+`"number": { "value": 2469, "unit": "meter" }` instead of options. `WRITTEN` questions have
+`"written": { "text": "Edvard Munch", "accepted": ["Munch"] }`.
+
+## Log
+
+The terminal shows what the backend does, and the same lines are saved in `backend/data/logs/familyquiz.log`. Old files are
+kept for two weeks. You see each request, each call to the AI with time and tokens, why questions were rejected, what
+changed in the in-memory database, which JSON file was saved, and when Spotify was started and stopped.
+
+Lines about the same request share an eight-character id, also when the work goes on in the background. Search for it to
+follow one request from start to end:
+
+```sh
+grep 1a2b3c4d backend/data/logs/familyquiz.log
+```
+
+For more details, set `QUIZ_LOG_LEVEL=DEBUG` in `backend/.env` and restart. The API key, family questions, comments, team
+names and the description of the evening are never logged. DEBUG also shows the text of questions the check rejected.
 
 ## Music
 
 Put your own files in `backend/data/audio`, named `Artist - Title.mp3` (m4a, ogg, wav and flac work too). The quiz stops
 them by itself after the number of seconds you choose.
+
+Songs start roughly where the chorus begins. The times come from the AI, so listen to each song and adjust it: press the
+time next to the song in the editor, or use the slider in the dress rehearsal, and press "Start her" when the song is where
+you want it. The choice is kept for that song in every quiz. Drag to 0:00 to use the intro instead.
 
 On a Mac, the quiz can also start and stop songs in your own Spotify app. Each song needs a link to its track. The stored
 songs have one, the AI finds the rest with a web search, and you can paste a link yourself. Listen to every song in the
@@ -153,8 +207,8 @@ editor before the evening. The first time, macOS asks whether the quiz may contr
 under System Settings, Privacy & Security, Automation. The quiz hides the Spotify window, because it shows the title.
 It uses the scripting built into macOS and the Spotify app ([spotify.js](backend/src/main/resources/spotify.js)).
 
-On other computers, play the songs from your own phone. The editor lists them with links to copy and send to yourself, and
-the quiz only counts down.
+On other computers, play the songs from your own phone. The editor lists them with links and start times to copy and send
+to yourself, and the quiz only counts down.
 
 The quiz does not use Spotify's Web API, because the [Spotify Developer Policy](https://developer.spotify.com/policy) says
 "Do not create a game, including trivia quizzes". The policy does not mention scripting the app on your own Mac.

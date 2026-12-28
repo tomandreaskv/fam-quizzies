@@ -1,8 +1,8 @@
 export type Language = 'nb' | 'en'
 export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD'
 export type Audience = 'KIDS' | 'FAMILY' | 'ADULTS'
-export type QuestionType = 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'CLOSEST_NUMBER'
-export const QUESTION_TYPES: QuestionType[] = ['MULTIPLE_CHOICE', 'TRUE_FALSE', 'CLOSEST_NUMBER']
+export type QuestionType = 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'CLOSEST_NUMBER' | 'WRITTEN'
+export const QUESTION_TYPES: QuestionType[] = ['MULTIPLE_CHOICE', 'WRITTEN', 'TRUE_FALSE', 'CLOSEST_NUMBER']
 
 export interface Brief {
   title: string
@@ -41,6 +41,8 @@ export interface Question {
   options: { id: string; text: string }[]
   correctOptionId: string | null
   number: { value: number; unit: string } | null
+  /** The answer when there are no options, and other forms that also give a point. */
+  written: { text: string; accepted: string[] } | null
   explanation: string
   music: Music | null
   personal: boolean
@@ -63,16 +65,38 @@ export interface Note {
 
 export type Player = 'FILE' | 'SPOTIFY'
 
-interface AiJob {
+export interface AiJob {
   running: boolean
   problem: Problem | null
+}
+
+export interface QuizQuestion {
+  question: Question
+  player: Player | null
+  spotifyTrackId: string | null
+  needsStart: boolean
+}
+
+/** A Jeopardy board. A square gives as many points as its row, counted from the top. */
+export interface Board {
+  /** The question is null if the square still needs one. A square with `bet` lets the team bet its own points. */
+  columns: { category: string; squares: { question: QuizQuestion | null; bet: boolean }[] }[]
+}
+
+export interface BoardTurn {
+  questionId: string
+  pickedBy: string
+  /** The team that got or lost the points, or null if nobody was right. */
+  scoredBy: string | null
+  points: number
+  bet: number | null
 }
 
 export interface Quiz {
   id: string
   brief: Brief
   /** `player` is how the quiz can play the song by itself, if it can. */
-  questions: { question: Question; player: Player | null; spotifyTrackId: string | null }[]
+  questions: QuizQuestion[]
   filling: AiJob | null
   notes: Note[]
   revising: AiJob | null
@@ -80,8 +104,13 @@ export interface Quiz {
   /** Whether the computer the quiz runs on can play songs in Spotify. */
   spotifyAvailable: boolean
   bonuses: Bonus[]
+  /** The AI at work on a bonus, by the id of the question. */
+  writingBonuses: Record<string, AiJob>
+  twists: Twists
   /** Questions kept for a tie-break. */
   spares: Question[]
+  board: Board | null
+  fillingBoard: AiJob | null
   /** The layout of the answer sheets when they were last printed. */
   printedSheet: string | null
   /** The scoreboard, or null when it is played without one. */
@@ -92,6 +121,11 @@ export interface Quiz {
 export interface Bonus {
   questionId: string
   text: string
+  answer: Question['written']
+  sources: string[]
+  /** Written and checked by the AI, and not in use until it is accepted. */
+  proposal: Question | null
+  failed: boolean
 }
 
 /** A team, or one person playing alone. */
@@ -111,6 +145,45 @@ export interface Tiebreak {
   questionId: string | null
 }
 
+export const WHEEL_FIELDS = ['PLUS_TWO', 'STEAL_ONE', 'SWAP', 'MINUS_ONE', 'DARE'] as const
+export type WheelField = (typeof WHEEL_FIELDS)[number]
+
+/** What can come between two categories. */
+export const INTERLUDES = ['WHEEL', 'BOARD'] as const
+export type InterludeKind = (typeof INTERLUDES)[number]
+
+export interface Interlude {
+  afterCategory: string
+  kind: InterludeKind
+}
+
+/** The fun extras. They are off until the quizmaster turns them on. */
+export interface Twists {
+  /** At most one after each category. */
+  interludes: Interlude[]
+  wheelFields: WheelField[]
+  /** What a team must do for the points on the dare field. Empty for the suggestion in the texts. */
+  dare: string
+  /** The last question is a final where each team bets some of its points. */
+  allIn: boolean
+}
+
+/** What came out of the wheel, with the points each team got or lost. */
+export interface Spin {
+  /** The category it came after. */
+  afterCategory: string
+  teamId: string
+  field: WheelField
+  changes: { teamId: string; points: number }[]
+}
+
+export interface Bet {
+  teamId: string
+  bet: number
+  /** Null until the answer has been judged. */
+  right: boolean | null
+}
+
 /** With sheets the answers are written on paper, and shown when a category is done. Live, each one is shown at once. */
 export type Scoring = 'SHEETS' | 'LIVE'
 
@@ -125,6 +198,10 @@ export interface Game {
   activeBonusIds: string[]
   tiebreaks: Tiebreak[]
   usedSpareIds: string[]
+  /** The opened squares of the Jeopardy board, oldest first. */
+  boardTurns: BoardTurn[]
+  spins: Spin[]
+  bets: Bet[]
 }
 
 export interface OwnQuestion {
@@ -133,6 +210,7 @@ export interface OwnQuestion {
   text: string
   correctAnswer: string
   wrongAnswers: string[]
+  acceptedAnswers: string[]
   unit: string
   explanation: string
   music: Music | null
@@ -192,11 +270,22 @@ export const api = {
   start: (id: string, teams: Team[], scoring: Scoring) => call<Quiz>('POST', `/quizzes/${id}/start`, { teams, scoring }),
   sheetPrinted: (id: string, layout: string) => call<Quiz>('PUT', `/quizzes/${id}/printed-sheet`, { layout }),
   saveGame: (id: string, game: Game) => call<void>('PUT', `/quizzes/${id}/game`, game),
-  addBonus: (id: string, questionId: string, text: string) =>
-    call<Quiz>('PUT', `/quizzes/${id}/bonuses/${questionId}`, { text }),
+  saveBonus: (id: string, questionId: string, text: string, answer: string) =>
+    call<Quiz>('PUT', `/quizzes/${id}/bonuses/${questionId}`, { text, answer }),
+  writeBonus: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/bonuses/${questionId}/write`),
+  acceptBonus: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/bonuses/${questionId}/accept`),
+  refuseBonus: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/bonuses/${questionId}/refuse`),
   removeBonus: (id: string, questionId: string) => call<Quiz>('DELETE', `/quizzes/${id}/bonuses/${questionId}`),
+  setTwists: (id: string, twists: Twists) => call<Quiz>('PUT', `/quizzes/${id}/twists`, twists),
   fillSpares: (id: string) => call<Quiz>('POST', `/quizzes/${id}/spares`),
   removeSpare: (id: string, questionId: string) => call<Quiz>('DELETE', `/quizzes/${id}/spares/${questionId}`),
+  makeBoard: (id: string, categories: string[], rows: number, bets: number) =>
+    call<Quiz>('PUT', `/quizzes/${id}/board`, { categories, rows, bets }),
+  removeBoard: (id: string) => call<Quiz>('DELETE', `/quizzes/${id}/board`),
+  fillBoardFromStore: (id: string) => call<Quiz>('POST', `/quizzes/${id}/board/fill-from-store`),
+  fillBoardWithAi: (id: string) => call<Quiz>('POST', `/quizzes/${id}/board/fill-with-ai`),
+  swapOnBoard: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/board/swap/${questionId}`),
+  setBet: (id: string, questionId: string, bet: boolean) => call<Quiz>('PUT', `/quizzes/${id}/board/bets/${questionId}`, { bet }),
   addOwn: (id: string, question: OwnQuestion) => call<Quiz>('POST', `/quizzes/${id}/questions`, question),
   edit: (id: string, questionId: string, question: OwnQuestion) =>
     call<Quiz>('PUT', `/quizzes/${id}/questions/${questionId}`, question),
@@ -207,8 +296,11 @@ export const api = {
   reject: (questionId: string) => call<void>('POST', `/questions/${questionId}/reject`),
   findSongs: (id: string) => call<Quiz>('POST', `/quizzes/${id}/find-songs`),
   linkSong: (questionId: string, link: string) => call<void>('PUT', `/questions/${questionId}/spotify-track`, { link }),
-  playInSpotify: (questionId: string) =>
-    call<{ artist: string; title: string }>('POST', `/questions/${questionId}/spotify-play`),
+  startSongAt: (questionId: string, seconds: number) => call<void>('PUT', `/questions/${questionId}/song-start`, { seconds }),
+  playInSpotify: (questionId: string, from: number) =>
+    call<{ artist: string; title: string; positionSeconds: number; lengthSeconds: number }>(
+      'POST', `/questions/${questionId}/spotify-play?from=${Math.floor(from)}`,
+    ),
   pauseSpotify: () => call<void>('POST', '/spotify-pause'),
   templates: (language: Language) => call<FamilyTemplate[]>('GET', `/family-templates?language=${language}`),
   newTemplates: (language: Language, audience: Audience) =>

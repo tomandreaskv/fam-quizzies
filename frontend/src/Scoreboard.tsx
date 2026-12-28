@@ -1,9 +1,16 @@
-import type { Game, TiebreakMode } from './api'
+import { useState } from 'react'
+import type { Game, Interlude, Quiz, TiebreakMode } from './api'
+import { BoardPlay } from './BoardPlay'
 import { adjust, standings } from './score'
 import { useTexts } from './texts'
+import { Wheel } from './Wheel'
 
 interface Props {
   game: Game
+  /** Needed in the middle of the quiz, for the interludes. */
+  quiz?: Quiz
+  /** What the quizmaster chose to have at this point. */
+  interlude?: Interlude | null
   busy: boolean
   /** The last screen before the result. */
   previous?: string
@@ -15,8 +22,29 @@ interface Props {
 }
 
 /** The standings, or the result after the last question. The quizmaster can correct the points and settle a tie. */
-export function Scoreboard({ game, busy, previous, midway, editTeams, onChange, onTiebreak }: Props) {
+export function Scoreboard({ game, quiz, interlude, busy, previous, midway, editTeams, onChange, onTiebreak }: Props) {
   const t = useTexts()
+  const [spinning, setSpinning] = useState(false)
+  const [onBoard, setOnBoard] = useState(false)
+  const spin = interlude && game.spins.find((s) => s.afterCategory === interlude.afterCategory)
+  const nameOf = (id: string) => game.teams.find((team) => team.id === id)?.name ?? ''
+  if (quiz && interlude?.kind === 'WHEEL' && spinning) {
+    return (
+      <Wheel
+        game={game}
+        twists={quiz.twists}
+        afterCategory={interlude.afterCategory}
+        onDone={(result) => {
+          if (result) onChange({ ...game, spins: [...game.spins, result] })
+          setSpinning(false)
+        }}
+      />
+    )
+  }
+  const board = interlude?.kind === 'BOARD' ? quiz?.board : null
+  if (quiz && board && midway && onBoard) {
+    return <BoardPlay quiz={quiz} board={board} game={game} next={midway.next} onClose={() => setOnBoard(false)} onChange={onChange} />
+  }
   const places = standings(game)
   const [first] = places
   return (
@@ -24,6 +52,14 @@ export function Scoreboard({ game, busy, previous, midway, editTeams, onChange, 
       <div className="result-text">
         <h1>{midway ? t.standings : first.teams.length === 1 ? t.winner(first.teams[0].name) : t.tiedFirst}</h1>
         {!midway && <p>{first.wonBy ? t.wonTiebreak : first.teams.length === 1 ? t.doneText : t.tiedHelp}</p>}
+        {interlude?.kind === 'WHEEL' && !spin && <button className="clip" onClick={() => setSpinning(true)}>{t.spinWheel}</button>}
+        {board && <button className="clip" onClick={() => setOnBoard(true)}>{t.board.open}</button>}
+        {spin && (
+          <p className="last-spin">
+            {t.wheel}: {spin.changes.map((c) => `${nameOf(c.teamId)} ${signed(c.points)}`).join(', ')}{' '}
+            <button className="previous" onClick={() => onChange({ ...game, spins: game.spins.filter((s) => s !== spin) })}>{t.undo}</button>
+          </p>
+        )}
         <div className="result-links">
           {midway ? (
             <>
@@ -74,3 +110,5 @@ export function Scoreboard({ game, busy, previous, midway, editTeams, onChange, 
     </main>
   )
 }
+
+const signed = (points: number) => (points > 0 ? `+${points}` : `${points}`.replace('-', '−'))

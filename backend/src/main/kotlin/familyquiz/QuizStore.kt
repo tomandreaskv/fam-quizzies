@@ -1,5 +1,6 @@
 package familyquiz
 
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Component
@@ -10,10 +11,12 @@ import java.nio.file.Path
 /** Saved quizzes, in the in-memory database and in quizzes.json. */
 @Component
 class QuizStore(private val db: JdbcClient, @Value("\${quiz.data-dir}") dataDir: Path) {
+    private val log = LoggerFactory.getLogger(javaClass)
     private val file = JsonFile(Files.createDirectories(dataDir).resolve("quizzes.json"), "quizzes", Quiz::class.java)
 
     init {
         if (file.exists()) file.read().forEach(::insert)
+        log.info("The in-memory database has {} quizzes", all().size)
     }
 
     /** Newest first. */
@@ -24,6 +27,7 @@ class QuizStore(private val db: JdbcClient, @Value("\${quiz.data-dir}") dataDir:
     @Synchronized
     fun add(quiz: Quiz): Quiz {
         insert(quiz)
+        log.info("Added quiz {} to the in-memory database", quiz.id)
         save()
         return quiz
     }
@@ -33,13 +37,15 @@ class QuizStore(private val db: JdbcClient, @Value("\${quiz.data-dir}") dataDir:
         val changed = change(find(id) ?: return null)
         db.sql("update quiz set body = :body where id = :id")
             .param("body", fileJson.writeValueAsString(changed)).param("id", id).update()
+        log.info("Changed quiz {} in the in-memory database, now with {} questions", id, changed.questionIds.size)
         save()
         return changed
     }
 
     @Synchronized
     fun delete(id: String) {
-        db.sql("delete from quiz where id = :id").param("id", id).update()
+        val deleted = db.sql("delete from quiz where id = :id").param("id", id).update()
+        log.info("Deleted {} quizzes with id {} from the in-memory database", deleted, id)
         save()
     }
 

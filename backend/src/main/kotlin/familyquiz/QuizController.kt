@@ -33,12 +33,13 @@ val DEFAULT_CATEGORIES = listOf("music", "science", "film", "norway")
 @RequestMapping("/api")
 class QuizController(
     private val maker: QuizMaker,
+    private val boards: BoardMaker,
     private val writer: QuestionWriter,
     private val quizzes: QuizStore,
     private val questions: QuestionStore,
     private val templates: FamilyTemplates,
     private val audio: AudioLibrary,
-    private val tracks: SpotifyTracks,
+    private val songs: SongLibrary,
     private val spotify: SpotifyPlayer,
     private val clock: Clock,
 ) {
@@ -58,10 +59,21 @@ class QuizController(
         /** Whether this computer can play songs in Spotify. */
         val spotifyAvailable: Boolean,
         val bonuses: List<Bonus>,
+        val writingBonuses: Map<String, QuizMaker.AiJob>,
+        val twists: Twists,
         val spares: List<Question>,
+        val board: BoardView?,
+        val fillingBoard: QuizMaker.AiJob?,
         val printedSheet: String?,
         val game: Game?,
     )
+
+    data class BoardView(val columns: List<ColumnView>)
+
+    data class ColumnView(val category: String, val squares: List<SquareView>)
+
+    /** The question is null if the square still needs one. */
+    data class SquareView(val question: QuestionView?, val bet: Boolean)
 
     /** The answer is included, since the first version trusts players not to look. */
     data class QuestionView(
@@ -69,6 +81,8 @@ class QuizController(
         /** How the quiz can play the song by itself. Null if it can't, or if there is no song. */
         val player: Player?,
         val spotifyTrackId: String?,
+        /** Whether nobody has chosen where the song should start, and the AI can suggest it. */
+        val needsStart: Boolean,
     )
 
     enum class Player { FILE, SPOTIFY }
@@ -83,11 +97,25 @@ class QuizController(
 
     data class LinkRequest(@field:Size(max = 500) val link: String)
 
+    data class SongStartRequest(@field:Min(0) @field:Max(SongLibrary.MAX_START.toLong()) val seconds: Int)
+
     data class CommentRequest(@field:Size(max = 500) val comment: String)
 
-    data class BonusRequest(@field:Size(max = 80) val text: String = "")
+    data class BonusRequest(
+        @field:Size(max = Bonus.MAX_TEXT) val text: String = "",
+        @field:Size(max = 200) val answer: String = "",
+    )
 
     data class StartRequest(@field:Size(max = 10) val teams: List<@Valid Team> = emptyList(), val scoring: Scoring = Scoring.SHEETS)
+
+    data class BoardRequest(
+        @field:Size(min = 2, max = 6) val categories: List<@NotBlank @Size(max = 40) String>,
+        @field:Min(2) @field:Max(5) val rows: Int,
+        /** How many squares are a chance to bet. */
+        @field:Min(0) @field:Max(4) val bets: Int,
+    )
+
+    data class BetRequest(val bet: Boolean)
 
     data class PrintedRequest(@field:NotBlank @field:Size(max = 10000) val layout: String)
 
@@ -99,6 +127,7 @@ class QuizController(
         /** For true or false questions, the word true or false. */
         @field:NotBlank @field:Size(max = 200) val correctAnswer: String,
         @field:Size(max = 3) val wrongAnswers: List<@Size(max = 200) String> = emptyList(),
+        @field:Size(max = 20) val acceptedAnswers: List<@Size(max = 200) String> = emptyList(),
         @field:Size(max = 40) val unit: String = "",
         @field:Size(max = 1000) val explanation: String = "",
         val music: Music? = null,
@@ -154,6 +183,9 @@ class QuizController(
     @PostMapping("/quizzes/{id}/start")
     fun start(@PathVariable id: String, @Valid @RequestBody body: StartRequest) = view(maker.start(id, body.teams, body.scoring))
 
+    @PutMapping("/quizzes/{id}/twists")
+    fun setTwists(@PathVariable id: String, @Valid @RequestBody twists: Twists) = view(maker.setTwists(id, twists))
+
     @PutMapping("/quizzes/{id}/printed-sheet")
     fun sheetPrinted(@PathVariable id: String, @Valid @RequestBody body: PrintedRequest) =
         view(maker.sheetPrinted(id, body.layout))
@@ -166,17 +198,48 @@ class QuizController(
 
     @PutMapping("/quizzes/{id}/bonuses/{questionId}")
     fun addBonus(@PathVariable id: String, @PathVariable questionId: String, @Valid @RequestBody body: BonusRequest) =
-        view(maker.setBonus(id, questionId, Bonus(questionId, body.text.trim())))
+        view(maker.writeOwnBonus(id, questionId, body.text.trim(), body.answer.trim()))
 
     @DeleteMapping("/quizzes/{id}/bonuses/{questionId}")
     fun removeBonus(@PathVariable id: String, @PathVariable questionId: String) =
-        view(maker.setBonus(id, questionId, null))
+        view(maker.removeBonus(id, questionId))
+
+    /** Returns at once, like filling with AI. The text that is saved is the idea to work from. */
+    @PostMapping("/quizzes/{id}/bonuses/{questionId}/write")
+    fun writeBonus(@PathVariable id: String, @PathVariable questionId: String) = view(maker.startWriteBonus(id, questionId))
+
+    @PostMapping("/quizzes/{id}/bonuses/{questionId}/accept")
+    fun acceptBonus(@PathVariable id: String, @PathVariable questionId: String) = view(maker.acceptBonus(id, questionId))
+
+    @PostMapping("/quizzes/{id}/bonuses/{questionId}/refuse")
+    fun refuseBonus(@PathVariable id: String, @PathVariable questionId: String) = view(maker.refuseBonus(id, questionId))
 
     @PostMapping("/quizzes/{id}/spares")
     fun fillSpares(@PathVariable id: String) = view(maker.fillSpares(id))
 
     @DeleteMapping("/quizzes/{id}/spares/{questionId}")
     fun removeSpare(@PathVariable id: String, @PathVariable questionId: String) = view(maker.removeSpare(id, questionId))
+
+    @PutMapping("/quizzes/{id}/board")
+    fun makeBoard(@PathVariable id: String, @Valid @RequestBody body: BoardRequest) =
+        view(boards.make(id, body.categories, body.rows, body.bets))
+
+    @DeleteMapping("/quizzes/{id}/board")
+    fun removeBoard(@PathVariable id: String) = view(boards.remove(id))
+
+    @PostMapping("/quizzes/{id}/board/fill-from-store")
+    fun fillBoardFromStore(@PathVariable id: String) = view(boards.fillFromStore(id))
+
+    /** Returns at once, like filling the quiz with AI. */
+    @PostMapping("/quizzes/{id}/board/fill-with-ai")
+    fun fillBoardWithAi(@PathVariable id: String) = view(boards.startFillWithAi(id))
+
+    @PostMapping("/quizzes/{id}/board/swap/{questionId}")
+    fun swapOnBoard(@PathVariable id: String, @PathVariable questionId: String) = view(boards.swap(id, questionId))
+
+    @PutMapping("/quizzes/{id}/board/bets/{questionId}")
+    fun setBet(@PathVariable id: String, @PathVariable questionId: String, @RequestBody body: BetRequest) =
+        view(boards.setBet(id, questionId, body.bet))
 
     @PostMapping("/quizzes/{id}/questions")
     fun addOwn(@PathVariable id: String, @Valid @RequestBody body: OwnQuestion) = view(
@@ -235,17 +298,20 @@ class QuizController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun linkSong(@PathVariable id: String, @Valid @RequestBody body: LinkRequest) {
         val song = found(questions.find(id)?.music)
-        tracks.save(song, SpotifyTracks.trackIdOf(body.link) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST))
+        songs.saveTrack(song, SongLibrary.trackIdOf(body.link) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST))
     }
 
     @PostMapping("/quizzes/{id}/find-songs")
     fun findSongs(@PathVariable id: String) = view(maker.startFindSongs(id))
 
     @PostMapping("/questions/{id}/spotify-play")
-    fun playInSpotify(@PathVariable id: String): SpotifyPlayer.Playing {
-        val song = found(questions.find(id)?.music)
-        return spotify.play(found(tracks.find(song)), song.startSeconds)
-    }
+    fun playInSpotify(@PathVariable id: String, @RequestParam from: Int): SpotifyPlayer.Playing =
+        spotify.play(found(questions.find(id)?.music?.let(songs::trackId)), from)
+
+    @PutMapping("/questions/{id}/song-start")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun startSong(@PathVariable id: String, @Valid @RequestBody body: SongStartRequest) =
+        songs.saveStart(found(questions.find(id)?.music), body.seconds)
 
     @PostMapping("/spotify-pause")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -260,8 +326,9 @@ class QuizController(
     fun aiUnavailable(e: AiUnavailableException) = mapOf("problem" to e.problem)
 
     private fun apply(body: OwnQuestion, q: Question): Question {
-        val answer = answerOf(body.type, body.correctAnswer, body.wrongAnswers.filter { it.isNotBlank() }, body.unit, q.language)
-            ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+        val answer = answerOf(
+            body.type, body.correctAnswer, body.wrongAnswers.filter { it.isNotBlank() }, body.unit, q.language, body.acceptedAnswers,
+        ) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST)
         return q.copy(
             type = body.type,
             category = body.category.trim().lowercase(),
@@ -269,6 +336,7 @@ class QuizController(
             options = answer.options,
             correctOptionId = answer.correctOptionId,
             number = answer.number,
+            written = answer.written,
             explanation = body.explanation.trim(),
             music = body.music,
         )
@@ -280,18 +348,29 @@ class QuizController(
         QuizView(
             it.id, it.brief, usable.map(::view), maker.filling(it.id), notes, maker.revising(it.id),
             maker.findingSongs(it.id), spotify.available,
-            it.bonuses, questions.findUsable(it.spareIds), it.printedSheet, it.game,
+            it.bonuses, maker.writingBonuses(it.id), it.twists, questions.findUsable(it.spareIds), it.board?.let(::view),
+            boards.filling(it.id), it.printedSheet, it.game,
+        )
+    }
+
+    private fun view(board: Board): BoardView {
+        val usable = questions.findUsable(board.questionIds).associateBy { it.id }
+        return BoardView(
+            board.columns.map { column ->
+                ColumnView(column.category, column.squares.map { SquareView(usable[it.questionId]?.let(::view), it.bet) })
+            },
         )
     }
 
     private fun view(q: Question): QuestionView {
-        val trackId = q.music?.let(tracks::find)
+        val trackId = q.music?.let(songs::trackId)
         val player = when {
             q.music?.let(audio::find) != null -> Player.FILE
             trackId != null && spotify.available -> Player.SPOTIFY
             else -> null
         }
-        return QuestionView(q, player, trackId)
+        val shown = q.copy(music = q.music?.let { it.copy(startSeconds = songs.startSeconds(it)) })
+        return QuestionView(shown, player, trackId, songs.needsStart(q))
     }
 
     private fun <T : Any> found(value: T?): T = value ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
