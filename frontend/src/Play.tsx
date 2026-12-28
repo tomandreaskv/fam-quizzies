@@ -80,9 +80,11 @@ export function Play({ id, index, rehearsal }: Props) {
       {stage}
       <aside>
         <h2>{t.rehearse}</h2>
+        <p>{current.question.text}</p>
         <CommentBox
           key={current.question.id}
           question={current.question}
+          position={index + 1}
           comment={note?.comment ?? ''}
           onSave={(comment) => comments.save(current.question.id, comment)}
         />

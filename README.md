@@ -7,7 +7,7 @@ are in Norwegian by default, and also available in English.
 2. The AI asks a few follow-up questions, picks stored questions that fit, and writes new ones.
 3. A second AI checks every new question against web sources.
 4. You reorder, swap, edit or remove questions, and add your own about the family.
-5. Rehearse it alone and comment on questions. The AI suggests new versions, which go through the same check, and you
+5. Comment on questions, in the editor or while you rehearse alone. The AI suggests new versions, which go through the same check, and you
    accept or refuse each one.
 6. Play the saved quiz. This needs no AI.
 

@@ -153,6 +153,11 @@ input.number { width: 130px; font-weight: 700; }
 .comment { display: flex; flex-direction: column; gap: 12px; }
 .comment label { font-size: 21px; font-weight: 700; }
 .comment .soft { font-size: 16px; }
+.question-note { flex: 1 1 100%; padding: 16px 20px; border-radius: 16px; background: #f7f6fb; }
+.question-note > button { margin-top: 12px; background: var(--ink); color: #fff; }
+.question-note.row > button { margin-top: 0; }
+.question-note .remarks button { background: #fff; }
+.light { background: #fff; }
 .remarks { display: flex; flex-wrap: wrap; gap: 8px; }
 .remarks button { min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: 17px; font-weight: 600; }
 .rehearsal { display: flex; }

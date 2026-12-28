@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { answerText, Sources } from './answer'
 import { api, type OwnQuestion, type Question, type Quiz } from './api'
+import { CommentBox, useComments } from './Comments'
 import { startPlaying } from './Home'
 import { Blocks, Icon, kindName, kindOf } from './kind'
 import { Listen } from './Listen'
@@ -19,6 +20,9 @@ export function Editor({ id }: { id: string }) {
   const [quiz, setQuiz] = useState<Quiz | null>(null)
   /** The id of the question being edited. */
   const [editing, setEditing] = useState<string | null>(null)
+  /** Questions where the quizmaster has opened the comment box. */
+  const [commenting, setCommenting] = useState<string[]>([])
+  const comments = useComments(id, setQuiz)
   const [nothingStored, setNothingStored] = useState(false)
   const filling = quiz?.filling?.running ?? false
   const working = filling || (quiz?.findingSongs?.running ?? false)
@@ -43,6 +47,7 @@ export function Editor({ id }: { id: string }) {
   const have = questions.filter((q) => !q.personal).length
   const missing = brief.count - have
   const locked = !!busy || filling
+  const noteOf = (q: Question) => quiz.notes.find((n) => n.questionId === q.id)
 
   const change = (label: string, work: () => Promise<Quiz>) =>
     run(label, async () => {
@@ -53,6 +58,12 @@ export function Editor({ id }: { id: string }) {
 
   const arrange = (questionIds: string[], title = brief.title, clipSeconds = brief.clipSeconds) =>
     change(t.working, () => api.arrange(id, title, clipSeconds, questionIds))
+
+  const toReview = () =>
+    run(t.working, async () => {
+      await comments.saved()
+      location.hash = `#/quiz/${id}/review`
+    })
 
   function move(from: number, to: number) {
     const moved = [...ids]
@@ -90,14 +101,14 @@ export function Editor({ id }: { id: string }) {
             </div>
             <div className="row">
               {ids.length > 0 && <a className="button big" href={`#/quiz/${id}/rehearse/0`}>{t.rehearse}</a>}
-              {quiz.notes.length > 0 && <a className="button big" href={`#/quiz/${id}/review`}>{t.comments(quiz.notes.length)}</a>}
+              {quiz.notes.length > 0 && <button className="big light" disabled={!!busy} onClick={toReview}>{t.comments(quiz.notes.length)}</button>}
               <button className="primary big" disabled={locked || ids.length === 0} onClick={() => run(t.working, () => startPlaying(id))}>
                 {t.play}
               </button>
             </div>
           </div>
           <Blocks questions={questions} icons />
-          <Status busy={busy} problem={problem} />
+          <Status busy={busy} problem={problem ?? comments.problem} />
         </div>
       </section>
 
@@ -136,6 +147,9 @@ export function Editor({ id }: { id: string }) {
                   <Summary question={q} />
                   <div className="tools">
                     <Listen question={q} player={player} spotifyTrackId={spotifyTrackId} clipSeconds={brief.clipSeconds} />
+                    {!noteOf(q) && !commenting.includes(q.id) && (
+                      <button onClick={() => setCommenting([...commenting, q.id])}>{t.addComment}</button>
+                    )}
                     <button disabled={locked} onClick={() => setEditing(q.id)}>{t.edit}</button>
                     {!q.personal && <button disabled={locked} onClick={() => change(t.swapping, () => api.swap(id, q.id))}>{t.swap}</button>}
                     <button disabled={locked} onClick={() => arrange(ids.filter((other) => other !== q.id))}>{t.takeOut}</button>
@@ -152,6 +166,23 @@ export function Editor({ id }: { id: string }) {
                       </button>
                     )}
                   </div>
+                  {noteOf(q)?.proposal ? (
+                    <div className="row question-note">
+                      <p><strong>{t.yourComment}:</strong> {noteOf(q)?.comment} {t.proposalWaiting}</p>
+                      <button disabled={!!busy} onClick={toReview}>{t.seeProposal}</button>
+                    </div>
+                  ) : (noteOf(q) || commenting.includes(q.id)) && (
+                    <div className="question-note">
+                      <CommentBox
+                        question={q}
+                        position={i + 1}
+                        comment={noteOf(q)?.comment ?? ''}
+                        disabled={quiz.revising?.running}
+                        onSave={(comment) => comments.save(q.id, comment)}
+                      />
+                      {noteOf(q) && !q.personal && <button disabled={!!busy} onClick={toReview}>{t.sendFromHere}</button>}
+                    </div>
+                  )}
                 </>
               )}
             </li>

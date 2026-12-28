@@ -20,12 +20,14 @@ export function useComments(id: string, onSaved: (quiz: Quiz) => void) {
 
 interface Props {
   question: Question
+  /** The number of the question in the quiz. */
+  position: number
   comment: string
   disabled?: boolean
   onSave: (comment: string) => void
 }
 
-export function CommentBox({ question, comment, disabled, onSave }: Props) {
+export function CommentBox({ question, position, comment, disabled, onSave }: Props) {
   const t = useTexts()
   const [text, setText] = useState(comment)
   useEffect(() => setText(comment), [comment])
@@ -39,12 +41,13 @@ export function CommentBox({ question, comment, disabled, onSave }: Props) {
 
   return (
     <div className="comment">
-      <label htmlFor={inputId}>{t.commentLabel}</label>
+      <label htmlFor={inputId}>{t.commentLabel(position)}</label>
       <textarea
         id={inputId}
         rows={3}
         maxLength={500}
         value={text}
+        placeholder={t.commentExample}
         disabled={disabled}
         aria-describedby={`${inputId}-help`}
         onChange={(e) => setText(e.target.value)}

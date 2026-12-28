@@ -94,7 +94,7 @@ export function Review({ id }: { id: string }) {
                       {note.proposal && <Version title={t.proposal} question={note.proposal} />}
                     </div>
                     {note.proposal ? <p><strong>{t.yourComment}:</strong> {note.comment}</p> : (
-                      <CommentBox question={q} comment={note.comment} disabled={revising} onSave={(c) => comments.save(q.id, c)} />
+                      <CommentBox question={q} position={position} comment={note.comment} disabled={revising} onSave={(c) => comments.save(q.id, c)} />
                     )}
                     {note.failed && !revising && <p className="error">{t.revisionFailed}</p>}
                     <div className="tools">
