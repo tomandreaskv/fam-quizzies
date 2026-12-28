@@ -211,7 +211,9 @@ another age group. "Closest wins", unchecked questions and those that are like o
 
 - The first time the board opens, the quiz draws which team starts. You can also press the team that goes first yourself. A
   reload does not draw again.
-- The teams take turns to choose a square and answer aloud. The other teams may give another answer before you show the right
+- In the board editor you choose who gets the next square: the teams take turns, or whoever was right chooses, as in
+  Jeopardy. If nobody was right, the turn goes on to the next team in line.
+- The team that chose the square answers aloud first. The other teams may give another answer before you show the right
   one. Then press the first team that was right. A square gives as many points as its row, and a wrong answer costs nothing.
 - Behind a joker, only the team that found it answers. A jester's hat dances across the screen, and the team bets up to all its points, or up to the value of the bottom row
   if it has fewer. A wrong answer takes the bet, but never below zero.
@@ -314,6 +316,9 @@ window shows the title. The quiz hides it and gives the focus back to the browse
 extend the desktop to the TV instead of mirroring it, with the [TV window](#the-tv-window-and-the-control-panel) on the TV
 and Spotify on the Mac's own screen. The quiz
 uses the scripting built into macOS and the Spotify app ([spotify.js](backend/src/main/resources/spotify.js)).
+
+While a song plays, the quiz checks that Spotify does not start it over, and moves it back to where it should be if it does.
+The terminal then shows a line with `SpotifyPlayer` and "While the song played".
 
 On other computers, play the songs from your own phone. The editor lists them with links and start times to copy and send
 to yourself, and the quiz only counts down.

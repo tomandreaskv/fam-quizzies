@@ -129,6 +129,8 @@ export interface Board {
    * `resembles` is a question in the quiz itself that is too like it.
    */
   columns: { category: string; squares: { question: QuizQuestion | null; bet: boolean; resembles: string | null }[] }[]
+  /** Whoever was right chooses the next square. Otherwise the teams take turns. */
+  winnerChooses: boolean
   /** What the quizmaster has said is fine, to get more stored questions. */
   allowed: Obstacle[]
   /** Stored questions about the categories that lack some, and why they are not used. */
@@ -374,6 +376,7 @@ export const api = {
   fillBoardWithAi: (id: string) => call<Quiz>('POST', `/quizzes/${id}/board/fill-with-ai`),
   swapOnBoard: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/board/swap/${questionId}`),
   setBet: (id: string, questionId: string, bet: boolean) => call<Quiz>('PUT', `/quizzes/${id}/board/bets/${questionId}`, { bet }),
+  setBoardTurns: (id: string, winnerChooses: boolean) => call<Quiz>('PUT', `/quizzes/${id}/board/turns`, { winnerChooses }),
   addOwn: (id: string, question: OwnQuestion) => call<Quiz>('POST', `/quizzes/${id}/questions`, question),
   edit: (id: string, questionId: string, question: OwnQuestion) =>
     call<Quiz>('PUT', `/quizzes/${id}/questions/${questionId}`, question),

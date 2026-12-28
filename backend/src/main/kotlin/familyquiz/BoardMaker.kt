@@ -31,7 +31,7 @@ class BoardMaker(
         // Never in the top row, where the question is easy and few points are at stake.
         val places = names.flatMap { name -> (1 until rows).map { name to it } }.shuffled().take(bets).toSet()
         val board = Board(names.map { name -> Board.Column(name, List(rows) { Board.Square(bet = (name to it) in places) }) })
-        quizzes.update(id) { it.copy(board = board.copy(allowed = it.board?.allowed.orEmpty())) } ?: return null
+        quizzes.update(id) { it.copy(board = board.copy(allowed = it.board?.allowed.orEmpty(), winnerChooses = it.board?.winnerChooses ?: false)) } ?: return null
         return fillFromStore(id)
     }
 
@@ -129,6 +129,9 @@ class BoardMaker(
     fun setBet(id: String, questionId: String, bet: Boolean): Quiz? = quizzes.update(id) { q ->
         q.copy(board = q.board?.mapSquares { if (it.questionId == questionId) it.copy(bet = bet) else it })
     }
+
+    fun setWinnerChooses(id: String, winnerChooses: Boolean): Quiz? =
+        quizzes.update(id) { q -> q.copy(board = q.board?.copy(winnerChooses = winnerChooses)) }
 
     /** The column it is in, which may not be the category it is stored under. */
     private fun Board.categoryOf(questionId: String): String =

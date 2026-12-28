@@ -86,6 +86,16 @@ export function BoardEditor({ id }: { id: string }) {
             have={squares.length - missing}
             want={squares.length}
           />
+          <div className="board-turns">
+            <Choice
+              label={t.board.turns}
+              value={board.winnerChooses ? 'WINNER' : 'TURNS'}
+              options={(['TURNS', 'WINNER'] as const).map((value) => ({ value, text: t.board.turnOption[value] }))}
+              onChange={(value) => change('turns', () => api.setBoardTurns(id, value === 'WINNER'))}
+            />
+            <p className="soft board-help">{t.board.turnHelp[board.winnerChooses ? 'WINNER' : 'TURNS']}</p>
+            <Status {...statusAt('turns')} />
+          </div>
           {!filling && missing > 0 && (
             <div className="notice">
               {quiz.fillingBoard?.problem && <ProblemText problem={quiz.fillingBoard.problem} />}
@@ -123,7 +133,7 @@ export function BoardEditor({ id }: { id: string }) {
                           <Listen question={item.question} player={item.player} spotifyTrackId={item.spotifyTrackId} clipSeconds={quiz.brief.clipSeconds} />
                           <label className="pill" title={t.board.betSquareHelp}>
                             <input type="checkbox" checked={bet} disabled={isLocked(item.question.id)} onChange={() => change(item.question.id, () => api.setBet(id, item.question.id, !bet))} />
-                            {t.board.betSquare}
+                            {bet ? t.board.betSquare : t.board.makeBetSquare}
                           </label>
                           <button disabled={isLocked(item.question.id)} onClick={() => change(`swap-${item.question.id}`, () => api.swapOnBoard(id, item.question.id), t.swapping)}>{t.swap}</button>
                           <button

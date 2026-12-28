@@ -509,7 +509,7 @@ const nb = {
 
   board: {
     title: 'Jeopardy-brett',
-    intro: 'Et avbrekk mellom to kategorier. Lagene velger ruter etter tur, og svarer høyt uten svarark. Jo lenger ned på brettet, jo vanskeligere spørsmål og flere poeng.',
+    intro: 'Et avbrekk mellom to kategorier. Lagene velger ruter og svarer høyt, uten svarark. Jo lenger ned på brettet, jo vanskeligere spørsmål og flere poeng.',
     open: 'Åpne brettet',
     notMade: 'Brettet er ikke laget ennå.',
     held: (category: string, n: number) => (n === 1 ? `${category}: 1 lagret spørsmål holdes utenfor.` : `${category}: ${n} lagrede spørsmål holdes utenfor.`),
@@ -549,6 +549,7 @@ const nb = {
     rowsHelp: 'Øverste rad gir 1 poeng, neste gir 2, og så videre.',
     betSquares: 'Skjulte jokere',
     betSquare: 'Joker',
+    makeBetSquare: 'Gjør til joker',
     betSquareHelp: 'Laget som finner jokeren, satser egne poeng før de ser spørsmålet. Ingen vet hvor den er.',
     noBets: 'Ingen',
     missing: (n: number) => (n === 1 ? 'Én rute mangler spørsmål. Tomme ruter vises ikke på TV-en.' : `${n} ruter mangler spørsmål. Tomme ruter vises ikke på TV-en.`),
@@ -559,6 +560,14 @@ const nb = {
     square: (category: string, n: number) => `${category} for ${n} poeng`,
     seeAgain: (square: string) => `${square}, se svaret igjen`,
     chooses: (name: string) => `${name} velger`,
+    choosesAgain: (name: string) => `${name} velger igjen`,
+    turns: 'Hvem velger neste rute?',
+    turnOption: { TURNS: 'Tur etter tur', WINNER: 'Den som svarte riktig' },
+    turnHelp: {
+      TURNS: 'Alle får velge like ofte, uansett hvem som svarer riktig.',
+      WINNER: 'Den som fikk poengene, velger neste rute, også når en annen valgte denne. Hadde ingen rett, går turen videre til nestemann.',
+    },
+    winnerHelp: 'Rett svar velger neste rute.',
     starts: (name: string) => `${name} begynner`,
     whoStarts: 'Hvem begynner?',
     drawHelp: 'Trekk et lag, eller trykk på det laget som skal begynne.',
@@ -1148,7 +1157,7 @@ const en: Texts = {
 
   board: {
     title: 'Jeopardy board',
-    intro: 'A break between two categories. The teams take turns to choose a square, and answer aloud without answer sheets. Further down the board, the questions are harder and give more points.',
+    intro: 'A break between two categories. The teams choose squares and answer aloud, without answer sheets. Further down the board, the questions are harder and give more points.',
     open: 'Open the board',
     notMade: 'The board is not made yet.',
     held: (category, n) => (n === 1 ? `${category}: 1 stored question is held back.` : `${category}: ${n} stored questions are held back.`),
@@ -1188,6 +1197,7 @@ const en: Texts = {
     rowsHelp: 'The top row gives 1 point, the next gives 2, and so on.',
     betSquares: 'Hidden jokers',
     betSquare: 'Joker',
+    makeBetSquare: 'Make it a joker',
     betSquareHelp: 'The team that finds the joker bets its own points before seeing the question. Nobody knows where it is.',
     noBets: 'None',
     missing: (n) => (n === 1 ? 'One square needs a question. Empty squares are not shown on the TV.' : `${n} squares need a question. Empty squares are not shown on the TV.`),
@@ -1198,6 +1208,14 @@ const en: Texts = {
     square: (category, n) => `${category} for ${n === 1 ? '1 point' : `${n} points`}`,
     seeAgain: (square) => `${square}, see the answer again`,
     chooses: (name) => `${name} to choose`,
+    choosesAgain: (name) => `${name} chooses again`,
+    turns: 'Who chooses the next square?',
+    turnOption: { TURNS: 'Take turns', WINNER: 'Whoever was right' },
+    turnHelp: {
+      TURNS: 'Everyone gets to choose equally often, no matter who is right.',
+      WINNER: 'Whoever got the points chooses the next square, also when someone else chose this one. If nobody was right, the turn goes on to the next in line.',
+    },
+    winnerHelp: 'A right answer chooses the next square.',
     starts: (name) => `${name} goes first`,
     whoStarts: 'Who goes first?',
     drawHelp: 'Draw a team, or press the team that goes first.',
