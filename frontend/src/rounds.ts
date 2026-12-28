@@ -13,6 +13,11 @@ export function byCategory(questions: Question[]): Question[] {
   return categories.flatMap((category) => questions.filter((q) => q.category === category))
 }
 
+/** The questions with the categories in this order. The questions in each keep their own order. */
+export function inOrder(questions: Question[], categories: string[]): Question[] {
+  return categories.flatMap((category) => questions.filter((q) => q.category === category))
+}
+
 export function isByCategory(questions: Question[]): boolean {
   return byCategory(questions).every((q, i) => q === questions[i])
 }

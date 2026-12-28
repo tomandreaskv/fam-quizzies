@@ -51,6 +51,24 @@ class QuizTest {
     }
 
     @Test
+    fun `the categories come in the chosen order, and new questions join their own category`() {
+        fun orderOf(quiz: Quiz) = app.questions.findUsable(quiz.questionIds).map { quiz.themed(it).category }
+        val quiz = app.fromStore(brief(listOf("norway", "music", "film"), count = 6))
+        assertThat(orderOf(quiz)).containsExactly("norway", "norway", "music", "music", "film", "film")
+
+        // The quizmaster plays film first, and takes out all the music and one about Norway.
+        val (norway, _, film) = quiz.questionIds.chunked(2)
+        app.maker.arrange(quiz.id, "Test", 20, film + norway.take(1))
+        assertThat(orderOf(app.maker.fillFromStore(quiz.id)!!)).containsExactly("film", "film", "norway", "norway", "music", "music")
+
+        app.maker.addPersonal(quiz.id) { ownQuestion("Uncle Ola has a boat.") }
+        assertThat(orderOf(app.quizzes.find(quiz.id)!!).last()).isEqualTo("family")
+
+        val written = app.withAi(brief(listOf("football", "music"), count = 14).copy(reuse = Reuse.NONE))
+        assertThat(orderOf(written).zipWithNext().count { (a, b) -> a != b }).isEqualTo(1)
+    }
+
+    @Test
     fun `shares are divided over any number of questions, and are the same for all without a choice`() {
         val brief = brief(listOf("music", "film", "norway"), count = 10)
         assertThat(brief.split()).isEqualTo(mapOf("music" to 4, "film" to 3, "norway" to 3))

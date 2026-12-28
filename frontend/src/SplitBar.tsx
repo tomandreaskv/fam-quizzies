@@ -1,25 +1,33 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Stock } from './api'
-import { colourOfCategory, Icon } from './kind'
+import { Icon } from './kind'
+import { Reorder } from './Reorder'
 import { change, moveBorder, type Split } from './split'
 import { categoryName, useTexts } from './texts'
 
 interface Props {
   categories: string[]
+  /** The same colour for a category wherever it is moved. */
+  colourOf: (category: string) => string
   split: Split
   /** Null when stored questions are not used. */
   stock: Stock | null
   onChange: (split: Split) => void
+  /** The categories in the order they will be played. */
+  onOrder: (categories: string[]) => void
   /** Left out when the questions are divided evenly already. */
   onEven?: () => void
 }
 
-/** Lets the quizmaster choose how many questions each category gets, by dragging the borders in a bar or one at a time. */
-export function SplitBar({ categories, split, stock, onChange, onEven }: Props) {
+/**
+ * Lets the quizmaster choose how many questions each category gets, by dragging the borders in a bar or one at a time, and
+ * the order of the categories.
+ */
+export function SplitBar({ categories, colourOf, split, stock, onChange, onOrder, onEven }: Props) {
   const t = useTexts()
   const bar = useRef<HTMLDivElement>(null)
   const names = categories.map((c) => categoryName(t, c))
-  const colours = categories.map((c, i) => `kind-${colourOfCategory(c, i)}`)
+  const colours = categories.map((c) => `kind-${colourOf(c)}`)
   const count = split.reduce((sum, n) => sum + n, 0)
   const before = (border: number) => split.slice(0, border + 1).reduce((sum, n) => sum + n, 0)
   const move = (border: number, to: number) => {
@@ -66,23 +74,25 @@ export function SplitBar({ categories, split, stock, onChange, onEven }: Props) 
             />
           ))}
         </div>
-        <ul className="split-list">
-          {split.map((n, i) => {
-            const available = stock?.categories.find((c) => c.category === categories[i])?.available
-            return (
-              <li key={categories[i]}>
-                <span className={`split-colour ${colours[i]}`} />
-                <span className="split-name">
-                  {names[i]}
-                  {available !== undefined && available < n && <small className="soft">{t.split.stored(available)}</small>}
-                </span>
-                <button type="button" aria-label={t.split.fewer(names[i])} disabled={n <= 1} onClick={() => onChange(change(split, i, -1))}><Icon name="minus" /></button>
-                <strong>{n}</strong>
-                <button type="button" aria-label={t.split.more(names[i])} disabled={n > count - split.length} onClick={() => onChange(change(split, i, 1))}><Icon name="plus" /></button>
-              </li>
-            )
+        <Reorder
+          items={categories.map((category, i) => {
+            const available = stock?.categories.find((c) => c.category === category)?.available
+            return {
+              id: category,
+              name: names[i],
+              mark: <span className={`split-colour ${colours[i]}`} />,
+              note: available !== undefined && available < split[i] && <small className="soft">{t.split.stored(available)}</small>,
+              children: (
+                <div className="stepper">
+                  <button type="button" aria-label={t.split.fewer(names[i])} disabled={split[i] <= 1} onClick={() => onChange(change(split, i, -1))}><Icon name="minus" /></button>
+                  <strong>{split[i]}</strong>
+                  <button type="button" aria-label={t.split.more(names[i])} disabled={split[i] > count - split.length} onClick={() => onChange(change(split, i, 1))}><Icon name="plus" /></button>
+                </div>
+              ),
+            }
           })}
-        </ul>
+          onOrder={onOrder}
+        />
         {onEven && <div><button type="button" onClick={onEven}>{t.split.even}</button></div>}
       </div>
     </fieldset>

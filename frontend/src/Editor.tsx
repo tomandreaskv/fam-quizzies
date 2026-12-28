@@ -7,12 +7,13 @@ import { GuestPicker } from './GuestPicker'
 import { Blocks, Icon, kindName, kindOf } from './kind'
 import { Listen } from './Listen'
 import { QuestionForm } from './QuestionForm'
-import { categoriesBeforeBreak } from './rounds'
+import { Reorder } from './Reorder'
+import { categoriesBeforeBreak, inOrder, isByCategory, roundsOf } from './rounds'
 import { AnswerTimeChoice } from './AnswerTimeChoice'
 import { ScoringChoice } from './ScoringChoice'
 import { Songs } from './Songs'
 import { AiStatus, ProblemText, Progress, Replaced, Status, useReplaced } from './Status'
-import { useTexts } from './texts'
+import { categoryName, useTexts } from './texts'
 import { TwistSettings } from './TwistSettings'
 import { useTask } from './useTask'
 
@@ -84,6 +85,15 @@ export function Editor({ id }: { id: string }) {
     arrange(ids[from], moved)
   }
 
+  const rounds = roundsOf(questions)
+  const orderCategories = (categories: string[]) => arrange('order', inOrder(questions, categories).map((q) => q.id))
+
+  function moveCategory(from: number, to: number) {
+    const moved = rounds.map((r) => r.category)
+    moved.splice(to, 0, ...moved.splice(from, 1))
+    orderCategories(moved)
+  }
+
   const fillFromStore = (anyCategory: boolean) =>
     run(t.working, async () => {
       const filled = await api.fillFromStore(id, anyCategory)
@@ -148,6 +158,30 @@ export function Editor({ id }: { id: string }) {
           {quiz.questions.some((q) => q.heardBy.length > 0) && <p role="status">{t.guests.heardCount(quiz.questions.filter((q) => q.heardBy.length > 0).length)}</p>}
           <Status {...statusAt('guests')} />
         </div>
+        {rounds.length > 1 && (
+          <div className="category-order">
+            <h2>{t.order.title}</h2>
+            <p className="soft">{t.order.help} {!isByCategory(questions) && t.order.mixed} {quiz.twists.allIn && t.order.final}</p>
+            <Reorder
+              items={rounds.map((round, i) => ({
+                id: round.category,
+                name: categoryName(t, round.category),
+                children: (
+                  <>
+                    <span className="soft">{t.questionCount(round.questions.length)}</span>
+                    <div className="stepper">
+                      <button aria-label={t.order.earlier(categoryName(t, round.category))} disabled={locked || swapping || i === 0} onClick={() => moveCategory(i, i - 1)}><Icon name="up" /></button>
+                      <button aria-label={t.order.later(categoryName(t, round.category))} disabled={locked || swapping || i === rounds.length - 1} onClick={() => moveCategory(i, i + 1)}><Icon name="down" /></button>
+                    </div>
+                  </>
+                ),
+              }))}
+              disabled={locked || swapping}
+              onOrder={orderCategories}
+            />
+            <Status {...statusAt('order')} />
+          </div>
+        )}
         <ol className="questions">
           {quiz.questions.map(({ question: q, player, spotifyTrackId, heardBy }, i) => {
             const beingSwapped = quiz.swapping[q.id]?.running ?? false

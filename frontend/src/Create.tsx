@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, QUESTION_TYPES, REUSES, type Answer, type Audience, type Brief, type Difficulty, type FollowUp, type Language, type QuestionType, type Reuse, type Stock } from './api'
 import { Choice, MultiChoice } from './Choice'
 import { GuestPicker } from './GuestPicker'
-import { Icon, kindOf } from './kind'
+import { colourOfCategory, Icon, kindOf } from './kind'
 import { splitOf } from './split'
 import { SplitBar } from './SplitBar'
 import { Status } from './Status'
@@ -196,9 +196,11 @@ export function Create() {
         {brief.categories.length > 1 && brief.count > brief.categories.length && brief.count <= 30 && (
           <SplitBar
             categories={brief.categories}
+            colourOf={(category) => colourOfCategory(category, known.indexOf(category))}
             split={split}
             stock={brief.reuse === 'NONE' ? null : stock}
             onChange={(next) => change({ shares: Object.fromEntries(brief.categories.map((c, i) => [c, next[i]])) })}
+            onOrder={(categories) => change({ categories })}
             onEven={divided ? () => change({ shares: {} }) : undefined}
           />
         )}

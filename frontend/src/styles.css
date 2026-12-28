@@ -128,13 +128,22 @@ input.number { width: 130px; font-weight: 700; }
   .split-border { width: 24px; margin-left: -12px; }
   .split-border::after { width: 10px; border-width: 2px; }
 }
-.split-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 12px 72px; }
-.split-list li { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .split-colour { flex: none; width: 24px; height: 24px; border: 2px solid var(--ink); border-radius: 7px; }
-.split-name { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; line-height: 1.2; }
-.split-name small { display: block; font-size: 16px; font-weight: 500; }
-.split-list button { min-height: 48px; width: 48px; padding: 0; }
-.split-list strong { width: 1.6em; text-align: center; font-size: 24px; font-weight: 800; }
+
+/* Rows that can be dragged up and down */
+.reorder { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
+.reorder li { display: flex; align-items: center; gap: 16px; padding-right: 8px; border-radius: 14px; background: #fff; }
+.reorder .dragged { position: relative; z-index: 1; box-shadow: 0 0 0 3px var(--ink), 0 10px 24px rgb(27 23 48 / 0.3); }
+.grip { flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 12px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.dragged .grip { cursor: grabbing; }
+.handle { flex: none; width: 44px; min-height: 48px; padding: 0; background: none; cursor: inherit; color: var(--soft); }
+.reorder-name { min-width: 0; font-weight: 700; overflow-wrap: anywhere; line-height: 1.2; }
+.reorder-name small { display: block; font-size: 16px; font-weight: 500; }
+.stepper { flex: none; display: flex; align-items: center; gap: 8px; }
+.stepper button { min-height: 48px; width: 48px; padding: 0; }
+.stepper strong { width: 1.6em; text-align: center; font-size: 24px; font-weight: 800; }
+.category-order { display: grid; gap: 12px; margin-bottom: 40px; }
+@media (max-width: 600px) { .category-order li > .soft { display: none; } }
 .pills { display: flex; flex-wrap: wrap; gap: 10px; }
 .pill { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 20px 8px 16px; border-radius: 14px; background: var(--grey); font-weight: 600; cursor: pointer; }
 .removable { display: flex; }

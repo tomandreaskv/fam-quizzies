@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Question, Quiz } from '../src/api.ts'
-import { byCategory, categoriesBeforeBreak, isByCategory, pagesOf, planOf, printOutdated, roundsOf, roundStartingAt, sheetLayout, splitFinal, stepsOf } from '../src/rounds.ts'
+import { byCategory, categoriesBeforeBreak, inOrder, isByCategory, pagesOf, planOf, printOutdated, roundsOf, roundStartingAt, sheetLayout, splitFinal, stepsOf } from '../src/rounds.ts'
 
 const q = (id: string, category: string, type = 'TRUE_FALSE') => ({ id, category, type, options: [], number: null }) as unknown as Question
 const mixed = [q('1', 'music'), q('2', 'film'), q('3', 'music')]
@@ -94,4 +94,9 @@ test('one sheet for the whole quiz is out of date when the answers come after ea
   const each = { ...quiz, printedSheet: sheetLayout(mixed, [], false) }
   assert.equal(printOutdated(each, 'SHEETS_AT_END'), false)
   assert.equal(printOutdated(each, 'SHEETS'), false)
+})
+
+test('categories can change places, and the questions in each keep their order', () => {
+  const questions = [q('1', 'music'), q('2', 'film'), q('3', 'music'), q('4', 'norway')]
+  assert.deepEqual(inOrder(questions, ['norway', 'music', 'film']).map((x) => x.id), ['4', '1', '3', '2'])
 })
