@@ -86,7 +86,7 @@ export function BoardEditor({ id }: { id: string }) {
             have={squares.length - missing}
             want={squares.length}
           />
-          <div>
+          <div className="board-turns">
             <Choice
               label={t.board.turns}
               value={board.winnerChooses ? 'WINNER' : 'TURNS'}
