@@ -38,7 +38,7 @@ class QuizController(
     private val questions: QuestionStore,
     private val templates: FamilyTemplates,
     private val audio: AudioLibrary,
-    private val tracks: SpotifyTracks,
+    private val songs: SongLibrary,
     private val spotify: SpotifyPlayer,
     private val clock: Clock,
 ) {
@@ -69,6 +69,8 @@ class QuizController(
         /** How the quiz can play the song by itself. Null if it can't, or if there is no song. */
         val player: Player?,
         val spotifyTrackId: String?,
+        /** Whether nobody has chosen where the song should start, and the AI can suggest it. */
+        val needsStart: Boolean,
     )
 
     enum class Player { FILE, SPOTIFY }
@@ -82,6 +84,8 @@ class QuizController(
     )
 
     data class LinkRequest(@field:Size(max = 500) val link: String)
+
+    data class SongStartRequest(@field:Min(0) @field:Max(SongLibrary.MAX_START.toLong()) val seconds: Int)
 
     data class CommentRequest(@field:Size(max = 500) val comment: String)
 
@@ -236,17 +240,20 @@ class QuizController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun linkSong(@PathVariable id: String, @Valid @RequestBody body: LinkRequest) {
         val song = found(questions.find(id)?.music)
-        tracks.save(song, SpotifyTracks.trackIdOf(body.link) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST))
+        songs.saveTrack(song, SongLibrary.trackIdOf(body.link) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST))
     }
 
     @PostMapping("/quizzes/{id}/find-songs")
     fun findSongs(@PathVariable id: String) = view(maker.startFindSongs(id))
 
     @PostMapping("/questions/{id}/spotify-play")
-    fun playInSpotify(@PathVariable id: String): SpotifyPlayer.Playing {
-        val song = found(questions.find(id)?.music)
-        return spotify.play(found(tracks.find(song)), song.startSeconds)
-    }
+    fun playInSpotify(@PathVariable id: String, @RequestParam from: Int): SpotifyPlayer.Playing =
+        spotify.play(found(questions.find(id)?.music?.let(songs::trackId)), from)
+
+    @PutMapping("/questions/{id}/song-start")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun startSong(@PathVariable id: String, @Valid @RequestBody body: SongStartRequest) =
+        songs.saveStart(found(questions.find(id)?.music), body.seconds)
 
     @PostMapping("/spotify-pause")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -288,13 +295,14 @@ class QuizController(
     }
 
     private fun view(q: Question): QuestionView {
-        val trackId = q.music?.let(tracks::find)
+        val trackId = q.music?.let(songs::trackId)
         val player = when {
             q.music?.let(audio::find) != null -> Player.FILE
             trackId != null && spotify.available -> Player.SPOTIFY
             else -> null
         }
-        return QuestionView(q, player, trackId)
+        val shown = q.copy(music = q.music?.let { it.copy(startSeconds = songs.startSeconds(it)) })
+        return QuestionView(shown, player, trackId, songs.needsStart(q))
     }
 
     private fun <T : Any> found(value: T?): T = value ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)

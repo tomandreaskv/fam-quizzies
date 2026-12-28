@@ -163,8 +163,8 @@ class QuizTest {
             "https://open.spotify.com/track/${"b".repeat(22)}" to "Something else - song and lyrics by Artist",
         )
         fun song(n: Int) = Music("Song $n", "Artist")
-        app.tracks.findMissing(listOf(song(1), song(2), song(3)))
-        assertThat(listOf(song(1), song(2), song(3)).map { App(NOW).tracks.find(it) }).containsExactly("a".repeat(22), null, null)
+        app.songs.findMissingTracks(listOf(song(1), song(2), song(3)))
+        assertThat(listOf(song(1), song(2), song(3)).map { App(NOW).songs.trackId(it) }).containsExactly("a".repeat(22), null, null)
 
         val quiz = app.maker.create(brief(), emptyList())
         app.maker.addPersonal(quiz.id) { ownQuestion("Our song?").copy(music = Music("Solveig's waltz", "Birger")) }
@@ -174,13 +174,29 @@ class QuizTest {
     }
 
     @Test
+    fun `a song starts where the quizmaster chose, then where it is known to be good, then where the AI says`() {
+        val bundled = Music("Dancing Queen", "ABBA")
+        assertThat(app.songs.startSeconds(bundled)).isGreaterThan(0)
+
+        fun question(n: Int, start: Int = 0) = ownQuestion("Q$n").copy(personal = false, music = Music("Song $n", "Artist", start))
+        val questions = listOf(question(1), question(2, start = 33), question(3), ownQuestion("Ours").copy(music = Music("Solveig", "B")))
+        app.songs.saveStart(questions[2].music!!, 0)
+        app.songs.findMissingStarts(questions)
+
+        assertThat(questions.map { App(NOW).songs.startSeconds(it.music!!) }).containsExactly(50, 33, 0, 0)
+        assertThat(ai.prompts.single()).contains("Song 1").doesNotContain("Song 2\"", "Song 3\"", "Solveig")
+        app.songs.saveTrack(questions[0].music!!, "a".repeat(22))
+        assertThat(app.songs.startSeconds(questions[0].music!!)).isEqualTo(50)
+    }
+
+    @Test
     fun `only links to a Spotify track are accepted`() {
         val id = "0GjEhVFGZW8afUYGChu3Rr"
         for (link in listOf("https://open.spotify.com/track/$id?si=abc", " https://open.spotify.com/intl-no/track/$id", "spotify:track:$id")) {
-            assertThat(SpotifyTracks.trackIdOf(link)).`as`(link).isEqualTo(id)
+            assertThat(SongLibrary.trackIdOf(link)).`as`(link).isEqualTo(id)
         }
         for (link in listOf("", "https://open.spotify.com/album/$id", "https://evil.example/track/$id", "spotify:track:$id\"; quit", "$id")) {
-            assertThat(SpotifyTracks.trackIdOf(link)).`as`(link).isNull()
+            assertThat(SongLibrary.trackIdOf(link)).`as`(link).isNull()
         }
     }
 
@@ -269,11 +285,11 @@ class QuizTest {
         )
         val questions = QuestionStore(db, clock, dir, repeatAfterDays = 30)
         val quizzes = QuizStore(db, dir)
-        val tracks = SpotifyTracks(ai, "w", dir)
+        val songs = SongLibrary(ai, "w", dir)
         val maker = QuizMaker(
             quizzes, questions, QuestionWriter(questions, ai, clock, "w"),
             QuestionChecker(ai, clock, SourceRules(listOf("example.org"), emptyList()), "c"),
-            tracks, SpotifyPlayer(Path.of("no-osascript")), clock,
+            songs, SpotifyPlayer(Path.of("no-osascript")), clock,
         )
 
         fun fromStore(brief: Brief) = maker.fillFromStore(maker.create(brief, emptyList()).id)!!
@@ -311,9 +327,10 @@ class QuizTest {
                         },
                     )
                 }
-                SpotifyTracks.Links::class.java -> SpotifyTracks.Links(
-                    pages.keys.mapIndexed { i, url -> SpotifyTracks.Link(i + 1, url) } +
-                        SpotifyTracks.Link(3, "https://open.spotify.com/track/${"c".repeat(22)}"),
+                SongLibrary.Starts::class.java -> SongLibrary.Starts(List(4) { SongLibrary.Start(it + 1, 50) })
+                SongLibrary.Links::class.java -> SongLibrary.Links(
+                    pages.keys.mapIndexed { i, url -> SongLibrary.Link(i + 1, url) } +
+                        SongLibrary.Link(3, "https://open.spotify.com/track/${"c".repeat(22)}"),
                 )
                 QuestionWriter.Revisions::class.java -> QuestionWriter.Revisions(
                     Regex("^Question (\\d+): (.+)\\n(?:.+\\n)+?Comment from the quizmaster: (.+)$", RegexOption.MULTILINE)

@@ -74,7 +74,7 @@ export interface Quiz {
   id: string
   brief: Brief
   /** `player` is how the quiz can play the song by itself, if it can. */
-  questions: { question: Question; player: Player | null; spotifyTrackId: string | null }[]
+  questions: { question: Question; player: Player | null; spotifyTrackId: string | null; needsStart: boolean }[]
   filling: AiJob | null
   notes: Note[]
   revising: AiJob | null
@@ -210,8 +210,11 @@ export const api = {
   reject: (questionId: string) => call<void>('POST', `/questions/${questionId}/reject`),
   findSongs: (id: string) => call<Quiz>('POST', `/quizzes/${id}/find-songs`),
   linkSong: (questionId: string, link: string) => call<void>('PUT', `/questions/${questionId}/spotify-track`, { link }),
-  playInSpotify: (questionId: string) =>
-    call<{ artist: string; title: string }>('POST', `/questions/${questionId}/spotify-play`),
+  startSongAt: (questionId: string, seconds: number) => call<void>('PUT', `/questions/${questionId}/song-start`, { seconds }),
+  playInSpotify: (questionId: string, from: number) =>
+    call<{ artist: string; title: string; positionSeconds: number; lengthSeconds: number }>(
+      'POST', `/questions/${questionId}/spotify-play?from=${Math.floor(from)}`,
+    ),
   pauseSpotify: () => call<void>('POST', '/spotify-pause'),
   templates: (language: Language) => call<FamilyTemplate[]>('GET', `/family-templates?language=${language}`),
   newTemplates: (language: Language, audience: Audience) =>

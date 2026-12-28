@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { answerText } from './answer'
 import type { Player, Question } from './api'
 import { Icon, KindLabel } from './kind'
-import { clipProblem, useTexts } from './texts'
+import { songProblem, useTexts } from './texts'
 import { useClip } from './useClip'
 
 interface RoundProps {
@@ -44,7 +44,7 @@ export function Round({ question: q, player, clipSeconds, sheet, onReveal, extra
     </>
   )
   const message =
-    clip.problem ? clipProblem(t, clip.problem)
+    clip.problem ? songProblem(t, clip.problem)
     : clip.starting ? t.startingSong
     : clip.running ? t.listen
     : clip.left === 0 ? (player ? t.timeUp : t.stopPhone)

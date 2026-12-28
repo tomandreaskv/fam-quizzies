@@ -111,7 +111,7 @@ Git ignores the whole folder.
 | `quizzes.json` | Saved quizzes, which point to questions by id, with the teams and points from the latest time |
 | `play-history.json` | When each question was played. It is not suggested again for 30 days |
 | `family-templates.json` | Templates the AI has added |
-| `spotify-tracks.json` | Spotify links found by the AI or pasted by you |
+| `spotify-tracks.json` | For each song, the Spotify link and where it starts, found by the AI or chosen by you |
 | `hidden-categories.json` | Categories you removed. Their questions are kept, and using the name again brings it back |
 
 `questions.json` can be used in other apps. Each file has a `schemaVersion`, and a question looks like this:
@@ -155,14 +155,18 @@ Git ignores the whole folder.
 Put your own files in `backend/data/audio`, named `Artist - Title.mp3` (m4a, ogg, wav and flac work too). The quiz stops
 them by itself after the number of seconds you choose.
 
+Songs start roughly where the chorus begins. The times come from the AI, so listen to each song and adjust it: press the
+time next to the song in the editor, or use the slider in the dress rehearsal, and press "Start her" when the song is where
+you want it. The choice is kept for that song in every quiz. Drag to 0:00 to use the intro instead.
+
 On a Mac, the quiz can also start and stop songs in your own Spotify app. Each song needs a link to its track. The stored
 songs have one, the AI finds the rest with a web search, and you can paste a link yourself. Listen to every song in the
 editor before the evening. The first time, macOS asks whether the quiz may control Spotify. If you say no, turn it on
 under System Settings, Privacy & Security, Automation. The quiz hides the Spotify window, because it shows the title.
 It uses the scripting built into macOS and the Spotify app ([spotify.js](backend/src/main/resources/spotify.js)).
 
-On other computers, play the songs from your own phone. The editor lists them with links to copy and send to yourself, and
-the quiz only counts down.
+On other computers, play the songs from your own phone. The editor lists them with links and start times to copy and send
+to yourself, and the quiz only counts down.
 
 The quiz does not use Spotify's Web API, because the [Spotify Developer Policy](https://developer.spotify.com/policy) says
 "Do not create a game, including trivia quizzes". The policy does not mention scripting the app on your own Mac.

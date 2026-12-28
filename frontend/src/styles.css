@@ -89,7 +89,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend, .field label { padding: 0; margin-bottom: 12px; font-size: 24px; line-height: 1.25; font-weight: 700; }
 .field { display: flex; flex-direction: column; min-width: 0; }
 .field .soft { margin-top: 12px; }
-input:not([type=checkbox], [type=radio]), textarea {
+input:not([type=checkbox], [type=radio], [type=range]), textarea {
   width: 100%; min-height: 60px; padding: 14px 20px; border: 2px solid var(--border); border-radius: 16px; background: #fff; font-size: 21px;
 }
 textarea { resize: vertical; }
@@ -144,6 +144,17 @@ input.number { width: 130px; font-weight: 700; }
 .songs .tools { justify-content: flex-end; align-items: center; }
 .songs .tools button { background: #fff; }
 .tools :is(.error, [role=status]) { order: 1; width: 0; min-width: 100%; }
+.start-button { min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: 17px; background: #fff; font-weight: 600; }
+.song-start { flex: 1 1 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: #fff; }
+.song-start label { margin: 0; font-size: 17px; font-weight: 700; }
+.song-start p { font-size: 16px; }
+.song-start input[type=range] { width: 100%; height: 32px; margin: 0; accent-color: var(--blue); }
+.song-start .tools { justify-content: flex-start; }
+.song-start .tools button { background: var(--grey); }
+.song-start .tools .primary { background: var(--blue); }
+.song-time { display: flex; justify-content: space-between; font-size: 19px; }
+.songs .song-time strong { flex: none; }
+.rehearsal .song-start { flex: none; padding: 0; }
 .song-link { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .song-link input:not([type=checkbox], [type=radio]) { flex: 1 1 220px; width: auto; min-height: 44px; padding: 8px 14px; font-size: 17px; }
 .song-link button { min-height: 44px; background: #fff; }
@@ -163,7 +174,8 @@ input.number { width: 130px; font-weight: 700; }
 .remarks button { min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: 17px; font-weight: 600; }
 .rehearsal { display: flex; }
 .rehearsal .stage { --u: min((100vw - 360px) / 1920, 100vh / 1080); flex: 1; min-width: 0; }
-.rehearsal aside { flex: 0 0 360px; min-height: 100vh; padding: 28px 24px; display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
+.rehearsal aside { flex: 0 0 360px; min-height: 100vh; padding: 20px 24px; display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+.rehearsal aside textarea { min-height: 0; height: 84px; }
 .rehearsal .leave { margin-top: auto; display: grid; gap: 12px; }
 .reviews { list-style: none; margin: 0; padding: 0; }
 .reviews > li { display: flex; flex-wrap: wrap; gap: 16px 20px; padding: 28px 0; border-bottom: 2px solid var(--line); }

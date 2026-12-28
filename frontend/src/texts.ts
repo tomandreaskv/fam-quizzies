@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Audience, Difficulty, Language, Problem, QuestionType, Scoring, TiebreakMode } from './api'
-import type { ClipProblem } from './useClip'
+import type { SoundProblem } from './useSound'
 
 const nb = {
   appName: 'Familiequiz',
@@ -92,6 +92,16 @@ const nb = {
   songsHelpMac: 'Quizen starter og stopper Spotify på denne Mac-en og holder vinduet skjult, så ingen ser tittelen. Hør på hver sang på forhånd for å sjekke at den er riktig.',
   songsMissing: (n: number) => (n === 1 ? '1 sang mangler lenke til Spotify.' : `${n} sanger mangler lenke til Spotify.`),
   findSongs: 'Finn sangene for meg',
+  startPoint: 'Startpunkt',
+  startPointPhone: 'Startpunkt (minutter og sekunder)',
+  startsAt: (time: string) => `Starter på ${time}`,
+  startHere: 'Start her',
+  startHelp: 'Sangene starter omtrent der refrenget begynner. Trykk på tidspunktet for å dra det dit du vil.',
+  playSong: 'Spill',
+  stop: 'Stopp',
+  back5: '5 sekunder tilbake',
+  forward5: '5 sekunder fram',
+  findStarts: 'Finn refrengene for meg',
   findingSongs: 'AI-en leter …',
   wrongSong: 'Bytt lenke',
   songLink: 'Lim inn lenken til sangen',
@@ -373,6 +383,16 @@ const en: Texts = {
   songsHelpMac: 'The quiz starts and stops Spotify on this Mac and keeps its window hidden, so nobody sees the title. Listen to each song in advance to check that it is the right one.',
   songsMissing: (n) => (n === 1 ? '1 song has no Spotify link.' : `${n} songs have no Spotify link.`),
   findSongs: 'Find the songs for me',
+  startPoint: 'Start point',
+  startPointPhone: 'Start point (minutes and seconds)',
+  startsAt: (time) => `Starts at ${time}`,
+  startHere: 'Start here',
+  startHelp: 'The songs start roughly where the chorus begins. Press the time to drag it where you want.',
+  playSong: 'Play',
+  stop: 'Stop',
+  back5: 'Back 5 seconds',
+  forward5: 'Forward 5 seconds',
+  findStarts: 'Find the choruses for me',
   findingSongs: 'The AI is searching …',
   wrongSong: 'Change the link',
   songLink: 'Paste the link to the song',
@@ -567,7 +587,7 @@ export const TEXTS: Record<Language, Texts> = { nb, en }
 
 export const LanguageContext = createContext<Language>('nb')
 
-export const clipProblem = (t: Texts, problem: ClipProblem) => (problem === 'FILE_FAILED' ? t.fileFailed : t.problem[problem])
+export const songProblem = (t: Texts, problem: SoundProblem) => (problem === 'FILE_FAILED' ? t.fileFailed : t.problem[problem])
 
 export const useLanguage = () => useContext(LanguageContext)
 export const useTexts = () => TEXTS[useLanguage()]

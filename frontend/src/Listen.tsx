@@ -1,5 +1,5 @@
 import type { Music, Player, Question } from './api'
-import { clipProblem, useTexts } from './texts'
+import { songProblem, useTexts } from './texts'
 import { useClip } from './useClip'
 
 export const spotifyLink = (song: Music, trackId: string | null) =>
@@ -28,7 +28,7 @@ export function Listen({ question: q, player, spotifyTrackId, clipSeconds }: Pro
       </button>
       {player === 'FILE' && <audio ref={clip.audio} src={`/api/questions/${q.id}/audio`} preload="metadata" />}
       {clip.running && clip.nowPlaying && <span role="status">{t.nowPlaying(clip.nowPlaying)}</span>}
-      {clip.problem && <p className="error" role="alert">{clipProblem(t, clip.problem)}</p>}
+      {clip.problem && <p className="error" role="alert">{songProblem(t, clip.problem)}</p>}
     </>
   )
 }
