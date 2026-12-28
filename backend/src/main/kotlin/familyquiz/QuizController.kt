@@ -53,6 +53,8 @@ class QuizController(
         val brief: Brief,
         val questions: List<QuestionView>,
         val filling: QuizMaker.AiJob?,
+        /** The AI at work on a new question, by the id of the one it replaces. */
+        val swapping: Map<String, QuizMaker.AiJob>,
         val notes: List<Note>,
         val revising: QuizMaker.AiJob?,
         val findingSongs: QuizMaker.AiJob?,
@@ -216,8 +218,9 @@ class QuizController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun delete(@PathVariable id: String) = quizzes.delete(id)
 
+    /** Returns at once, like filling with AI. A stored question is in place already. */
     @PostMapping("/quizzes/{id}/swap/{questionId}")
-    fun swap(@PathVariable id: String, @PathVariable questionId: String) = view(maker.swap(id, questionId))
+    fun swap(@PathVariable id: String, @PathVariable questionId: String) = view(maker.startSwap(id, questionId))
 
     /** Starts from the beginning, and marks the questions as played, so they are not suggested again soon. */
     @PostMapping("/quizzes/{id}/start")
@@ -278,7 +281,7 @@ class QuizController(
     fun fillBoardWithAi(@PathVariable id: String) = view(boards.startFillWithAi(id))
 
     @PostMapping("/quizzes/{id}/board/swap/{questionId}")
-    fun swapOnBoard(@PathVariable id: String, @PathVariable questionId: String) = view(boards.swap(id, questionId))
+    fun swapOnBoard(@PathVariable id: String, @PathVariable questionId: String) = view(boards.startSwap(id, questionId))
 
     @PutMapping("/quizzes/{id}/board/bets/{questionId}")
     fun setBet(@PathVariable id: String, @PathVariable questionId: String, @RequestBody body: BetRequest) =
@@ -389,7 +392,7 @@ class QuizController(
         val usable = questions.findUsable(it.questionIds).map(it::themed)
         val notes = it.notes.filter { note -> usable.any { q -> q.id == note.questionId } }
         QuizView(
-            it.id, it.brief, usable.map(::view), maker.filling(it.id), notes, maker.revising(it.id),
+            it.id, it.brief, usable.map(::view), maker.filling(it.id), maker.swapping(it.id) + boards.swapping(it.id), notes, maker.revising(it.id),
             maker.findingSongs(it.id), spotify.available,
             it.bonuses, maker.writingBonuses(it.id), it.scoring, it.twists, questions.findUsable(it.spareIds), it.board?.let(::view),
             boards.filling(it.id), it.printedSheet, it.game,

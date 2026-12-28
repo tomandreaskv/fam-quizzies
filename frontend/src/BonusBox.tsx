@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { alsoAccepted, Sources } from './answer'
 import { api, type AiJob, type Bonus, type Question, type Quiz } from './api'
-import { Status } from './Status'
+import { AiStatus, Status } from './Status'
 import { useTexts } from './texts'
 import { useTask } from './useTask'
 
@@ -17,7 +17,7 @@ interface Props {
 /** What gives an extra point. The quizmaster writes it, or only an idea that the AI makes a question of and checks. */
 export function BonusBox({ quizId, question, bonus, job, onChange }: Props) {
   const t = useTexts()
-  const { problem, run } = useTask()
+  const { run, statusAt } = useTask()
   const saved = bonus.answer?.text ?? ''
   const [text, setText] = useState(bonus.text)
   const [answer, setAnswer] = useState(saved)
@@ -25,15 +25,15 @@ export function BonusBox({ quizId, question, bonus, job, onChange }: Props) {
   useEffect(() => setAnswer(saved), [saved])
   /** Requests go one at a time, so the AI never starts from an idea that is not saved yet. */
   const queue = useRef<Promise<unknown>>(Promise.resolve())
-  const send = (request: () => Promise<Quiz>) => {
+  const send = (request: () => Promise<Quiz>, at = '') => {
     const sent = queue.current.catch(() => {}).then(request)
     queue.current = sent
-    run('', async () => onChange(await sent))
+    run('', async () => onChange(await sent), at)
   }
 
   const writing = job?.running ?? false
   const save = () => {
-    if (text.trim() !== bonus.text || answer.trim() !== saved) send(() => api.saveBonus(quizId, question.id, text.trim(), answer.trim()))
+    if (text.trim() !== bonus.text || answer.trim() !== saved) send(() => api.saveBonus(quizId, question.id, text.trim(), answer.trim()), 'texts')
   }
   const inputId = `bonus-${question.id}`
   const proposal = bonus.proposal
@@ -67,11 +67,12 @@ export function BonusBox({ quizId, question, bonus, job, onChange }: Props) {
       ) : !question.personal && (
         <div className="row">
           <button disabled={writing} onClick={() => send(() => api.writeBonus(quizId, question.id))}>{t.writeBonus}</button>
-          {writing && <p role="status">{t.writingBonus}</p>}
         </div>
       )}
       {!writing && bonus.failed && <p className="error" role="alert">{t.bonusFailed}</p>}
-      <Status busy={null} problem={problem ?? (writing ? null : (job?.problem ?? null))} />
+      <AiStatus job={job} text={t.writingBonus} />
+      <Status {...statusAt('')} />
+      <Status {...statusAt('texts')} />
       <p className="soft">{question.personal ? t.familyPrivacy : t.bonusPrivacy} {t.bonusHelp}</p>
     </div>
   )

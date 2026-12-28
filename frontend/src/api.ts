@@ -85,6 +85,8 @@ export type Player = 'FILE' | 'SPOTIFY'
 export interface AiJob {
   running: boolean
   problem: Problem | null
+  /** What the AI is doing now, once it has started. */
+  step: 'CHOOSING' | 'WRITING' | 'CHECKING' | null
 }
 
 export interface QuizQuestion {
@@ -115,6 +117,8 @@ export interface Quiz {
   /** `player` is how the quiz can play the song by itself, if it can. */
   questions: QuizQuestion[]
   filling: AiJob | null
+  /** The AI at work on a new question, by the id of the one it replaces. */
+  swapping: Record<string, AiJob>
   notes: Note[]
   revising: AiJob | null
   findingSongs: AiJob | null

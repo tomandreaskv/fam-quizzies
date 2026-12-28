@@ -1,9 +1,11 @@
 import { INTERLUDES, WHEEL_FIELDS, type Twists } from './api'
 import { MultiChoice } from './Choice'
+import { Status } from './Status'
 import { categoryName, useTexts } from './texts'
+import type { TaskStatus } from './useTask'
 
 /** The fun extras the quizmaster can turn on for a quiz. */
-export function TwistSettings({ twists, hasStandings, board, categories, disabled, onChange }: {
+export function TwistSettings({ twists, hasStandings, board, categories, disabled, status, onChange }: {
   twists: Twists
   /** False when no answers come before the end. Then there is no team in last place, and nothing can come in between. */
   hasStandings: boolean
@@ -12,6 +14,7 @@ export function TwistSettings({ twists, hasStandings, board, categories, disable
   /** The ones something can come after. */
   categories: string[]
   disabled: boolean
+  status: TaskStatus
   onChange: (twists: Twists) => void
 }) {
   const t = useTexts()
@@ -76,6 +79,7 @@ export function TwistSettings({ twists, hasStandings, board, categories, disable
         </label>
         <p className="soft">{t.allInHelp}</p>
       </fieldset>
+      <Status {...status} />
     </section>
   )
 }

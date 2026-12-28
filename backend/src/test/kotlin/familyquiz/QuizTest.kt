@@ -204,6 +204,29 @@ class QuizTest {
     }
 
     @Test
+    fun `a swap is ready at once when a stored question fits, and else the AI works on it in the background`() {
+        val stored = app.fromStore(brief(listOf("film"), count = 2))
+        assertThat(app.maker.startSwap(stored.id, stored.questionIds[0])!!.questionIds).doesNotContain(stored.questionIds[0])
+        assertThat(app.maker.swapping(stored.id)).isEmpty()
+
+        val quiz = app.withAi(brief(listOf("football"), count = 1))
+        val old = quiz.questionIds.single()
+        val others = app.questions.candidates(quiz.brief, quiz.questionIds).map { it.id }
+        app.quizzes.update(quiz.id) { it.copy(removedIds = others) }
+        ai.accept = { false }
+        app.maker.startSwap(quiz.id, old)
+        val deadline = System.nanoTime() + 5_000_000_000
+        while (app.maker.swapping(quiz.id)[old]?.running != false && System.nanoTime() < deadline) Thread.sleep(10)
+        assertThat(app.maker.swapping(quiz.id)[old]).isEqualTo(QuizMaker.AiJob(running = false, AiProblem.NONE_PASSED))
+        assertThat(app.quizzes.find(quiz.id)!!.questionIds).containsExactly(old)
+
+        val steps = mutableListOf<QuizMaker.AiStep>()
+        ai.accept = { true }
+        assertThat(app.maker.swap(quiz.id, old) { steps += it }!!.questionIds).hasSize(1).doesNotContain(old)
+        assertThat(steps).containsExactly(QuizMaker.AiStep.WRITING, QuizMaker.AiStep.CHECKING)
+    }
+
+    @Test
     fun `a comment gives a checked proposal, and the quiz changes only when it is accepted`() {
         val quiz = app.withAi(brief(listOf("football"), count = 3))
         val (first, second, third) = quiz.questionIds

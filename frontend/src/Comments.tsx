@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type Question, type Quiz } from './api'
+import { Status } from './Status'
 import { useTexts } from './texts'
-import { useTask } from './useTask'
+import { useTask, type TaskStatus } from './useTask'
 
 /** Saves comments in the background, one at a time, so the quizmaster can go on at once. */
 export function useComments(id: string, onSaved: (quiz: Quiz) => void) {
-  const { problem, run } = useTask()
+  const { run, statusAt } = useTask()
   const latest = useRef<Promise<unknown>>(Promise.resolve())
 
   function save(questionId: string, comment: string) {
     const request = latest.current.catch(() => {}).then(() => api.comment(id, questionId, comment))
     latest.current = request
-    run('', async () => onSaved(await request))
+    run('', async () => onSaved(await request), questionId)
   }
 
   /** `saved` waits for the last comment, and fails if it could not be saved. */
-  return { save, saved: () => latest.current, problem }
+  return { save, saved: () => latest.current, statusAt }
 }
 
 interface Props {
@@ -24,10 +25,11 @@ interface Props {
   position: number
   comment: string
   disabled?: boolean
+  status: TaskStatus
   onSave: (comment: string) => void
 }
 
-export function CommentBox({ question, position, comment, disabled, onSave }: Props) {
+export function CommentBox({ question, position, comment, disabled, status, onSave }: Props) {
   const t = useTexts()
   const [text, setText] = useState(comment)
   useEffect(() => setText(comment), [comment])
@@ -58,6 +60,7 @@ export function CommentBox({ question, position, comment, disabled, onSave }: Pr
           <button key={remark} disabled={disabled || text.includes(remark)} onClick={() => add(remark)}>{remark.replace('.', '')}</button>
         ))}
       </div>
+      <Status {...status} />
       <p id={`${inputId}-help`} className="soft">{question.personal ? t.commentPrivate : t.commentSent}</p>
     </div>
   )

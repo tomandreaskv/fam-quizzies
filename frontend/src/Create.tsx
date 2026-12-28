@@ -182,7 +182,7 @@ export function Create() {
             />
           </div>
         </div>
-        <div className="field">
+        <div>
           <Choice<Reuse>
             label={t.reuse}
             value={brief.reuse}
@@ -227,7 +227,7 @@ function StockText({ stock, reuse }: { stock: Stock; reuse: Reuse }) {
   const missing = stock.categories.filter((c) => c.stored < c.wanted)
     .map((c) => `${categoryName(t, c.category).toLowerCase()} ${c.wanted - c.stored}`).join(', ')
   return (
-    <p className="soft" role="status">
+    <p className="soft stock" role="status">
       {stored === 0 ? t.stockNone(wanted) : stored === wanted ? t.stockAll(wanted) : t.stockSome(stored, wanted, missing)}
       {reuse === 'UNPLAYED' && stock.playedRecently > 0 && ` ${t.stockPlayed(stock.playedRecently)}`}
     </p>
