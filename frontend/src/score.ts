@@ -56,8 +56,7 @@ export function lastPlace(game: Game): Team[] {
 }
 
 /**
- * What the wheel did after a category. `other` is the team to steal from or swap with. A team that failed its
- * dare gets no spin at all. Nobody loses more than they have.
+ * What the wheel did after a category. `other` is the team to steal from or swap with. Nobody loses more than they have.
  */
 export function spinResult(game: Game, afterCategory: string, team: Team, field: WheelField, other: Team | null): Spin {
   const own = totalOf(game, team)
@@ -77,8 +76,13 @@ export function spinResult(game: Game, afterCategory: string, team: Team, field:
   return { afterCategory, teamId: team.id, field, changes: changes.map((c) => ({ ...c, points: c.points || 0 })) }
 }
 
-/** With a plus or a real minus sign in front. */
-export const signed = (points: number) => (points > 0 ? `+${points}` : `${points}`.replace('-', '−'))
+/** The totals of the teams that got or lost points in a spin, before and after it. */
+export function spinTotals(game: Game, spin: Spin): { id: string; name: string; before: number; after: number }[] {
+  const without = { ...game, spins: game.spins.filter((s) => s !== spin) }
+  return game.teams
+    .filter((team) => spin.changes.some((c) => c.teamId === team.id))
+    .map((team) => ({ id: team.id, name: team.name, before: totalOf(without, team), after: totalOf(game, team) }))
+}
 
 export function hasPoint(game: Game, teamId: string, questionId: string, bonus: boolean): boolean {
   return game.points.some((p) => p.teamId === teamId && p.questionId === questionId && p.bonus === bonus)
@@ -175,7 +179,7 @@ export function withTeams(game: Game, teams: Team[]): Game {
     guesses: game.guesses.filter((g) => has(g.teamId)),
     bets: game.bets.filter((b) => has(b.teamId)),
     // Those who stay keep what they won or lost, also when it was with a team that has left.
-    spins: game.spins.map((s) => ({ ...s, changes: s.changes.filter((c) => has(c.teamId)) })).filter((s) => s.changes.length > 0),
+    spins: game.spins.map((s) => ({ ...s, changes: s.changes.filter((c) => has(c.teamId)) })).filter((s) => has(s.teamId) || s.changes.length > 0),
     tiebreaks: game.tiebreaks.filter((b) => b.teamIds.every(has)),
   }
 }

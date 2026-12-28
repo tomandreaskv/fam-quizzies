@@ -1,5 +1,7 @@
 package familyquiz
 
+import com.fasterxml.jackson.annotation.JsonAlias
+import com.fasterxml.jackson.annotation.JsonFormat
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
@@ -75,8 +77,14 @@ data class Twists(
     /** At most one after each category. A category without one goes on as usual. */
     @field:Size(max = 100) val interludes: List<Interlude> = emptyList(),
     @field:Size(min = 1) val wheelFields: List<WheelField> = WheelField.entries,
-    /** What a team must do for the points on [WheelField.DARE]. The browser has a suggestion if it is empty. */
-    @field:Size(max = 80) val dare: String = "",
+    /**
+     * What a team can be asked to do for the points on [WheelField.DARE]. One is drawn. The browser has suggestions if
+     * it is empty. It used to be a single text called dare.
+     */
+    @field:Size(max = 20)
+    @field:JsonAlias("dare")
+    @field:JsonFormat(with = [JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY])
+    val dares: List<@Size(max = 100) String> = emptyList(),
     /** The last question is a final where each team bets some of its points. */
     val allIn: Boolean = false,
 )
@@ -89,7 +97,10 @@ enum class InterludeKind { WHEEL, BOARD }
 
 enum class WheelField { PLUS_TWO, STEAL_ONE, SWAP, MINUS_ONE, DARE }
 
-/** What came out of the wheel. [changes] are the points each team got or lost, so that it can be undone. */
+/**
+ * What came out of the wheel. [changes] are the points each team got or lost, so that it can be undone. Empty when a dare
+ * failed.
+ */
 data class Spin(val afterCategory: String, val teamId: String, val field: WheelField, val changes: List<PointChange>)
 
 data class PointChange(val teamId: String, val points: Int)

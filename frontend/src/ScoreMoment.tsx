@@ -1,6 +1,5 @@
 import type { SquareChange } from './board'
-import { signed } from './score'
-import { ScoreChange } from './ScoreChange'
+import { ScoreChange, signed } from './ScoreChange'
 import { useTexts } from './texts'
 
 /** What a square did to a team: the points, the new total and the place. A correction starts it again. */

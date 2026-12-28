@@ -1,4 +1,5 @@
 import type { Board, BoardTurn, Game } from './api'
+import type { TeamChange } from './ScoreChange'
 import { standings, totalBeforeBet, totalOf } from './score.ts'
 
 export type Square = Board['columns'][number]['squares'][number]
@@ -63,11 +64,7 @@ export function settleBet(game: Game, turn: BoardTurn, right: boolean): Game {
 }
 
 /** What a square did to the team that got or lost its points. */
-export interface SquareChange {
-  id: string
-  name: string
-  before: number
-  after: number
+export interface SquareChange extends TeamChange {
   placeBefore: number
   placeAfter: number
 }

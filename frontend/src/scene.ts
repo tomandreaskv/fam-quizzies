@@ -1,6 +1,7 @@
 import type { Game, Question, WheelField } from './api'
 import type { SquareChange } from './board'
 import type { Kind } from './kind'
+import type { TeamChange } from './ScoreChange'
 import { guessOf, hasPoint, standings, totalOf } from './score.ts'
 
 /** What the TV window shows. It only holds what the guests may see, so the TV can't give anything away. */
@@ -8,7 +9,7 @@ export type Scene =
   | ({ kind: 'question'; question: Question; revealed: boolean; picked: string | null; aloud: boolean; song: SceneSong | null } & Surroundings)
   | { kind: 'text'; colour: Colour; title: string; strong?: string; text: string; limits?: { name: string; text: string }[]; sofa?: boolean }
   | { kind: 'standings'; title: string; text: string; places: { place: number; names: string[]; points: number }[] }
-  | { kind: 'wheel'; title: string; text: string; segments: WheelField[]; landed: number | null }
+  | { kind: 'wheel'; title: string; text: string; segments: WheelField[]; landed: number | null; legend?: WheelField[]; names?: string[]; changes?: TeamChange[] }
   /** `settled` is set when the draw is over, or the quizmaster skips it. */
   | { kind: 'draw'; title: string; teams: { id: string; name: string }[]; starter: string | null; settled: boolean }
   | { kind: 'joker'; title: string; category: string; text: string }
