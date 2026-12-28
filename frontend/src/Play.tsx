@@ -1,13 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { bonusText } from './answer'
+import { activeBonus, answerText } from './answer'
 import { api, type Game, type Question, type Quiz, type Tiebreak, type TiebreakMode } from './api'
+import { BonusButton } from './BonusButton'
 import { CommentBox, useComments } from './Comments'
+import { ControlPanel } from './ControlPanel'
 import { Blocks, kindOf } from './kind'
 import { Final } from './Final'
 import { Listen } from './Listen'
 import { Round } from './Round'
-import { byCategory, FINAL_SCREENS, interludeAfter, screensOf, sheetSteps, splitFinal } from './rounds'
-import { closest, endRound, nextSpare, openTiebreak, scoreGuesses, stillIn, toggleBonus, winnerOf } from './score'
+import { interludeAfter, planOf } from './rounds'
+import { outlineOf, teamsOf } from './scene'
+import { closest, endRound, nextSpare, openTiebreak, scoreGuesses, stillIn, winnerOf } from './score'
 import { Guesses, GuessText, ScoreBar, TeamsBar } from './ScoreBar'
 import { Scoreboard } from './Scoreboard'
 import { SheetPlay } from './SheetPlay'
@@ -15,28 +18,38 @@ import { Sofa } from './Sofa'
 import { SongStart } from './SongStart'
 import { Status } from './Status'
 import { useTexts } from './texts'
+import { OnTv } from './tvLink'
 import { useGame } from './useGame'
+import { useKept } from './useKept'
 import { useTask } from './useTask'
+
+export type PlayMode = 'play' | 'control' | 'rehearse'
 
 interface Props {
   id: string
   index: number
-  /** Shows the same screens to the quizmaster alone, with room for comments beside them. */
-  rehearsal: boolean
+  /**
+   * In one window, everything is on the TV. With `control` the TV has a window of its own, and this one is the
+   * quizmaster's. With `rehearse` the quizmaster is alone, and has room for comments beside the screens.
+   */
+  mode: PlayMode
 }
 
-/** Shows a saved quiz on the TV, one question at a time. It never uses the AI. */
-export function Play({ id, index, rehearsal }: Props) {
+/** Plays a saved quiz, one question at a time. It never uses the AI. */
+export function Play({ id, index, mode }: Props) {
+  const rehearsal = mode === 'rehearse'
   const t = useTexts()
-  const { busy, problem, run } = useTask()
+  const { busy, problem, run, statusAt } = useTask()
   const [quiz, setQuiz] = useState<Quiz | null>(null)
   const comments = useComments(id, setQuiz)
   /** The position of the question whose answer is on the screen, and of the one the standings were opened from. */
-  const [revealedAt, setRevealedAt] = useState<number | null>(null)
-  const [standingsAt, setStandingsAt] = useState<number | null>(null)
-  useEffect(() => {
+  const [revealedAt, setRevealedAt] = useKept<number | null>(`revealed-at-${id}`, null)
+  const [standingsAt, setStandingsAt] = useKept<number | null>(`standings-at-${id}`, null)
+  // When leaving a question, and not when opening one, because a reload must come back to the same place.
+  useEffect(() => () => {
     setRevealedAt(null)
     setStandingsAt(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index])
   const { save, saved, problem: saveProblem } = useGame(id, (game) => setQuiz((q) => q && { ...q, game }))
 
@@ -46,18 +59,89 @@ export function Play({ id, index, rehearsal }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
+  useEffect(() => {
+    if (!rehearsal && quiz?.game && quiz.game.position !== index) save({ ...quiz.game, position: index })
+    // Only when another screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, !!quiz])
+
   if (!quiz) return <main className="page"><Status busy={busy} problem={problem} /></main>
 
   const questions = quiz.questions.map((q) => q.question)
   const current = quiz.questions[index]
-  const to = (i: number) => `#/quiz/${id}/${rehearsal ? 'rehearse' : 'play'}/${i}`
+  const to = (i: number) => `#/quiz/${id}/${mode}/${i}`
   // Points are never counted in the rehearsal.
   const game = rehearsal ? null : quiz.game
   const editTeams = `#/quiz/${id}/teams`
-  const steps = game?.scoring === 'SHEETS' ? sheetSteps(quiz) : null
-  const screens = game ? screensOf(quiz, game.scoring) : questions.length
-  const { final } = splitFinal(steps ? byCategory(questions) : questions, !!game && quiz.twists.allIn)
-  const finalScreen = final && FINAL_SCREENS[index - (screens - FINAL_SCREENS.length)]
+  const plan = planOf(quiz, rehearsal)
+  const { steps, final, screens } = plan
+  const finalScreen = final?.screens[index - (screens - final.screens.length)]
+  const toReview = () =>
+    run(t.working, async () => {
+      await comments.saved()
+      location.hash = `#/quiz/${id}/review`
+    })
+  const next = (text: string) =>
+    rehearsal && index === screens - 1
+      ? <button className="next" onClick={toReview}>{t.toComments}</button>
+      : <a className="next" href={to(index + 1)}>{text}</a>
+
+  /** Beside the screen there are comments in the rehearsal, and in the control panel what the guests must not see. */
+  function withSide(stage: ReactNode, question: Question | null, hidesAnswer: boolean) {
+    if (!quiz) return stage
+    if (mode === 'control') return <ControlPanel quiz={quiz} game={game} plan={plan} index={index}>{stage}</ControlPanel>
+    if (!rehearsal) return stage
+    const item = quiz.questions.find((q) => q.question.id === question?.id)
+    return (
+      <div className="rehearsal">
+        {stage}
+        <aside>
+          <h2>{t.rehearse}</h2>
+          {item ? (
+            <>
+              <p>{item.question.text}</p>
+              {hidesAnswer && (
+                <details key={`answer-${item.question.id}`}>
+                  <summary>{t.showAnswer}</summary>
+                  {answerText(item.question)}
+                </details>
+              )}
+              <CommentBox
+                key={item.question.id}
+                question={item.question}
+                position={quiz.questions.indexOf(item) + 1}
+                comment={quiz.notes.find((n) => n.questionId === item.question.id)?.comment ?? ''}
+                status={comments.statusAt(item.question.id)}
+                onSave={(comment) => comments.save(item.question.id, comment)}
+              />
+              {!item.player && (
+                <Listen key={`song-${item.question.id}`} question={item.question} player={null} spotifyTrackId={item.spotifyTrackId} clipSeconds={quiz.brief.clipSeconds} />
+              )}
+              {item.question.music && (
+                <SongStart
+                  key={`start-${item.question.id}`}
+                  question={item.question}
+                  player={item.player}
+                  open
+                  disabled={!!busy}
+                  onSave={(seconds) => run(t.working, async () => {
+                    await api.startSongAt(item.question.id, seconds)
+                    setQuiz(await api.quiz(id))
+                  }, 'start')}
+                />
+              )}
+            </>
+          ) : <p>{t.rehearsalBetween}</p>}
+          <Status {...statusAt('start')} />
+          <Status {...statusAt('')} />
+          <div className="leave">
+            <p role="status">{t.commented(quiz.notes.length)}</p>
+            <button className="dark" disabled={!!busy} onClick={toReview}>{t.stopRehearsal}</button>
+          </div>
+        </aside>
+      </div>
+    )
+  }
 
   /** Puts a spare question on the screen, and finds more of them if they have run out. */
   async function ask(game: Game, tiebreaks: Tiebreak[], next: Tiebreak) {
@@ -81,7 +165,7 @@ export function Play({ id, index, rehearsal }: Props) {
     const earlier = game.tiebreaks.slice(0, -1)
     const startTiebreak = (mode: TiebreakMode, teamIds: string[]) =>
       run(t.working, () => ask(game, game.tiebreaks, { mode, teamIds, outIds: [], questionId: null }))
-    return (
+    return withSide(
       <>
         {tiebreak ? (
           <TiebreakRound
@@ -102,43 +186,53 @@ export function Play({ id, index, rehearsal }: Props) {
           <Scoreboard game={game} busy={!!busy} previous={to(screens - 1)} editTeams={editTeams} onChange={save} onTiebreak={startTiebreak} />
         )}
         <SaveProblem><Status busy={null} problem={problem ?? saveProblem} /></SaveProblem>
-      </>
+      </>,
+      null,
+      false,
     )
   }
-  if (game && final && finalScreen) {
-    return (
+  if (final && finalScreen) {
+    return withSide(
       <>
-        <Final key={finalScreen} quiz={quiz} game={game} question={final} screen={finalScreen} index={index} to={to} onChange={save} />
+        <Final key={finalScreen} quiz={quiz} game={game} question={final.question} screen={finalScreen} index={index} to={to} next={next} onChange={save} />
         <SaveProblem><Status busy={null} problem={saveProblem} /></SaveProblem>
-      </>
+      </>,
+      finalScreen === 'bet' ? null : final.question,
+      finalScreen === 'question',
     )
   }
-  if (game && steps) {
-    return (
+  if (steps?.[index]) {
+    const step = steps[index]
+    return withSide(
       <>
-        <SheetPlay quiz={quiz} game={game} steps={steps} index={index} to={to} editTeams={editTeams} onChange={save} />
+        <SheetPlay quiz={quiz} game={game} steps={steps} index={index} to={to} next={next} editTeams={editTeams} onChange={save} />
         <SaveProblem><Status busy={null} problem={saveProblem} /></SaveProblem>
-      </>
+      </>,
+      'question' in step ? step.question : null,
+      step.kind === 'question',
     )
   }
-  if (!current) {
-    return (
+  if (!current || steps) {
+    return withSide(
       <main className="stage end kind-closest">
+        <OnTv scene={{ kind: 'text', colour: 'closest', title: t.doneTitle, text: t.doneText, sofa: true }} />
         <div>
           <h1>{t.doneTitle}</h1>
           <p>{t.doneText}</p>
           <a className="next" href="#/">{t.home}</a>
         </div>
         <Sofa />
-      </main>
+      </main>,
+      null,
+      false,
     )
   }
 
   const { category } = current.question
-  const endsCategory = !questions.slice(index + 1).some((q) => q.category === category && q !== final)
+  const endsCategory = !questions.slice(index + 1).some((q) => q.category === category && q !== final?.question)
   const interlude = game && endsCategory ? interludeAfter(quiz, category) : null
   if (game && standingsAt === index) {
-    return (
+    return withSide(
       <>
         <Scoreboard
           game={game}
@@ -150,87 +244,48 @@ export function Play({ id, index, rehearsal }: Props) {
           onChange={save}
         />
         <SaveProblem><Status busy={null} problem={saveProblem} /></SaveProblem>
-      </>
+      </>,
+      null,
+      false,
     )
   }
-  const bonus = game && quiz.bonuses.find((b) => b.questionId === current.question.id)
+  const revealed = revealedAt === index
+  const blocks = { questions: questions.map(outlineOf), current: index }
   const last = index === questions.length - 1
-  const toReview = () =>
-    run(t.working, async () => {
-      await comments.saved()
-      location.hash = `#/quiz/${id}/review`
-    })
-  const stage = (
+  return withSide(
     <main className={`stage kind-${kindOf(current.question)}${game ? ' scored' : ''}`}>
       <div className="stage-top">
         <span>{t.progress(index + 1, questions.length)}</span>
-        <Blocks questions={questions} current={index} />
+        <Blocks {...blocks} />
       </div>
       <Round
         key={current.question.id}
         question={current.question}
         player={current.player}
         clipSeconds={quiz.brief.clipSeconds}
+        tv={{
+          colour: kindOf(current.question),
+          top: t.progress(index + 1, questions.length),
+          blocks,
+          bonus: activeBonus(t, quiz, game, current.question, revealed),
+          teams: game ? teamsOf(game, current.question, revealed) : undefined,
+        }}
         onReveal={() => {
           setRevealedAt(index)
           const scored = game && scoreGuesses(game, current.question)
           if (scored && scored !== game) save(scored)
         }}
-        extra={game && bonus && (
-          <button className={`bonus${bonus.text.length > 60 ? ' long' : ''}`} aria-pressed={game.activeBonusIds.includes(bonus.questionId)} onClick={() => save(toggleBonus(game, bonus.questionId))}>
-            {game.activeBonusIds.includes(bonus.questionId) ? bonusText(t, bonus, revealedAt === index) : t.turnOnBonus}
-          </button>
-        )}
+        extra={game && <BonusButton quiz={quiz} game={game} question={current.question} revealed={revealed} onChange={save} />}
         previous={index > 0 && <a className="previous" href={to(index - 1)}>{t.previous}</a>}
-        next={rehearsal && last
-          ? <button className="next" onClick={toReview}>{t.toComments}</button>
-          : interlude
-            ? <button className="next" onClick={() => setStandingsAt(index)}>{t.toStandings}</button>
-            : <a className="next" href={to(index + 1)}>{!last ? t.next : game ? t.toResult : t.finish}</a>}
+        next={interlude
+          ? <button className="next" onClick={() => setStandingsAt(index)}>{t.toStandings}</button>
+          : next(!last ? t.next : game ? t.toResult : t.finish)}
       />
-      {game && <ScoreBar game={game} question={current.question} revealed={revealedAt === index} editTeams={editTeams} onStandings={() => setStandingsAt(index)} onChange={save} />}
+      {game && <ScoreBar game={game} question={current.question} revealed={revealed} editTeams={editTeams} onStandings={() => setStandingsAt(index)} onChange={save} />}
       {game && <SaveProblem><Status busy={null} problem={saveProblem} /></SaveProblem>}
-    </main>
-  )
-  if (!rehearsal) return stage
-
-  const note = quiz.notes.find((n) => n.questionId === current.question.id)
-  return (
-    <div className="rehearsal">
-      {stage}
-      <aside>
-        <h2>{t.rehearse}</h2>
-        <p>{current.question.text}</p>
-        <CommentBox
-          key={current.question.id}
-          question={current.question}
-          position={index + 1}
-          comment={note?.comment ?? ''}
-          onSave={(comment) => comments.save(current.question.id, comment)}
-        />
-        {!current.player && (
-          <Listen key={`song-${current.question.id}`} question={current.question} player={null} spotifyTrackId={current.spotifyTrackId} clipSeconds={quiz.brief.clipSeconds} />
-        )}
-        {current.question.music && (
-          <SongStart
-            key={`start-${current.question.id}`}
-            question={current.question}
-            player={current.player}
-            open
-            disabled={!!busy}
-            onSave={(seconds) => run(t.working, async () => {
-              await api.startSongAt(current.question.id, seconds)
-              setQuiz(await api.quiz(id))
-            })}
-          />
-        )}
-        <Status busy={busy} problem={problem ?? comments.problem} />
-        <div className="leave">
-          <p role="status">{t.commented(quiz.notes.length)}</p>
-          <button className="dark" disabled={!!busy} onClick={toReview}>{t.stopRehearsal}</button>
-        </div>
-      </aside>
-    </div>
+    </main>,
+    current.question,
+    false,
   )
 }
 
@@ -256,24 +311,30 @@ interface TiebreakProps {
  */
 function TiebreakRound({ game, tiebreak, question, busy, onChange, onCancel, onEnd }: TiebreakProps) {
   const t = useTexts()
-  const [safe, setSafe] = useState<string[]>([])
-  const [revealed, setRevealed] = useState(false)
+  const round = `${tiebreak.questionId}-${tiebreak.outIds.length}`
+  const [safe, setSafe] = useKept<string[]>(`safe-${round}`, [])
+  const [revealed, setRevealed] = useKept(`tiebreak-revealed-${round}`, false)
   const guessing = question?.type === 'CLOSEST_NUMBER' && !revealed
   const playing = game.teams.filter((team) => tiebreak.teamIds.includes(team.id))
   const left = stillIn(tiebreak)
   const next = (
     <button className="next" disabled={busy} onClick={() => onEnd(safe)}>{safe.length === 1 ? t.crown : t.next}</button>
   )
+  const colour = question ? kindOf(question) : 'closest'
+  const teams = teamsOf(game, question, revealed)
+    .filter((team) => tiebreak.teamIds.includes(team.id))
+    .map((team) => ({ ...team, text: left.includes(team.id) ? '' : t.out, on: revealed && safe.includes(team.id) }))
   return (
-    <main className={`stage scored kind-${question ? kindOf(question) : 'closest'}`}>
+    <main className={`stage scored kind-${colour}`}>
       <div className="stage-top">
         <span>{t.tiebreak[tiebreak.mode]}</span>
         <button className="previous" onClick={onCancel}>{t.cancelTiebreak}</button>
       </div>
       {question ? (
-        <Round question={question} player={null} clipSeconds={0} previous={null} next={next} onReveal={() => { setRevealed(true); setSafe(closest(game, question)) }} />
+        <Round question={question} player={null} clipSeconds={0} tv={{ colour, top: t.tiebreak[tiebreak.mode], teams }} previous={null} next={next} onReveal={() => { setRevealed(true); setSafe(closest(game, question)) }} />
       ) : (
         <div className="round">
+          <OnTv scene={{ kind: 'text', colour, title: t.tiebreak[tiebreak.mode], text: playing.filter((team) => left.includes(team.id)).map((team) => team.name).join(', ') }} />
           <h1 className="medium">{t.noSpares}</h1>
           <div className="stage-bottom"><div /><div>{next}</div></div>
         </div>

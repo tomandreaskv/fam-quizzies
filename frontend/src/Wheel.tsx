@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Game, Spin, Team, Twists, WheelField } from './api'
 import { lastPlace, spinResult, totalOf } from './score'
 import { useTexts } from './texts'
+import { OnTv } from './tvLink'
+import { useKept } from './useKept'
 
 const SPIN_MS = 4500
 const FULL_TURNS = 5
@@ -25,24 +27,23 @@ export function Wheel({ game, twists, afterCategory, onDone }: {
 }) {
   const t = useTexts()
   const last = lastPlace(game)
-  const [team, setTeam] = useState<Team | null>(last.length === 1 ? last[0] : null)
+  const [team, setTeam] = useKept<Team | null>(`spinner-${afterCategory}`, last.length === 1 ? last[0] : null)
   const [segments] = useState(() => {
     const times = Math.ceil(LEAST_SEGMENTS / twists.wheelFields.length)
     return Array.from({ length: times }, () => twists.wheelFields).flat()
   })
-  const [landed, setLanded] = useState<number | null>(null)
+  const [landed, setLanded] = useKept<number | null>(`landed-${afterCategory}`, null)
   const [stopped, setStopped] = useState(false)
-  const timer = useRef<number>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => {
+    if (landed === null) return
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const timer = setTimeout(() => setStopped(true), still ? 0 : SPIN_MS)
+    return () => clearTimeout(timer)
+  }, [landed])
 
-  const size = 360 / segments.length
   const field = stopped && landed !== null ? segments[landed] : null
 
-  function spin() {
-    setLanded(Math.floor(Math.random() * segments.length))
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-    timer.current = window.setTimeout(() => setStopped(true), still ? 0 : SPIN_MS)
-  }
+  const spin = () => setLanded(Math.floor(Math.random() * segments.length))
 
   const finish = (other: Team | null) => field && team && onDone(spinResult(game, afterCategory, team, field, other))
   const others = game.teams.filter((other) => other.id !== team?.id)
@@ -50,10 +51,13 @@ export function Wheel({ game, twists, afterCategory, onDone }: {
   const needsOther = field === 'STEAL_ONE' || field === 'SWAP'
   const dare = twists.dare || t.dareExample
 
+  const title = field ? t.landedOn(field, dare) : team ? t.readyToSpin(team.name) : t.whoSpins
+
   return (
     <main className="stage result kind-closest">
+      <OnTv scene={{ kind: 'wheel', title, text: field && team ? team.name : '', segments, landed }} />
       <div className="result-text">
-        <h1 className="medium">{field ? t.landedOn(field, dare) : team ? t.readyToSpin(team.name) : t.whoSpins}</h1>
+        <h1 className="medium">{title}</h1>
         {!team && (
           <div className={`wheel-choices${last.length > 6 ? ' many' : ''}`}>
             {last.map((one) => <button key={one.id} onClick={() => setTeam(one)}>{one.name}</button>)}
@@ -77,27 +81,36 @@ export function Wheel({ game, twists, afterCategory, onDone }: {
         ) : field && !needsOther && <button className="next" onClick={() => finish(null)}>{t.goOn}</button>}
         {(landed === null || (field && needsOther)) && <button className="previous" onClick={() => onDone(null)}>{field ? t.skipSpin : t.cancel}</button>}
       </div>
-      <svg className="wheel" aria-hidden="true" viewBox="-320 -330 640 650">
-        <g
-          className="wheel-disc"
-          style={{
-            // The chosen segment ends up at the top, under the pointer.
-            transform: `rotate(${landed === null ? 0 : FULL_TURNS * 360 - landed * size}deg)`,
-            transitionDuration: `${SPIN_MS}ms`,
-          }}
-        >
-          <circle r="300" fill="#1B1730" />
-          {segments.map((kind, i) => (
-            <g key={i} transform={`rotate(${i * size})`}>
-              <path d={segmentPath(size)} fill={COLOURS[kind][0]} stroke="#FFFFFF" strokeWidth="5" />
-              <text x="0" y="-225" textAnchor="middle" fontSize="34" fontWeight="800" fill={COLOURS[kind][1]}>{t.wheelLabel[kind]}</text>
-            </g>
-          ))}
-          <circle r="52" fill="#FFFFFF" />
-        </g>
-        <path d="M-30 -326H30L0 -262Z" fill="#1B1730" stroke="#FFFFFF" strokeWidth="6" strokeLinejoin="round" />
-      </svg>
+      <WheelDisc segments={segments} landed={landed} />
     </main>
+  )
+}
+
+/** Turns until the chosen segment is at the top. */
+export function WheelDisc({ segments, landed }: { segments: WheelField[]; landed: number | null }) {
+  const t = useTexts()
+  const size = 360 / segments.length
+  return (
+    <svg className="wheel" aria-hidden="true" viewBox="-320 -330 640 650">
+      <g
+        className="wheel-disc"
+        style={{
+          // The chosen segment ends up at the top, under the pointer.
+          transform: `rotate(${landed === null ? 0 : FULL_TURNS * 360 - landed * size}deg)`,
+          transitionDuration: `${SPIN_MS}ms`,
+        }}
+      >
+        <circle r="300" fill="#1B1730" />
+        {segments.map((kind, i) => (
+          <g key={i} transform={`rotate(${i * size})`}>
+            <path d={segmentPath(size)} fill={COLOURS[kind][0]} stroke="#FFFFFF" strokeWidth="5" />
+            <text x="0" y="-225" textAnchor="middle" fontSize="34" fontWeight="800" fill={COLOURS[kind][1]}>{t.wheelLabel[kind]}</text>
+          </g>
+        ))}
+        <circle r="52" fill="#FFFFFF" />
+      </g>
+      <path d="M-30 -326H30L0 -262Z" fill="#1B1730" stroke="#FFFFFF" strokeWidth="6" strokeLinejoin="round" />
+    </svg>
   )
 }
 

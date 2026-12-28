@@ -1,9 +1,12 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { answerText } from './answer'
 import type { Player, Question } from './api'
 import { Icon, KindLabel } from './kind'
+import { forGuests, type SceneSong, type Surroundings } from './scene'
 import { songProblem, useTexts } from './texts'
+import { OnTv } from './tvLink'
 import { useClip } from './useClip'
+import { useKept } from './useKept'
 
 interface RoundProps {
   question: Question
@@ -17,34 +20,24 @@ interface RoundProps {
   /** The teams answer aloud, so nothing on the screen asks them to write. */
   aloud?: boolean
   onReveal?: () => void
+  /** What is around the question in the TV window. */
+  tv: Surroundings
   /** Shown beside the kind of question. */
   extra?: ReactNode
   previous: ReactNode
   next: ReactNode
 }
 
-export function Round({ question: q, player, clipSeconds, sheet, aloud = false, onReveal, extra, previous, next }: RoundProps) {
+export function Round({ question: q, player, clipSeconds, sheet, aloud = false, onReveal, tv, extra, previous, next }: RoundProps) {
   const t = useTexts()
-  const [revealed, setRevealed] = useState(sheet === 'answer')
-  const [picked, setPicked] = useState<string | null>(null)
+  const [revealed, setRevealed] = useKept(`revealed-${sheet}-${q.id}`, sheet === 'answer')
+  const [picked, setPicked] = useKept<string | null>(`picked-${sheet}-${q.id}`, null)
   const clip = useClip(q, player, clipSeconds)
   const reveal = () => {
     setRevealed(true)
     onReveal?.()
   }
 
-  const answer = (
-    <>
-      {q.type === 'CLOSEST_NUMBER' ? (
-        <Closest question={q} revealed={revealed} />
-      ) : q.type === 'WRITTEN' ? (
-        <Written question={q} revealed={revealed} aloud={aloud} />
-      ) : (
-        <Options question={q} revealed={revealed} picked={picked} locked={sheet === 'ask'} onPick={(o) => { setPicked(o); reveal() }} />
-      )}
-      {revealed && q.explanation && <p className="explanation">{q.explanation}</p>}
-    </>
-  )
   const message =
     clip.problem ? songProblem(t, clip.problem)
     : clip.starting ? t.startingSong
@@ -54,32 +47,28 @@ export function Round({ question: q, player, clipSeconds, sheet, aloud = false, 
 
   return (
     <div className="round">
-      {q.music ? (
-        <div className="with-song">
-          <Disc left={clip.left} total={clipSeconds} />
-          <div>
-            <h1 className={revealed ? 'small' : textSize(q.text)}>{q.text}</h1>
-            {answer}
-            {revealed ? (
-              <p className="song-name">{q.music.artist}, «{q.music.title}»</p>
-            ) : (
-              <div className="clip-controls">
-                <button className="clip" disabled={clip.starting} onClick={clip.toggle}>
-                  {clip.running ? t.cancel : clip.left === 0 ? t.startAgain : player ? t.startSong : t.startCountdown}
-                </button>
-                {clip.problem && player && <button className="clip" onClick={clip.countOnly}>{t.countOnly}</button>}
-                <p role="status">{message}</p>
-              </div>
-            )}
+      <OnTv
+        scene={{ kind: 'question', ...tv, question: forGuests(q, revealed), revealed, picked, aloud, song: q.music && { left: clip.left, total: clipSeconds } }}
+        question={q}
+      />
+      <QuestionView
+        question={q}
+        revealed={revealed}
+        picked={picked}
+        aloud={aloud}
+        song={q.music && { left: clip.left, total: clipSeconds }}
+        onPick={sheet === 'ask' ? undefined : (o) => { setPicked(o); reveal() }}
+        below={
+          <div className="clip-controls">
+            <button className="clip" disabled={clip.starting} onClick={clip.toggle}>
+              {clip.running ? t.cancel : clip.left === 0 ? t.startAgain : player ? t.startSong : t.startCountdown}
+            </button>
+            {clip.problem && player && <button className="clip" onClick={clip.countOnly}>{t.countOnly}</button>}
+            <p role="status">{message}</p>
           </div>
-          {player === 'FILE' && <audio ref={clip.audio} src={`/api/questions/${q.id}/audio`} preload="metadata" />}
-        </div>
-      ) : (
-        <>
-          <h1 className={revealed ? 'small' : textSize(q.text)}>{q.text}</h1>
-          {answer}
-        </>
-      )}
+        }
+      />
+      {player === 'FILE' && q.music && <audio ref={clip.audio} src={`/api/questions/${q.id}/audio`} preload="metadata" />}
       <div className="stage-bottom">
         <div>
           {!aloud && <KindLabel question={q} />}
@@ -94,6 +83,46 @@ export function Round({ question: q, player, clipSeconds, sheet, aloud = false, 
   )
 }
 
+interface QuestionViewProps {
+  question: Question
+  revealed: boolean
+  picked: string | null
+  aloud: boolean
+  song: SceneSong | null
+  /** Left out where nobody can press the options. */
+  onPick?: (optionId: string) => void
+  /** Under a song, until the answer is shown. */
+  below: ReactNode
+}
+
+/** The question itself, which looks the same in the TV window as where the quizmaster is. */
+export function QuestionView({ question: q, revealed, picked, aloud, song, onPick, below }: QuestionViewProps) {
+  const heading = <h1 className={revealed ? 'small' : textSize(q.text)}>{q.text}</h1>
+  const answer = (
+    <>
+      {q.type === 'CLOSEST_NUMBER' ? (
+        <Closest question={q} revealed={revealed} />
+      ) : q.type === 'WRITTEN' ? (
+        <Written question={q} revealed={revealed} aloud={aloud} />
+      ) : (
+        <Options question={q} revealed={revealed} picked={picked} onPick={onPick} />
+      )}
+      {revealed && q.explanation && <p className="explanation">{q.explanation}</p>}
+    </>
+  )
+  if (!q.music || !song) return <>{heading}{answer}</>
+  return (
+    <div className="with-song">
+      <Disc left={song.left} total={song.total} />
+      <div>
+        {heading}
+        {answer}
+        {revealed ? <p className="song-name">{q.music.artist}, «{q.music.title}»</p> : below}
+      </div>
+    </div>
+  )
+}
+
 /** Short texts fill the screen, and long ones still fit. */
 function textSize(text: string) {
   return text.length <= 45 ? 'huge' : text.length <= 60 ? 'large' : 'medium'
@@ -103,11 +132,10 @@ interface OptionsProps {
   question: Question
   revealed: boolean
   picked: string | null
-  locked: boolean
-  onPick: (optionId: string) => void
+  onPick?: (optionId: string) => void
 }
 
-function Options({ question: q, revealed, picked, locked, onPick }: OptionsProps) {
+function Options({ question: q, revealed, picked, onPick }: OptionsProps) {
   const t = useTexts()
   const isTruth = q.type === 'TRUE_FALSE'
   const longest = Math.max(...q.options.map((o) => o.text.length))
@@ -117,7 +145,7 @@ function Options({ question: q, revealed, picked, locked, onPick }: OptionsProps
       {q.options.map((o, i) => {
         const right = revealed && o.id === q.correctOptionId
         return (
-          <button key={o.id} className={right ? 'right' : revealed ? 'faded' : ''} disabled={revealed || locked} onClick={() => onPick(o.id)}>
+          <button key={o.id} className={right ? 'right' : revealed ? 'faded' : ''} disabled={revealed || !onPick} onClick={() => onPick?.(o.id)}>
             {isTruth ? <Icon name={o.id === 'true' ? 'check' : 'cross'} /> : <span className="letter">{'ABCD'[i]}</span>}
             <span className="option-text">{o.text}</span>
             {right && <span className="visually-hidden">{t.correct}</span>}

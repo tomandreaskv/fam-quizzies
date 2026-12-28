@@ -12,9 +12,14 @@ export function Home() {
   const [quizzes, setQuizzes] = useState<QuizSummary[] | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
 
+  /** How many pairs of stored questions ask nearly the same. */
+  const [same, setSame] = useState(0)
+
   const load = async () => setQuizzes(await api.quizzes())
   useEffect(() => {
     run(t.loading, load)
+    // The link is just a reminder, so it is left out if this fails.
+    api.duplicates().then((pairs) => setSame(pairs.length), () => {})
     // Only when the screen opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -26,6 +31,8 @@ export function Home() {
           <h1>{t.myQuizzes}</h1>
           <p>{t.homeIntro}</p>
           <a className="button primary big" href="#/new">{t.newQuiz}</a>
+          <p><a href="#/evenings">{t.guests.evenings}</a></p>
+          {same > 0 && <p><a href="#/duplicates">{t.same.link(same)}</a></p>}
         </div>
         <Sofa />
       </section>

@@ -25,9 +25,12 @@ class QuestionWriter(
 
     data class FollowUps(val followUps: List<FollowUp>)
 
-    data class Selection(
-        @field:JsonPropertyDescription("Numbers of the stored questions to use, best first") val numbers: List<Int>,
+    data class Pick(
+        val number: Int,
+        @field:JsonPropertyDescription("The requested category it will be used for, spelled exactly as given") val category: String,
     )
+
+    data class Selection(@field:JsonPropertyDescription("The stored questions to use, best first") val picks: List<Pick>)
 
     data class Draft(
         @field:JsonPropertyDescription("One of the requested categories, spelled exactly as given") val category: String,
@@ -87,29 +90,43 @@ class QuestionWriter(
         return claude.ask(model, prompt, FollowUps::class.java, Effort.LOW).value.followUps
     }
 
-    /** Picks the stored questions that suit this crowd, at most [needed] in each category. */
-    fun select(brief: Brief, answers: List<Answer>, candidates: List<Question>, needed: Map<String, Int>): List<Question> {
-        val offered = candidates.take(MAX_OFFERED)
+    /**
+     * Picks the stored questions that suit this crowd, at most [needed] in each category. The [others] are stored under
+     * other categories, but some may be about a requested one. Each question gets the category it is picked for.
+     */
+    fun select(
+        brief: Brief, answers: List<Answer>, candidates: List<Question>, others: List<Question>, needed: Map<String, Int>,
+    ): List<Question> {
+        val offered = (candidates + others).distinctBy { it.id }.take(MAX_OFFERED)
         if (offered.isEmpty()) return emptyList()
         val prompt = """
             |A quizmaster is preparing a quiz for a specific group of people.
             |${describe(brief, answers)}
             |
-            |Choose the stored questions below that these people would really enjoy. Leave out any that do not suit
-            |them, because new questions will be written for the rest. Choose at most:
+            |Choose from the stored questions below, with those that suit these people best first. Use stored questions
+            |as far as you can, because writing new ones takes time and costs money. Leave out a question only if it goes
+            |against what the quizmaster has said, or clearly does not suit these people. Choose at most:
             |${needed.asList()}
+            |
+            |The brackets show the category each one is stored under. You may use it for another of the requested
+            |categories, but only if the question is clearly about that.
             |
             |${offered.withIndex().joinToString("\n") { (i, q) -> "${i + 1}. [${q.category}] ${summary(q)}" }}
         """.trimMargin()
-        return claude.ask(model, prompt, Selection::class.java, Effort.MEDIUM).value.numbers.distinct()
-            .mapNotNull { offered.getOrNull(it - 1) }
+        return claude.ask(model, prompt, Selection::class.java, Effort.MEDIUM).value.picks.distinctBy { it.number }
+            .mapNotNull { pick ->
+                val q = offered.getOrNull(pick.number - 1) ?: return@mapNotNull null
+                val category = needed.keys.find { it.equals(pick.category.trim(), ignoreCase = true) } ?: return@mapNotNull null
+                // A question in the category music is always about a song that was chosen for it.
+                q.takeIf { category != "music" || it.category == "music" }?.copy(category = category)
+            }
             .upTo(needed)
     }
 
     /** Writes new questions, which are neither checked nor stored yet. */
     fun write(brief: Brief, answers: List<Answer>, needed: Map<String, Int>, avoid: List<Question>): List<Question> {
-        val existing = (avoid + store.inCategories(brief.categories, limit = 300)).distinctBy { it.id }
-            .joinToString("\n") { "- ${summary(it)}" }
+        val existing = (avoid + store.known(brief, limit = 300)).distinctBy { it.id }
+            .joinToString("\n") { "- ${summary(it)} Answer: ${correctText(it)}" }
         val prompt = """
             |You write quiz questions for a specific group of people.
             |${describe(brief, answers)}
@@ -120,7 +137,8 @@ class QuestionWriter(
             |Mix the types.
             |${rules(brief)}
             |
-            |These are already stored, in use or rejected, so do not repeat them:
+            |These are already stored, in use or rejected. Do not ask about the same fact as any of them, not even in
+            |other words, with another type or the other way round. Do not ask about the same fact twice either:
             |${existing.ifEmpty { "- none" }}
         """.trimMargin()
         val drafts = claude.ask(model, prompt, Drafts::class.java, Effort.HIGH).value.questions
@@ -338,8 +356,17 @@ fun answerOf(
 fun writtenAnswer(text: String, accepted: List<String>) =
     WrittenAnswer(text, (listOf(text) + accepted.map { it.trim() }.filter { it.isNotEmpty() }).distinctBy { it.lowercase() }.drop(1))
 
-/** Keeps the first questions of each category, as many as [needed] says. */
-fun List<Question>.upTo(needed: Map<String, Int>): List<Question> =
-    groupBy { it.category }.flatMap { (category, found) -> found.take(needed[category] ?: 0) }
+/**
+ * Keeps the first questions of each category, as many as [needed] says. A question that is there under several categories
+ * goes to the one with the fewest to choose from.
+ */
+fun List<Question>.upTo(needed: Map<String, Int>): List<Question> {
+    val found = groupBy { it.category }
+    val used = mutableSetOf<String>()
+    val chosen = needed.keys.sortedBy { found[it].orEmpty().size }.associateWith { category ->
+        found[category].orEmpty().filter { it.id !in used }.take(needed.getValue(category)).onEach { used += it.id }
+    }
+    return needed.keys.flatMap { chosen.getValue(it) }
+}
 
 fun languageName(code: String) = if (code == "nb") "Norwegian (bokmål)" else "English"

@@ -7,6 +7,13 @@ import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import java.time.Instant
 
+/**
+ * How stored questions are used when the AI makes a quiz. With [UNPLAYED] they are those that none of the guests have
+ * heard, and with [PLAYED_TOO] also those that only some have heard. Without guests it depends on when a question was last
+ * played. The AI writes what is missing, at least half with [HALF], and everything with [NONE].
+ */
+enum class Reuse { UNPLAYED, PLAYED_TOO, HALF, NONE }
+
 /** What the quizmaster asked for. A null difficulty means mixed. */
 data class Brief(
     @field:NotBlank @field:Size(max = 100) val title: String,
@@ -20,6 +27,9 @@ data class Brief(
     /** How many questions about the world. Family questions come in addition. */
     @field:Min(1) @field:Max(30) val count: Int,
     @field:Min(5) @field:Max(120) val clipSeconds: Int = 20,
+    val reuse: Reuse = Reuse.UNPLAYED,
+    /** The names of those who will be there. Never sent to the AI or logged. */
+    @field:Size(max = 60) val guests: List<@NotBlank @Size(max = 40) String> = emptyList(),
 )
 
 data class Answer(val question: String, val answer: String)
@@ -58,10 +68,17 @@ data class Quiz(
     val brief: Brief,
     val answers: List<Answer> = emptyList(),
     val questionIds: List<String> = emptyList(),
+    /**
+     * The category a question counts as in this quiz, by its id, when it is stored under another. A question about
+     * space may be stored under science, and still be used for the theme "romfart".
+     */
+    val themes: Map<String, String> = emptyMap(),
     /** Questions the quizmaster took out, so they are not suggested again for this quiz. */
     val removedIds: List<String> = emptyList(),
     val notes: List<Note> = emptyList(),
     val bonuses: List<Bonus> = emptyList(),
+    /** How it will be played, also in the rehearsal. The [game] keeps the one it was started with. */
+    val scoring: Scoring = Scoring.SHEETS,
     val twists: Twists = Twists(),
     /** Questions kept for a tie-break. They are not part of the quiz itself. */
     val spareIds: List<String> = emptyList(),
@@ -70,8 +87,20 @@ data class Quiz(
     val printedSheet: String? = null,
     /** The latest evening it was played with points, or null. */
     val game: Game? = null,
+    /** The latest evening it was played, or null if that was only a test. */
+    val eveningId: String? = null,
     val createdAt: Instant,
 )
+
+/** Whether the AI wrote the question after the quiz was made. */
+fun Quiz.isNew(q: Question): Boolean = q.source == Source.AI && q.createdAt >= createdAt
+
+/** The question as it is in this quiz. */
+fun Quiz.themed(q: Question): Question = themes[q.id]?.let { q.copy(category = it) } ?: q
+
+/** Every stored question the quiz points to, now or in the latest game. */
+fun Quiz.usedIds(): Set<String> =
+    (questionIds + spareIds + board?.questionIds.orEmpty() + game?.usedSpareIds.orEmpty() + game?.boardTurns.orEmpty().map { it.questionId }).toSet()
 
 /** Questions that must not be suggested for this quiz, because it has them already or had them taken out. */
 fun Quiz.takenIds(): List<String> = questionIds + removedIds + spareIds + board?.questionIds.orEmpty()

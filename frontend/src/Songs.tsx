@@ -2,28 +2,32 @@ import { useState } from 'react'
 import { api, type Music, type Quiz } from './api'
 import { Listen, spotifyLink } from './Listen'
 import { clock, SongStart } from './SongStart'
-import { Status } from './Status'
+import { AiStatus, Done, Status, useFinished } from './Status'
 import { useTexts } from './texts'
+import type { TaskStatus } from './useTask'
 
 interface Props {
   quiz: Quiz
   locked: boolean
   onClipSeconds: (seconds: number) => void
-  onChange: (work: () => Promise<Quiz>) => void
+  statusAt: (at: string) => TaskStatus
+  /** `at` is where the status belongs: 'songs', 'clip' or the id of a song's question. */
+  onChange: (at: string, work: () => Promise<Quiz>) => void
 }
 
 /**
  * The songs of the quiz. On a Mac the quiz plays them in Spotify, once each has a link to the right track. Elsewhere
  * the quizmaster plays them on a phone, because Spotify on the TV would show everyone the title.
  */
-export function Songs({ quiz, locked, onClipSeconds, onChange }: Props) {
+export function Songs({ quiz, locked, onClipSeconds, statusAt, onChange }: Props) {
   const t = useTexts()
   const [copied, setCopied] = useState('')
-  const songs = quiz.questions.flatMap(({ question, player, spotifyTrackId, needsStart }, i) =>
-    question.music ? [{ question, music: question.music, position: i + 1, player, spotifyTrackId, needsStart }] : [],
+  const songs = quiz.questions.flatMap((item, i) =>
+    item.question.music ? [{ ...item, music: item.question.music, position: i + 1 }] : [],
   )
   const { clipSeconds } = quiz.brief
   const mac = quiz.spotifyAvailable
+  const songsFound = useFinished(quiz.findingSongs)
   const searching = quiz.findingSongs?.running ?? false
   const missing = songs.filter((s) => !s.player)
   const canSearch = mac && missing.some((s) => !s.question.personal)
@@ -46,14 +50,16 @@ export function Songs({ quiz, locked, onClipSeconds, onChange }: Props) {
           {mac && missing.length > 0 && <p><strong>{t.songsMissing(missing.length)}</strong></p>}
           <div className="row">
             {(canSearch || needStart) && (
-              <button className="dark" disabled={locked || searching} onClick={() => onChange(() => api.findSongs(quiz.id))}>
-                {searching ? t.findingSongs : canSearch ? t.findSongs : t.findStarts}
+              <button className="dark" disabled={locked || searching} onClick={() => onChange('songs', () => api.findSongs(quiz.id))}>
+                {canSearch ? t.findSongs : t.findStarts}
               </button>
             )}
             <button className={mac ? 'link' : 'dark'} disabled={songs.every((s) => s.player === 'FILE')} onClick={copy}>{t.copySongs}</button>
             <span role="status">{copied}</span>
           </div>
-          <Status busy={null} problem={quiz.findingSongs?.problem ?? null} />
+          <AiStatus job={quiz.findingSongs} text={t.findingSongs} />
+          {songsFound && <Done>{t.songsFound}</Done>}
+          <Status {...statusAt('songs')} done={false} />
           <div className="field">
             <label htmlFor="clip">{t.clipSeconds}</label>
             <input
@@ -71,6 +77,7 @@ export function Songs({ quiz, locked, onClipSeconds, onChange }: Props) {
                 else if (seconds !== clipSeconds) onClipSeconds(seconds)
               }}
             />
+            <Status {...statusAt('clip')} />
           </div>
         </div>
         <div>
@@ -90,7 +97,7 @@ export function Songs({ quiz, locked, onClipSeconds, onChange }: Props) {
                     song={s}
                     clipSeconds={clipSeconds}
                     locked={locked}
-                    onLink={(link) => onChange(async () => { await api.linkSong(s.question.id, link); return api.quiz(quiz.id) })}
+                    onLink={(link) => onChange(`song-${s.question.id}`, async () => { await api.linkSong(s.question.id, link); return api.quiz(quiz.id) })}
                   />
                 ) : <a href={spotifyLink(s.music, s.spotifyTrackId)} target="_blank" rel="noreferrer">{t.findInSpotify}</a>}
                 <SongStart
@@ -98,8 +105,9 @@ export function Songs({ quiz, locked, onClipSeconds, onChange }: Props) {
                   question={s.question}
                   player={s.player}
                   disabled={locked}
-                  onSave={(seconds) => onChange(async () => { await api.startSongAt(s.question.id, seconds); return api.quiz(quiz.id) })}
+                  onSave={(seconds) => onChange(`song-${s.question.id}`, async () => { await api.startSongAt(s.question.id, seconds); return api.quiz(quiz.id) })}
                 />
+                <Status {...statusAt(`song-${s.question.id}`)} />
               </li>
             ))}
           </ul>

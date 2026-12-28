@@ -14,6 +14,42 @@ export interface Brief {
   types: QuestionType[]
   count: number
   clipSeconds: number
+  reuse: Reuse
+  /** Names. Never sent to the AI. */
+  guests: string[]
+}
+
+/**
+ * How stored questions are used when the AI makes the quiz. Without guests it depends on when a question was played. The
+ * AI writes what is missing, at least half with HALF, and everything with NONE.
+ */
+export const REUSES = ['UNPLAYED', 'PLAYED_TOO', 'HALF', 'NONE'] as const
+export type Reuse = (typeof REUSES)[number]
+
+/** What a quiz can get from the stored questions. `playedRecently` more would fit if they had not been played. */
+export interface Stock {
+  categories: { category: string; wanted: number; stored: number }[]
+  playedRecently: number
+  /** How many stored questions about the categories the guests have heard. Null without guests. */
+  heard: { byNobody: number; bySome: number; byEveryone: number; unknown: number } | null
+}
+
+/** Everyone who has been a guest, and the latest guest lists. */
+export interface Guests {
+  names: string[]
+  groups: { title: string; guests: string[] }[]
+}
+
+export interface Evenings {
+  evenings: { id: string; title: string; playedAt: string; guests: string[]; questions: number }[]
+  /** Quizzes without an evening. They may have been played before the app asked who was there. */
+  notPlayed: { id: string; title: string }[]
+}
+
+/** Two stored questions that ask nearly the same, with the names of the quizzes that use them. */
+export interface SamePair {
+  first: { question: Question; usedIn: string[] }
+  second: { question: Question; usedIn: string[] }
 }
 
 export interface FollowUp {
@@ -68,6 +104,8 @@ export type Player = 'FILE' | 'SPOTIFY'
 export interface AiJob {
   running: boolean
   problem: Problem | null
+  /** What the AI is doing now, once it has started. */
+  step: 'CHOOSING' | 'WRITING' | 'CHECKING' | null
 }
 
 export interface QuizQuestion {
@@ -75,6 +113,8 @@ export interface QuizQuestion {
   player: Player | null
   spotifyTrackId: string | null
   needsStart: boolean
+  /** The guests who heard it another evening. */
+  heardBy: string[]
 }
 
 /** A Jeopardy board. A square gives as many points as its row, counted from the top. */
@@ -98,6 +138,8 @@ export interface Quiz {
   /** `player` is how the quiz can play the song by itself, if it can. */
   questions: QuizQuestion[]
   filling: AiJob | null
+  /** The AI at work on a new question, by the id of the one it replaces. */
+  swapping: Record<string, AiJob>
   notes: Note[]
   revising: AiJob | null
   findingSongs: AiJob | null
@@ -106,6 +148,8 @@ export interface Quiz {
   bonuses: Bonus[]
   /** The AI at work on a bonus, by the id of the question. */
   writingBonuses: Record<string, AiJob>
+  /** How it will be played, also in the rehearsal. The game keeps the one it was started with. */
+  scoring: Scoring
   twists: Twists
   /** Questions kept for a tie-break. */
   spares: Question[]
@@ -115,6 +159,8 @@ export interface Quiz {
   printedSheet: string | null
   /** The scoreboard, or null when it is played without one. */
   game: Game | null
+  /** How many of the questions the AI has written since the quiz was made. */
+  newFromAi: number
 }
 
 /** A question with a chance of an extra point, and what gives it. */
@@ -185,7 +231,8 @@ export interface Bet {
 }
 
 /** With sheets the answers are written on paper, and shown when a category is done. Live, each one is shown at once. */
-export type Scoring = 'SHEETS' | 'LIVE'
+export const SCORINGS = ['SHEETS', 'SHEETS_AT_END', 'LIVE'] as const
+export type Scoring = (typeof SCORINGS)[number]
 
 export interface Game {
   scoring: Scoring
@@ -198,6 +245,8 @@ export interface Game {
   activeBonusIds: string[]
   tiebreaks: Tiebreak[]
   usedSpareIds: string[]
+  /** The screen the quiz has come to. */
+  position: number
   /** The opened squares of the Jeopardy board, oldest first. */
   boardTurns: BoardTurn[]
   spins: Spin[]
@@ -257,6 +306,10 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 export const api = {
   categories: () => call<string[]>('GET', '/categories'),
   hideCategory: (name: string) => call<void>('DELETE', `/categories?name=${encodeURIComponent(name)}`),
+  stock: (brief: Brief) => call<Stock>('POST', '/stock', brief),
+  duplicates: () => call<SamePair[]>('GET', '/duplicates'),
+  removeDuplicate: (id: string, keepId: string) => call<void>('DELETE', `/duplicates/${id}?keep=${keepId}`),
+  keepBoth: (id: string, otherId: string) => call<void>('POST', `/duplicates/${id}/keep-both?other=${otherId}`),
   quizzes: () => call<QuizSummary[]>('GET', '/quizzes'),
   quiz: (id: string) => call<Quiz>('GET', `/quizzes/${id}`),
   followUps: (brief: Brief) => call<FollowUp[]>('POST', '/follow-ups', brief),
@@ -267,7 +320,14 @@ export const api = {
     call<Quiz>('PUT', `/quizzes/${id}`, { title, clipSeconds, questionIds }),
   delete: (id: string) => call<void>('DELETE', `/quizzes/${id}`),
   swap: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/swap/${questionId}`),
-  start: (id: string, teams: Team[], scoring: Scoring) => call<Quiz>('POST', `/quizzes/${id}/start`, { teams, scoring }),
+  /** With `test`, the questions do not count as heard. */
+  start: (id: string, teams: Team[], scoring: Scoring, test: boolean) => call<Quiz>('POST', `/quizzes/${id}/start`, { teams, scoring, test }),
+  guests: () => call<Guests>('GET', '/guests'),
+  setGuests: (id: string, guests: string[]) => call<Quiz>('PUT', `/quizzes/${id}/guests`, { guests }),
+  evenings: () => call<Evenings>('GET', '/evenings'),
+  addEvening: (quizId: string, guests: string[]) => call<void>('POST', '/evenings', { quizId, guests }),
+  setEveningGuests: (id: string, guests: string[]) => call<void>('PUT', `/evenings/${id}`, { guests }),
+  forgetEvening: (id: string) => call<void>('DELETE', `/evenings/${id}`),
   sheetPrinted: (id: string, layout: string) => call<Quiz>('PUT', `/quizzes/${id}/printed-sheet`, { layout }),
   saveGame: (id: string, game: Game) => call<void>('PUT', `/quizzes/${id}/game`, game),
   saveBonus: (id: string, questionId: string, text: string, answer: string) =>
@@ -276,6 +336,7 @@ export const api = {
   acceptBonus: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/bonuses/${questionId}/accept`),
   refuseBonus: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/bonuses/${questionId}/refuse`),
   removeBonus: (id: string, questionId: string) => call<Quiz>('DELETE', `/quizzes/${id}/bonuses/${questionId}`),
+  setScoring: (id: string, scoring: Scoring) => call<Quiz>('PUT', `/quizzes/${id}/scoring`, { scoring }),
   setTwists: (id: string, twists: Twists) => call<Quiz>('PUT', `/quizzes/${id}/twists`, twists),
   fillSpares: (id: string) => call<Quiz>('POST', `/quizzes/${id}/spares`),
   removeSpare: (id: string, questionId: string) => call<Quiz>('DELETE', `/quizzes/${id}/spares/${questionId}`),

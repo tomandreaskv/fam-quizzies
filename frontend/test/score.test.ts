@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Game, Question, Tiebreak } from '../src/api.ts'
-import { adjust, closest, endRound, lastPlace, maxBet, setBet, spinResult, openTiebreak, parseGuess, resumeAt, scoreGuesses, setGuess, setRoundPoints, standings, toggleBonus, togglePoint, totalOf, winnerOf, withTeams } from '../src/score.ts'
+import { adjust, closest, endRound, lastPlace, maxBet, setBet, spinResult, openTiebreak, parseGuess, scoreGuesses, setGuess, setRoundPoints, standings, toggleBonus, togglePoint, totalOf, winnerOf, withTeams } from '../src/score.ts'
 
 const team = (id: string, adjustment = 0) => ({ id, name: id, adjustment })
 const game = (part: Partial<Game> = {}): Game => ({
-  scoring: 'LIVE', roundPoints: [], teams: [team('a'), team('b'), team('c')], points: [], guesses: [], activeBonusIds: [], tiebreaks: [], usedSpareIds: [], boardTurns: [], spins: [], bets: [], ...part,
+  scoring: 'LIVE', roundPoints: [], teams: [team('a'), team('b'), team('c')], points: [], guesses: [], activeBonusIds: [], tiebreaks: [], usedSpareIds: [], boardTurns: [], spins: [], bets: [], position: 0, ...part,
 })
 const duel = (teamIds: string[], outIds: string[] = []): Tiebreak => ({ mode: 'SHOWDOWN', teamIds, outIds, questionId: null })
 const order = (g: Game) => standings(g).map((p) => `${p.place}:${p.teams.map((t) => t.id).join('+')}`)
@@ -74,8 +74,6 @@ test('changing the teams keeps the points of those who stay', () => {
   const changed = withTeams(g, [team('b'), team('c'), team('d')])
   assert.deepEqual(changed.points.map((p) => p.teamId), ['c'])
   assert.deepEqual(changed.tiebreaks, [])
-  assert.equal(resumeAt(changed, ['q1', 'q2', 'q3']), 2)
-  assert.equal(resumeAt(game(), ['q1']), 0)
 })
 
 test('the wheel never takes more points than a team has', () => {

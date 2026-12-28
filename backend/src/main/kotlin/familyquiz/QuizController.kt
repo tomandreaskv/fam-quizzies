@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import java.time.Clock
+import java.time.Instant
 import java.util.UUID
 
 val DEFAULT_CATEGORIES = listOf("music", "science", "film", "norway")
@@ -42,6 +43,7 @@ class QuizController(
     private val songs: SongLibrary,
     private val spotify: SpotifyPlayer,
     private val clock: Clock,
+    private val evenings: EveningStore,
 ) {
     data class QuizSummary(val id: String, val title: String, val questions: List<Outline>)
 
@@ -53,6 +55,8 @@ class QuizController(
         val brief: Brief,
         val questions: List<QuestionView>,
         val filling: QuizMaker.AiJob?,
+        /** The AI at work on a new question, by the id of the one it replaces. */
+        val swapping: Map<String, QuizMaker.AiJob>,
         val notes: List<Note>,
         val revising: QuizMaker.AiJob?,
         val findingSongs: QuizMaker.AiJob?,
@@ -60,12 +64,24 @@ class QuizController(
         val spotifyAvailable: Boolean,
         val bonuses: List<Bonus>,
         val writingBonuses: Map<String, QuizMaker.AiJob>,
+        val scoring: Scoring,
         val twists: Twists,
         val spares: List<Question>,
         val board: BoardView?,
         val fillingBoard: QuizMaker.AiJob?,
         val printedSheet: String?,
         val game: Game?,
+        /** How many of the questions the AI has written since the quiz was made. */
+        val newFromAi: Int,
+    )
+
+    /** Two stored questions that ask nearly the same. */
+    data class SamePair(val first: PairSide, val second: PairSide)
+
+    data class PairSide(
+        val question: Question,
+        /** The names of the quizzes that use it. */
+        val usedIn: List<String>,
     )
 
     data class BoardView(val columns: List<ColumnView>)
@@ -81,6 +97,8 @@ class QuizController(
         /** How the quiz can play the song by itself. Null if it can't, or if there is no song. */
         val player: Player?,
         val spotifyTrackId: String?,
+        /** The guests who heard it another evening. */
+        val heardBy: List<String>,
         /** Whether nobody has chosen where the song should start, and the AI can suggest it. */
         val needsStart: Boolean,
     )
@@ -106,7 +124,25 @@ class QuizController(
         @field:Size(max = 200) val answer: String = "",
     )
 
-    data class StartRequest(@field:Size(max = 10) val teams: List<@Valid Team> = emptyList(), val scoring: Scoring = Scoring.SHEETS)
+    data class StartRequest(@field:Size(max = 10) val teams: List<@Valid Team> = emptyList(), val scoring: Scoring = Scoring.SHEETS, val test: Boolean = false)
+
+    data class GuestsRequest(@field:Size(max = 60) val guests: List<@NotBlank @Size(max = 40) String>)
+
+    data class EveningRequest(
+        @field:NotBlank val quizId: String,
+        @field:Size(max = 60) val guests: List<@NotBlank @Size(max = 40) String>,
+    )
+
+    /** [groups] are the latest guest lists, so the same people can be chosen again at once. */
+    data class Guests(val names: List<String>, val groups: List<GuestGroup>)
+
+    data class GuestGroup(val title: String, val guests: List<String>)
+
+    data class Evenings(val evenings: List<EveningView>, val notPlayed: List<QuizName>)
+
+    data class EveningView(val id: String, val title: String, val playedAt: Instant, val guests: List<String>, val questions: Int)
+
+    data class QuizName(val id: String, val title: String)
 
     data class BoardRequest(
         @field:Size(min = 2, max = 6) val categories: List<@NotBlank @Size(max = 40) String>,
@@ -116,6 +152,8 @@ class QuizController(
     )
 
     data class BetRequest(val bet: Boolean)
+
+    data class ScoringRequest(val scoring: Scoring)
 
     data class PrintedRequest(@field:NotBlank @field:Size(max = 10000) val layout: String)
 
@@ -146,9 +184,71 @@ class QuizController(
         questions.hideCategory(name)
     }
 
+    @GetMapping("/guests")
+    fun guests(): Guests {
+        val used = quizzes.all().map { GuestGroup(it.brief.title, it.brief.guests) } + evenings.all().map { GuestGroup(it.title, it.guests) }
+        return Guests(maker.guestNames(), used.filter { it.guests.size > 1 }.distinctBy { it.guests.toSet() }.take(3))
+    }
+
+    @PutMapping("/quizzes/{id}/guests")
+    fun setGuests(@PathVariable id: String, @Valid @RequestBody body: GuestsRequest) = view(maker.setGuests(id, body.guests))
+
+    /** The evenings, and the quizzes that have none yet. */
+    @GetMapping("/evenings")
+    fun evenings(): Evenings {
+        val all = evenings.all()
+        return Evenings(
+            all.map { EveningView(it.id, it.title, it.playedAt, it.guests, it.questionIds.size) },
+            quizzes.all().filter { quiz -> all.none { it.quizId == quiz.id } }.map { QuizName(it.id, it.brief.title) },
+        )
+    }
+
+    @PostMapping("/evenings")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun addEvening(@Valid @RequestBody body: EveningRequest) {
+        found(maker.addEvening(body.quizId, body.guests))
+    }
+
+    @PutMapping("/evenings/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun setEveningGuests(@PathVariable id: String, @Valid @RequestBody body: GuestsRequest) {
+        found(maker.setEveningGuests(id, body.guests))
+    }
+
+    /** It was only a test, so the questions count as not heard. */
+    @DeleteMapping("/evenings/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun forgetEvening(@PathVariable id: String) = maker.forgetEvening(id)
+
+    /** Not validated, because it is asked for while the quizmaster is still filling in the form. */
+    @PostMapping("/stock")
+    fun stock(@RequestBody brief: Brief) =
+        if (brief.types.isEmpty()) QuizMaker.Stock(emptyList(), 0) else maker.stock(brief.copy(count = brief.count.coerceIn(0, 30)))
+
+    @GetMapping("/duplicates")
+    fun duplicates(): List<SamePair> {
+        val all = quizzes.all()
+        fun side(q: Question) = PairSide(q, all.filter { q.id in it.usedIds() }.map { it.brief.title })
+        return questions.samePairs().map { (first, second) -> SamePair(side(first), side(second)) }
+    }
+
+    /** Refused while a quiz uses the question, so nothing disappears from a saved quiz. */
+    @DeleteMapping("/duplicates/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun removeDuplicate(@PathVariable id: String, @RequestParam keep: String) {
+        found(questions.find(id))
+        found(questions.find(keep))
+        if (id == keep || quizzes.all().any { id in it.usedIds() }) throw ResponseStatusException(HttpStatus.CONFLICT)
+        questions.removeSame(id, keep)
+    }
+
+    @PostMapping("/duplicates/{id}/keep-both")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun keepBoth(@PathVariable id: String, @RequestParam other: String) = questions.keepBoth(id, other)
+
     @GetMapping("/quizzes")
     fun list() = quizzes.all().map {
-        val outline = questions.findUsable(it.questionIds).map { q -> Outline(q.id, q.type, q.category, q.music) }
+        val outline = questions.findUsable(it.questionIds).map(it::themed).map { q -> Outline(q.id, q.type, q.category, q.music) }
         QuizSummary(it.id, it.brief.title, outline)
     }
 
@@ -176,12 +276,16 @@ class QuizController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun delete(@PathVariable id: String) = quizzes.delete(id)
 
+    /** Returns at once, like filling with AI. A stored question is in place already. */
     @PostMapping("/quizzes/{id}/swap/{questionId}")
-    fun swap(@PathVariable id: String, @PathVariable questionId: String) = view(maker.swap(id, questionId))
+    fun swap(@PathVariable id: String, @PathVariable questionId: String) = view(maker.startSwap(id, questionId))
 
     /** Starts from the beginning, and marks the questions as played, so they are not suggested again soon. */
     @PostMapping("/quizzes/{id}/start")
-    fun start(@PathVariable id: String, @Valid @RequestBody body: StartRequest) = view(maker.start(id, body.teams, body.scoring))
+    fun start(@PathVariable id: String, @Valid @RequestBody body: StartRequest) = view(maker.start(id, body.teams, body.scoring, body.test))
+
+    @PutMapping("/quizzes/{id}/scoring")
+    fun setScoring(@PathVariable id: String, @RequestBody body: ScoringRequest) = view(maker.setScoring(id, body.scoring))
 
     @PutMapping("/quizzes/{id}/twists")
     fun setTwists(@PathVariable id: String, @Valid @RequestBody twists: Twists) = view(maker.setTwists(id, twists))
@@ -235,7 +339,7 @@ class QuizController(
     fun fillBoardWithAi(@PathVariable id: String) = view(boards.startFillWithAi(id))
 
     @PostMapping("/quizzes/{id}/board/swap/{questionId}")
-    fun swapOnBoard(@PathVariable id: String, @PathVariable questionId: String) = view(boards.swap(id, questionId))
+    fun swapOnBoard(@PathVariable id: String, @PathVariable questionId: String) = view(boards.startSwap(id, questionId))
 
     @PutMapping("/quizzes/{id}/board/bets/{questionId}")
     fun setBet(@PathVariable id: String, @PathVariable questionId: String, @RequestBody body: BetRequest) =
@@ -343,26 +447,29 @@ class QuizController(
     }
 
     private fun view(quiz: Quiz?): QuizView = found(quiz).let {
-        val usable = questions.findUsable(it.questionIds)
+        val usable = questions.findUsable(it.questionIds).map(it::themed)
+        val heard = evenings.heardBy(it.brief.guests, exceptId = maker.currentEvening(it)?.id)
+        fun view(q: Question) = view(q, heard[q.id].orEmpty())
         val notes = it.notes.filter { note -> usable.any { q -> q.id == note.questionId } }
         QuizView(
-            it.id, it.brief, usable.map(::view), maker.filling(it.id), notes, maker.revising(it.id),
+            it.id, it.brief, usable.map(::view), maker.filling(it.id), maker.swapping(it.id) + boards.swapping(it.id), notes, maker.revising(it.id),
             maker.findingSongs(it.id), spotify.available,
-            it.bonuses, maker.writingBonuses(it.id), it.twists, questions.findUsable(it.spareIds), it.board?.let(::view),
+            it.bonuses, maker.writingBonuses(it.id), it.scoring, it.twists, questions.findUsable(it.spareIds), it.board?.let { board -> view(board, ::view) },
             boards.filling(it.id), it.printedSheet, it.game,
+            usable.count(it::isNew),
         )
     }
 
-    private fun view(board: Board): BoardView {
+    private fun view(board: Board, view: (Question) -> QuestionView): BoardView {
         val usable = questions.findUsable(board.questionIds).associateBy { it.id }
         return BoardView(
             board.columns.map { column ->
-                ColumnView(column.category, column.squares.map { SquareView(usable[it.questionId]?.let(::view), it.bet) })
+                ColumnView(column.category, column.squares.map { SquareView(usable[it.questionId]?.copy(category = column.category)?.let(view), it.bet) })
             },
         )
     }
 
-    private fun view(q: Question): QuestionView {
+    private fun view(q: Question, heardBy: List<String>): QuestionView {
         val trackId = q.music?.let(songs::trackId)
         val player = when {
             q.music?.let(audio::find) != null -> Player.FILE
@@ -370,7 +477,7 @@ class QuizController(
             else -> null
         }
         val shown = q.copy(music = q.music?.let { it.copy(startSeconds = songs.startSeconds(it)) })
-        return QuestionView(shown, player, trackId, songs.needsStart(q))
+        return QuestionView(shown, player, trackId, heardBy, songs.needsStart(q))
     }
 
     private fun <T : Any> found(value: T?): T = value ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)

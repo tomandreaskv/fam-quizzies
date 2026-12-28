@@ -5,9 +5,9 @@ import { Summary } from './Editor'
 import { kindOf } from './kind'
 import { Listen } from './Listen'
 import { Songs } from './Songs'
-import { Status } from './Status'
+import { AiStatus, Progress, Replaced, Status, useReplaced } from './Status'
 import { categoryName, useTexts } from './texts'
-import { useTask } from './useTask'
+import { useTask, type TaskStatus } from './useTask'
 
 const POLL_MS = 2000
 const MIN_CATEGORIES = 2
@@ -16,11 +16,16 @@ const MAX_CATEGORIES = 6
 /** Where the quizmaster makes the Jeopardy board and looks over its questions. */
 export function BoardEditor({ id }: { id: string }) {
   const t = useTexts()
-  const { busy, problem, run } = useTask()
+  const { busy, problem, run, statusAt } = useTask()
   const [quiz, setQuiz] = useState<Quiz | null>(null)
   const [remaking, setRemaking] = useState(false)
   const filling = quiz?.fillingBoard?.running ?? false
-  const working = filling || (quiz?.findingSongs?.running ?? false)
+  const swapping = Object.values(quiz?.swapping ?? {}).some((job) => job.running)
+  const working = filling || swapping || (quiz?.findingSongs?.running ?? false)
+
+  const replaced = useReplaced(
+    quiz, quiz?.board?.columns.flatMap((c) => c.squares.map((s) => s.question?.question ?? null)) ?? [],
+  )
 
   useEffect(() => {
     run(t.loading, async () => setQuiz(await api.quiz(id)))
@@ -38,11 +43,13 @@ export function BoardEditor({ id }: { id: string }) {
 
   const { board } = quiz
   const locked = !!busy || filling
-  const change = (label: string, work: () => Promise<Quiz>) =>
+  const isLocked = (questionId: string) => locked || (quiz.swapping[questionId]?.running ?? false)
+  /** `at` is where on the screen to show how it goes. */
+  const change = (at: string, work: () => Promise<Quiz>, label = t.saving) =>
     run(label, async () => {
       setQuiz(await work())
       setRemaking(false)
-    })
+    }, at)
   const squares = board?.columns.flatMap((c) => c.squares) ?? []
   const missing = squares.filter((s) => !s.question).length
   const songs = squares.flatMap((s) => (s.question?.question.music ? [s.question] : []))
@@ -56,30 +63,31 @@ export function BoardEditor({ id }: { id: string }) {
           <div className="row">
             <a className="button big" href={`#/quiz/${id}`}>{t.board.toQuiz}</a>
             {board && !remaking && <button className="big" disabled={locked} onClick={() => setRemaking(true)}>{t.board.remake}</button>}
-            {board && <button className="link" disabled={locked} onClick={() => change(t.working, () => api.removeBoard(id))}>{t.board.remove}</button>}
+            {board && <button className="link" disabled={locked} onClick={() => change('', () => api.removeBoard(id))}>{t.board.remove}</button>}
           </div>
-          <Status busy={busy} problem={problem} />
+          <Status {...statusAt('')} />
         </div>
       </section>
 
       {!board || remaking ? (
-        <BoardForm quiz={quiz} busy={locked} onCancel={board ? () => setRemaking(false) : undefined} onMake={(...wanted) => change(t.working, () => api.makeBoard(id, ...wanted))} />
+        <BoardForm quiz={quiz} busy={locked} onCancel={board ? () => setRemaking(false) : undefined} status={statusAt('make')} onMake={(...wanted) => change('make', () => api.makeBoard(id, ...wanted), t.working)} />
       ) : (
         <section className="page">
-          {filling && (
-            <div className="notice" role="status">
-              <p>{t.filling(squares.length - missing, squares.length)}</p>
-              <progress value={squares.length - missing} max={squares.length} aria-hidden />
-              <p className="soft">{t.fillingHelp}</p>
-            </div>
-          )}
+          <Progress
+            job={quiz.fillingBoard}
+            text={t.filling(squares.length - missing, squares.length)}
+            done={t.filled(squares.length - missing)}
+            have={squares.length - missing}
+            want={squares.length}
+          />
           {!filling && missing > 0 && (
             <div className="notice">
               {quiz.fillingBoard?.problem && <p className="error" role="alert">{t.problem[quiz.fillingBoard.problem]}</p>}
               <p>{t.board.missing(missing)}</p>
               <div className="row">
-                <button disabled={locked} onClick={() => change(t.working, () => api.fillBoardWithAi(id))}>{t.fillWithAi}</button>
+                <button disabled={locked} onClick={() => change('fill', () => api.fillBoardWithAi(id), t.working)}>{t.fillWithAi}</button>
               </div>
+              <Status {...statusAt('fill')} />
             </div>
           )}
           {board.columns.map(({ category, squares }) => (
@@ -91,22 +99,28 @@ export function BoardEditor({ id }: { id: string }) {
                     <div className={`position kind-${item ? kindOf(item.question) : 'closest'}`} title={t.board.worth(row + 1)}>{row + 1}</div>
                     {item ? (
                       <>
-                        <Summary question={item.question} />
+                        <Summary question={item.question} heardBy={item.heardBy} />
                         <div className="tools">
                           <Listen question={item.question} player={item.player} spotifyTrackId={item.spotifyTrackId} clipSeconds={quiz.brief.clipSeconds} />
                           <label className="pill" title={t.board.betSquareHelp}>
-                            <input type="checkbox" checked={bet} disabled={locked} onChange={() => change(t.working, () => api.setBet(id, item.question.id, !bet))} />
+                            <input type="checkbox" checked={bet} disabled={isLocked(item.question.id)} onChange={() => change(item.question.id, () => api.setBet(id, item.question.id, !bet))} />
                             {t.board.betSquare}
                           </label>
-                          <button disabled={locked} onClick={() => change(t.swapping, () => api.swapOnBoard(id, item.question.id))}>{t.swap}</button>
+                          <button disabled={isLocked(item.question.id)} onClick={() => change(`swap-${item.question.id}`, () => api.swapOnBoard(id, item.question.id), t.swapping)}>{t.swap}</button>
                           <button
                             className="link"
                             title={t.wrongHelp}
-                            disabled={locked}
-                            onClick={() => change(t.working, async () => { await api.reject(item.question.id); return api.fillBoardFromStore(id) })}
+                            disabled={isLocked(item.question.id)}
+                            onClick={() => change(item.question.id, async () => { await api.reject(item.question.id); return api.fillBoardFromStore(id) })}
                           >
                             {t.wrong}
                           </button>
+                        </div>
+                        <div className="question-status">
+                          {!quiz.swapping[item.question.id]?.running && <Replaced old={replaced[item.question.id]} />}
+                          <AiStatus job={quiz.swapping[item.question.id]} text={t.swapping} />
+                          <Status {...statusAt(`swap-${item.question.id}`)} done={false} />
+                          <Status {...statusAt(item.question.id)} />
                         </div>
                       </>
                     ) : <p className="soft">{t.board.noQuestion}</p>}
@@ -122,17 +136,19 @@ export function BoardEditor({ id }: { id: string }) {
         <Songs
           quiz={{ ...quiz, questions: songs }}
           locked={locked}
-          onClipSeconds={(seconds) => change(t.working, () => api.arrange(id, quiz.brief.title, seconds, quiz.questions.map((q) => q.question.id)))}
-          onChange={(work) => change(t.working, work)}
+          onClipSeconds={(seconds) => change('clip', () => api.arrange(id, quiz.brief.title, seconds, quiz.questions.map((q) => q.question.id)))}
+          statusAt={statusAt}
+          onChange={change}
         />
       )}
     </main>
   )
 }
 
-function BoardForm({ quiz, busy, onMake, onCancel }: {
+function BoardForm({ quiz, busy, status, onMake, onCancel }: {
   quiz: Quiz
   busy: boolean
+  status: TaskStatus
   onMake: (categories: string[], rows: number, bets: number) => void
   onCancel?: () => void
 }) {
@@ -200,6 +216,7 @@ function BoardForm({ quiz, busy, onMake, onCancel }: {
         <button className="primary big" disabled={busy || !enough}>{t.board.make(categories.length * Number(rows))}</button>
         {onCancel && <button type="button" className="link" onClick={onCancel}>{t.cancel}</button>}
       </div>
+      <Status {...status} />
     </form>
   )
 }

@@ -22,6 +22,9 @@ class SpotifyException(val problem: SpotifyProblem) : RuntimeException(problem.n
 class SpotifyPlayer(@Value("\${quiz.osascript:/usr/bin/osascript}") private val osascript: Path) {
     data class Playing(val artist: String, val title: String, val positionSeconds: Double, val lengthSeconds: Double)
 
+    /** [appInFront] is the bundle id of the app that was in front before the song started. */
+    private data class Started(val playing: Playing, val appInFront: String?)
+
     private val log = LoggerFactory.getLogger(javaClass)
     private val script = ClassPathResource("spotify.js").getContentAsString(Charsets.UTF_8)
 
@@ -29,18 +32,32 @@ class SpotifyPlayer(@Value("\${quiz.osascript:/usr/bin/osascript}") private val 
     val available = Files.isExecutable(osascript)
 
     /** Returns what Spotify says it is playing, once it has started. */
-    fun play(trackId: String, startSeconds: Int): Playing =
-        fileJson.readValue<Playing>(run("play", trackId, "$startSeconds"))
-            .also { log.info("Spotify plays track {} from second {}", trackId, startSeconds) }
+    fun play(trackId: String, startSeconds: Int): Playing {
+        val started = fileJson.readValue<Started>(run("play", trackId, "$startSeconds"))
+        log.info("Spotify plays track {} from second {}. In front before it: {}", trackId, startSeconds, started.appInFront)
+        started.appInFront?.let(::guard)
+        return started.playing
+    }
+
+    /** Spotify can come to the front a little after the song has started. This runs beside the countdown. */
+    private fun guard(app: String) {
+        Thread.startVirtualThread {
+            runCatching { execute("guard", app) }
+                .onSuccess { log.info(it) }
+                .onFailure { log.warn("Could not keep Spotify in the background: {}", it.message) }
+        }
+    }
 
     fun pause() {
         run("pause")
         log.info("Spotify is paused")
     }
 
-    /** The values are arguments to a fixed script, never part of its text. */
     @Synchronized
-    private fun run(vararg args: String): String {
+    private fun run(vararg args: String): String = execute(*args)
+
+    /** The values are arguments to a fixed script, never part of its text. */
+    private fun execute(vararg args: String): String {
         if (!available) throw SpotifyException(SpotifyProblem.SPOTIFY_MISSING)
         val output = Files.createTempFile("familyquiz", ".txt")
         try {

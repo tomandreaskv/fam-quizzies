@@ -158,7 +158,7 @@ export function adjust(game: Game, teamId: string, by: number): Game {
 }
 
 export function hasStarted(game: Game): boolean {
-  return game.points.length > 0 || game.roundPoints.length > 0 || game.spins.length > 0 || game.bets.length > 0 || game.guesses.length > 0 || game.tiebreaks.length > 0 || game.boardTurns.length > 0 || game.teams.some((t) => t.adjustment !== 0)
+  return game.position > 0 || game.points.length > 0 || game.roundPoints.length > 0 || game.spins.length > 0 || game.bets.length > 0 || game.guesses.length > 0 || game.tiebreaks.length > 0 || game.boardTurns.length > 0 || game.teams.some((t) => t.adjustment !== 0)
 }
 
 /** Changes who is playing in the middle of a quiz. Those who stay keep their points. */
@@ -175,11 +175,6 @@ export function withTeams(game: Game, teams: Team[]): Game {
     spins: game.spins.map((s) => ({ ...s, changes: s.changes.filter((c) => has(c.teamId)) })).filter((s) => s.changes.length > 0),
     tiebreaks: game.tiebreaks.filter((b) => b.teamIds.every(has)),
   }
-}
-
-/** The question after the last one that gave points. */
-export function resumeAt(game: Game, questionIds: string[]): number {
-  return Math.max(-1, ...game.points.map((p) => questionIds.indexOf(p.questionId))) + 1
 }
 
 export function stillIn(tiebreak: Tiebreak): string[] {
