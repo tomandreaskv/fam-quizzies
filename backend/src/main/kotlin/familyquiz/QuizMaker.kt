@@ -580,8 +580,25 @@ class QuizMaker(
             )
         }
 
-    fun append(id: String, added: List<Question>): Quiz? =
-        quizzes.update(id) { it.withThemes(added).copy(questionIds = (it.questionIds + added.map(Question::id)).distinct()) }
+    /** Each question goes last in its category. A category that is new to the quiz gets the place it has in the brief. */
+    fun append(id: String, added: List<Question>): Quiz? = quizzes.update(id) { old ->
+        val quiz = old.withThemes(added)
+        val categories = questions.findUsable(old.questionIds).associate { it.id to quiz.themed(it).category }.toMutableMap()
+        val ids = old.questionIds.toMutableList()
+        for (q in added.filter { it.id !in old.questionIds }.distinctBy { it.id }) {
+            val place = quiz.brief.categories.indexOf(q.category)
+            val before = ids.indexOfLast { categories[it] == q.category }.takeIf { it >= 0 }
+                ?: ids.indexOfLast { quiz.brief.categories.indexOf(categories[it]) in 0..<place }.takeIf { it >= 0 }
+            val at = when {
+                before != null -> before + 1
+                place >= 0 -> ids.indexOfFirst { quiz.brief.categories.indexOf(categories[it]) > place }.takeIf { it >= 0 } ?: ids.size
+                else -> ids.size
+            }
+            ids.add(at, q.id)
+            categories[q.id] = q.category
+        }
+        quiz.copy(questionIds = ids)
+    }
 
     /** Remembers the category of each question in this quiz, if it is stored under another. */
     private fun Quiz.withThemes(added: List<Question>) = copy(
