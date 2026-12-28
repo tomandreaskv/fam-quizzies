@@ -1,44 +1,44 @@
-interface Props<T extends string | number> {
+import type { ReactNode } from 'react'
+
+interface Shared<T extends string> {
   label: string
-  value: T
   options: { value: T; text: string }[]
-  onChange: (value: T) => void
+  /** Shown after the options. */
+  children?: ReactNode
 }
 
-/** A row of radio buttons drawn as one bar. */
-export function Choice<T extends string | number>({ label, value, options, onChange }: Props<T>) {
+export function Choice<T extends string>({ label, value, options, onChange, children }: Shared<T> & {
+  value: T
+  onChange: (value: T) => void
+}) {
   return (
-    <fieldset className="choice">
+    <fieldset>
       <legend>{label}</legend>
-      <div>
+      <div className="pills">
         {options.map((o) => (
-          <label key={o.value} className={o.value === value ? 'on' : ''}>
+          <label key={o.value} className="pill">
             <input type="radio" name={label} checked={o.value === value} onChange={() => onChange(o.value)} />
             {o.text}
           </label>
         ))}
+        {children}
       </div>
     </fieldset>
   )
 }
 
-interface MultiProps<T extends string> {
-  label: string
+export function MultiChoice<T extends string>({ label, values, options, onChange, children }: Shared<T> & {
   values: T[]
-  options: { value: T; text: string }[]
   onChange: (values: T[]) => void
-}
-
-/** Like Choice, but with checkboxes. */
-export function MultiChoice<T extends string>({ label, values, options, onChange }: MultiProps<T>) {
+}) {
   return (
-    <fieldset className="choice">
+    <fieldset>
       <legend>{label}</legend>
-      <div>
+      <div className="pills">
         {options.map((o) => {
           const on = values.includes(o.value)
           return (
-            <label key={o.value} className={on ? 'on' : ''}>
+            <label key={o.value} className="pill">
               <input
                 type="checkbox"
                 checked={on}
@@ -48,6 +48,7 @@ export function MultiChoice<T extends string>({ label, values, options, onChange
             </label>
           )
         })}
+        {children}
       </div>
     </fieldset>
   )

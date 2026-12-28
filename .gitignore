@@ -1,4 +1,7 @@
 target/
+build/
+.gradle/
+.kotlin/
 node_modules/
 backend/src/main/resources/static/
 # The family's own questions and quizzes stay on this computer.

@@ -13,14 +13,14 @@ export function Sources({ question }: { question: Question }) {
   const t = useTexts()
   if (question.audit.sources.length === 0) return null
   return (
-    <p className="soft">
+    <>
       {t.checkedAgainst}{' '}
       {question.audit.sources.map((url, i) => (
         <span key={url}>
           {i > 0 && ', '}
           <a href={url} target="_blank" rel="noreferrer">{new URL(url).hostname.replace(/^www\./, '')}</a>
         </span>
-      ))}
-    </p>
+      ))}.
+    </>
   )
 }

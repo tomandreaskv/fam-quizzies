@@ -40,7 +40,10 @@ class QuizController(
     private val audio: AudioLibrary,
     private val clock: Clock,
 ) {
-    data class QuizSummary(val id: String, val title: String, val occasion: String, val questions: Int)
+    data class QuizSummary(val id: String, val title: String, val questions: List<Outline>)
+
+    /** Just enough to draw a question in the list of quizzes. */
+    data class Outline(val id: String, val type: QuestionType, val category: String, val music: Music?)
 
     data class QuizView(
         val id: String,
@@ -80,7 +83,8 @@ class QuizController(
 
     @GetMapping("/quizzes")
     fun list() = quizzes.all().map {
-        QuizSummary(it.id, it.brief.title, it.brief.occasion, questions.findUsable(it.questionIds).size)
+        val outline = questions.findUsable(it.questionIds).map { q -> Outline(q.id, q.type, q.category, q.music) }
+        QuizSummary(it.id, it.brief.title, outline)
     }
 
     @GetMapping("/quizzes/{id}")

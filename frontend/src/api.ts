@@ -50,8 +50,7 @@ export interface Question {
 export interface QuizSummary {
   id: string
   title: string
-  occasion: string
-  questions: number
+  questions: Pick<Question, 'id' | 'type' | 'category' | 'music'>[]
 }
 
 export interface Quiz {

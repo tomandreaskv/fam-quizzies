@@ -81,13 +81,17 @@ export function QuestionForm({ question, brief, busy, onSave, onCancel }: Props)
 
   return (
     <form
+      className="question-form"
       onSubmit={(e) => {
         e.preventDefault()
         if (ready) save()
       }}
     >
-      <p className="soft">{question && !question.personal ? t.editCopy : t.familyPrivacy}</p>
-      {!question && <Templates brief={brief} onPick={pick} />}
+      {question ? (
+        <p className="soft">{question.personal ? t.familyPrivacy : t.editCopy}</p>
+      ) : (
+        <Templates brief={brief} onPick={pick} />
+      )}
       <Choice
         label={t.types}
         value={form.type}
@@ -96,7 +100,7 @@ export function QuestionForm({ question, brief, busy, onSave, onCancel }: Props)
       />
       <div className="field">
         <label htmlFor="q-text">{form.type === 'TRUE_FALSE' ? t.statementText : t.questionText}</label>
-        <textarea id="q-text" ref={text} rows={2} maxLength={500} value={form.text} onChange={(e) => change({ text: e.target.value })} />
+        <textarea id="q-text" className="question-text" ref={text} rows={2} maxLength={500} value={form.text} onChange={(e) => change({ text: e.target.value })} />
         {blanks > 0 && <p className="soft" role="status">{t.blanksLeft(blanks)}</p>}
       </div>
       {form.type === 'TRUE_FALSE' ? (
@@ -119,20 +123,19 @@ export function QuestionForm({ question, brief, busy, onSave, onCancel }: Props)
         </div>
       )}
       {form.type === 'MULTIPLE_CHOICE' && (
-        <fieldset className="choice">
-          <legend>{t.wrongAnswers}</legend>
-          <div>
-            {form.wrong.map((value, i) => (
+        <div className="two">
+          {form.wrong.map((value, i) => (
+            <div className="field" key={i}>
+              <label htmlFor={`q-wrong-${i}`}>{t.wrongAnswer} {i + 1}</label>
               <input
-                key={i}
-                aria-label={`${t.wrongAnswers} ${i + 1}`}
+                id={`q-wrong-${i}`}
                 maxLength={200}
                 value={value}
                 onChange={(e) => change({ wrong: form.wrong.map((w, j) => (j === i ? e.target.value : w)) })}
               />
-            ))}
-          </div>
-        </fieldset>
+            </div>
+          ))}
+        </div>
       )}
       {form.type === 'CLOSEST_NUMBER' && (
         <div className="field">
@@ -155,8 +158,8 @@ export function QuestionForm({ question, brief, busy, onSave, onCancel }: Props)
         </div>
       </div>
       <div className="row">
-        <button className="primary" disabled={!ready}>{t.save}</button>
-        <button type="button" onClick={onCancel}>{t.cancel}</button>
+        <button className="primary big" disabled={!ready}>{t.save}</button>
+        <button type="button" className="link" onClick={onCancel}>{t.cancel}</button>
       </div>
     </form>
   )
@@ -182,22 +185,22 @@ function Templates({ brief, onPick }: { brief: Brief; onPick: (template: FamilyT
     })
 
   return (
-    <div className="templates">
-      <p>{t.templates}</p>
-      <div className="chips">
+    <fieldset>
+      <legend>{t.templates}</legend>
+      <div className="pills">
         {templates.slice(from, from + TEMPLATES_AT_ONCE).map((template) => (
-          <button type="button" className="chip" key={template.id} onClick={() => onPick(template)}>{template.text}</button>
+          <button type="button" className="template" key={template.id} onClick={() => onPick(template)}>{template.text}</button>
         ))}
       </div>
       <div className="row">
         {templates.length > TEMPLATES_AT_ONCE && (
-          <button type="button" className="quiet" onClick={() => setFrom(from + TEMPLATES_AT_ONCE < templates.length ? from + TEMPLATES_AT_ONCE : 0)}>
+          <button type="button" className="link" onClick={() => setFrom(from + TEMPLATES_AT_ONCE < templates.length ? from + TEMPLATES_AT_ONCE : 0)}>
             {t.otherTemplates}
           </button>
         )}
-        <button type="button" className="quiet" disabled={!!busy} onClick={suggestMore}>{t.aiTemplates}</button>
+        <button type="button" className="link" disabled={!!busy} onClick={suggestMore}>{t.aiTemplates}</button>
       </div>
       <Status busy={busy} problem={problem} />
-    </div>
+    </fieldset>
   )
 }

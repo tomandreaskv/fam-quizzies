@@ -9,7 +9,7 @@ are in Norwegian by default, and also available in English.
 4. You reorder, swap, edit or remove questions, and add your own about the family.
 5. Play the saved quiz. This needs no AI.
 
-The backend is Kotlin with Spring Boot, and the frontend is React with TypeScript.
+The backend is Kotlin with Spring Boot, built with Gradle, and the frontend is React with TypeScript.
 
 ## Run it
 
@@ -22,7 +22,7 @@ For the AI, copy `backend/.env.example` to `backend/.env` and write your key aft
 ```sh
 cp backend/.env.example backend/.env   # Windows: copy backend\.env.example backend\.env
 cd frontend && npm install && npm run build
-cd ../backend && ./mvnw spring-boot:run   # Windows: mvnw.cmd spring-boot:run
+cd ../backend && ./gradlew bootRun   # Windows: gradlew.bat bootRun
 ```
 
 Open http://127.0.0.1:8080. Without a key you can still make quizzes from the stored questions.
@@ -30,7 +30,7 @@ Open http://127.0.0.1:8080. Without a key you can still make quizzes from the st
 Only the backend talks to the AI, so the key never reaches the browser. Claude Opus 5.6 needs 30-day data retention on
 the Anthropic account. Each new question uses up to three web searches, which cost extra.
 
-While you work on the frontend, keep the backend running and use `npm run dev`. Run the tests with `./mvnw test`.
+While you work on the frontend, keep the backend running and use `npm run dev`. Run the tests with `./gradlew test`.
 
 ## How an answer is checked
 
@@ -103,9 +103,10 @@ Git ignores the whole folder.
 Put your own files in `backend/data/audio`, named `Artist - Title.mp3` (m4a, ogg, wav and flac work too). The quiz stops
 them by itself after the number of seconds you choose.
 
-For other songs, a button searches in Spotify and the quiz counts down. You press play and pause in Spotify. The quiz does
-not control Spotify, because the [Spotify Developer Policy](https://developer.spotify.com/policy) says "Do not create a
-game, including trivia quizzes".
+For other songs, play them from your own phone, because Spotify on the TV would show everyone the title. The editor lists the
+songs with links that search in Spotify. Copy the list and send it to yourself. The quiz then only counts down. It does not
+control Spotify, because the [Spotify Developer Policy](https://developer.spotify.com/policy) says "Do not create a game,
+including trivia quizzes".
 
 ## Limits of this version
 

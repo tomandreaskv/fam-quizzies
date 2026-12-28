@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Language } from './api'
 import { Create } from './Create'
 import { Editor } from './Editor'
+import { FamilyQuestion } from './FamilyQuestion'
 import { Home } from './Home'
 import { Play } from './Play'
 import { LanguageContext, TEXTS } from './texts'
@@ -35,22 +36,25 @@ export function App() {
     document.title = t.appName
   }, [language, t])
 
+  // The play screens fill the whole TV, without the menu.
+  if (screen === 'quiz' && action === 'play') {
+    return (
+      <LanguageContext value={language}>
+        <Play key={id} id={id} index={Number(position) || 0} />
+      </LanguageContext>
+    )
+  }
+  const other = language === 'nb' ? 'en' : 'nb'
   return (
     <LanguageContext value={language}>
-      <div className="page">
-        <header>
-          <a className="logo" href="#/">{t.appName}</a>
-          <button className="quiet" lang={language === 'nb' ? 'en' : 'nb'} onClick={() => setLanguage(language === 'nb' ? 'en' : 'nb')}>
-            {language === 'nb' ? 'English' : 'Norsk'}
-          </button>
-        </header>
-        <main>
-          {screen === 'new' ? <Create />
-            : screen === 'quiz' && action === 'play' ? <Play key={id} id={id} index={Number(position) || 0} />
-            : screen === 'quiz' && id ? <Editor key={id} id={id} />
-            : <Home />}
-        </main>
-      </div>
+      <header className="top">
+        <a href="#/">{t.appName}</a>
+        <button className="link" lang={other} onClick={() => setLanguage(other)}>{other === 'en' ? 'English' : 'Norsk'}</button>
+      </header>
+      {screen === 'new' ? <Create />
+        : screen === 'quiz' && action === 'family' ? <FamilyQuestion key={id} id={id} />
+        : screen === 'quiz' && id ? <Editor key={id} id={id} />
+        : <Home />}
     </LanguageContext>
   )
 }
