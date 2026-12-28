@@ -370,6 +370,20 @@ input.number { width: 130px; font-weight: 700; }
 .write.extra { flex: 0 0 42%; margin-left: auto; }
 .sheet footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 10px 20px; background: var(--ink); color: #fff; font-size: 17px; }
 .sheet .sheet-points { flex: none; width: 190px; padding: 7px 16px; border-radius: 12px; background: #fff; color: var(--ink); font-size: 20px; font-weight: 700; }
+/* One sheet for the whole quiz. The heights are also in pagesOf, which divides it into pages. */
+.whole header { height: 64px; padding-block: 8px; background: var(--ink); color: #fff; }
+.whole h3 { display: flex; align-items: center; gap: 12px; height: 40px; margin: 0; padding: 0 20px; font-size: 22px; break-inside: avoid; break-after: avoid; }
+.whole h3 .icon { width: 24px; height: 24px; }
+.whole h3 > span:not(.part-points) { flex: 1; }
+.part-points { width: 150px; height: 30px; padding: 3px 12px; border-radius: 9px; background: #fff; color: var(--ink); font-size: 17px; }
+.whole ol { padding-block: 0; }
+.whole li { min-height: 34px; padding: 0; border-width: 1px; }
+.whole:not(.key) li { height: 34px; white-space: nowrap; }
+.whole.key li { padding: 5px 0; }
+.whole .sheet-number { width: 32px; height: 28px; border-radius: 8px; font-size: 18px; }
+.whole .answer-field { gap: 8px; }
+.whole .circle { min-width: 42px; height: 28px; padding: 0 10px; border-radius: 8px; font-size: 17px; }
+.whole footer { height: 38px; padding-block: 0; }
 @media screen { .extra-copy { display: none; } }
 .scoring-help { margin-top: 12px; }
 @media print {
@@ -377,6 +391,8 @@ input.number { width: 130px; font-weight: 700; }
   body:has(.sheet) .top, .sheets-intro { display: none; }
   .sheets-page { padding: 0; }
   .sheet { max-width: none !important; margin: 0 0 9mm; break-inside: avoid; }
+  .sheet.whole { margin: 0; break-after: page; }
+  .sheet.whole.key { break-inside: auto; overflow: visible; }
 }
 
 /* The wheel, and the final where the teams bet */

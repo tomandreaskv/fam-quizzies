@@ -135,6 +135,9 @@ Choose when the answers come, in the editor or when you write the teams. The dre
   time. There are no standings along the way, so nothing can come between the categories.
 - **No sheets, after each question.** The answer comes at once, and you press the ones who were right.
 
+When the answers come at the very end, you can print one sheet per category or one sheet for the whole quiz. The answer key has
+the same layout.
+
 Printing the sheets puts the questions in order by category. If the quiz changes afterwards, you are told to print again.
 The standings are saved as you go, so a reload loses nothing.
 

@@ -1,4 +1,4 @@
-import type { Bonus, Interlude, Question, Quiz } from './api'
+import type { Bonus, Interlude, Question, Quiz, Scoring } from './api'
 
 /** One category, played from start to end and written on one answer sheet. */
 export interface QuizRound {
@@ -111,10 +111,60 @@ export function interludeAfter(quiz: Quiz, category: string): Interlude | null {
   return (possible.includes(category) && quiz.twists.interludes.find((i) => i.afterCategory === category)) || null
 }
 
+/** One sheet for each category, or one for the whole quiz. */
+export const SHEET_KINDS = ['CATEGORY', 'WHOLE'] as const
+export type SheetKind = (typeof SHEET_KINDS)[number]
+
+/** A category on a page of the sheet for the whole quiz. */
+export interface PagePart {
+  round: QuizRound
+  /** False when the category goes on on the next page. */
+  complete: boolean
+}
+
+/** In CSS pixels on an A4 page, between the top and the bottom of the sheet, with some room for printers with wide margins. The styles for .whole use the same numbers. */
+const PAGE_HEIGHT = 860
+const PART_HEADING = 40
+const PART_LINE = 34
+
+/** Divides the sheet for the whole quiz into pages. A category is only split if it is too long for one page. */
+export function pagesOf(rounds: QuizRound[]): PagePart[][] {
+  const pages: PagePart[][] = []
+  const longest = Math.floor((PAGE_HEIGHT - PART_HEADING) / PART_LINE)
+  let left = 0
+  for (const round of rounds) {
+    for (let from = 0; from < round.questions.length; from += longest) {
+      const questions = round.questions.slice(from, from + longest)
+      const height = PART_HEADING + questions.length * PART_LINE
+      if (height > left) {
+        pages.push([])
+        left = PAGE_HEIGHT
+      }
+      pages.at(-1)!.push({ round: { ...round, questions }, complete: from + longest >= round.questions.length })
+      left -= height
+    }
+  }
+  return pages
+}
+
+const WHOLE_PREFIX = 'whole|'
+
+export const printedKind = (printedSheet: string | null): SheetKind => (printedSheet?.startsWith(WHOLE_PREFIX) ? 'WHOLE' : 'CATEGORY')
+
+/** One sheet for the whole quiz can only be handed in at the end. */
+export const sheetKindsFor = (scoring: Scoring): readonly SheetKind[] => (scoring === 'SHEETS_AT_END' ? SHEET_KINDS : ['CATEGORY'])
+
+/** True if the quiz, or the way it is played, no longer fits the sheets that were printed. */
+export function printOutdated(quiz: Quiz, scoring: Scoring): boolean {
+  if (!quiz.printedSheet) return false
+  const kind = printedKind(quiz.printedSheet)
+  return !sheetKindsFor(scoring).includes(kind) || quiz.printedSheet !== sheetLayout(quiz.questions.map((q) => q.question), quiz.bonuses, quiz.twists.allIn, kind)
+}
+
 /** Everything the printed sheets show. If it differs from what was printed, the sheets are out of date. */
-export function sheetLayout(questions: Question[], bonuses: Bonus[], allIn: boolean): string {
+export function sheetLayout(questions: Question[], bonuses: Bonus[], allIn: boolean, kind: SheetKind = 'CATEGORY'): string {
   const { main, final } = splitFinal(byCategory(questions), allIn)
-  const layout = main
+  const layout = (kind === 'WHOLE' ? WHOLE_PREFIX : '') + main
     .map((q) => [q.category, q.type, q.options.length, q.number?.unit ?? ''].join(':'))
     .concat(bonuses.length > 0 ? 'extra' : [])
     .join('|')

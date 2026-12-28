@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Audience, Difficulty, Language, Problem, QuestionType, Reuse, Scoring, TiebreakMode, WheelField, InterludeKind } from './api'
+import type { SheetKind } from './rounds'
 import type { TvState } from './tvLink'
 import type { SoundProblem } from './useSound'
 
@@ -274,7 +275,18 @@ const nb = {
   printSheets: 'Skriv ut svararkene',
   sheetsOutdated: 'Quizen er endret etter at du skrev ut svararkene. Skriv dem ut på nytt, så numrene stemmer.',
   sheetsTitle: 'Svarark',
-  sheetsHelp: 'Hvert lag får ett ark for hver kategori, med én linje per spørsmål. Skriv ut fasiten for deg selv, så går rettingen fort.',
+  sheetsHelp: 'Hvert ark har én linje per spørsmål, uten selve spørsmålene. Skriv ut fasiten for deg selv, så går rettingen fort.',
+  sheetKindTitle: 'Hvilke ark vil du ha?',
+  sheetKind: { CATEGORY: 'Ett ark per kategori', WHOLE: 'Ett samlet ark' } satisfies Record<SheetKind, string>,
+  sheetKindHelp: {
+    CATEGORY: 'Lagene får ett ark for hver kategori, og leverer alle på slutten.',
+    WHOLE: 'Lagene får ett ark for hele quizen, delt opp etter kategori, og leverer det på slutten.',
+  } satisfies Record<SheetKind, string>,
+  wholeAtEnd: 'Lagene får ett ark for hver kategori. Vil du ha ett samlet ark, må svarene komme helt på slutten. Det velger du under «Når kommer svarene?» i quizen.',
+  wholeSheet: 'Svarark',
+  pageOf: (page: number, pages: number) => `Side ${page} av ${pages}`,
+  wholeCopiesHelp: (pages: number, teams: number) =>
+    pages === 1 ? `Hvert lag får én side. Til ${teams} lag blir det ${teams} sider.` : `Hvert lag får ${pages} sider. Til ${teams} lag blir det ${pages * teams} sider. Skriv ut på én side av papiret, og stift sidene sammen.`,
   copies: 'Hvor mange lag er dere?',
   copiesHelp: (sheets: number, teams: number) =>
     `${sheets} ark til hvert av ${teams} lag gir ${sheets * teams} svarark. Er arkene korte, får flere plass på hver side, og du klipper dem fra hverandre.`,
@@ -296,7 +308,7 @@ const nb = {
   endRound: 'Ferdig med kategorien',
   collectTitle: 'Lever arkene!',
   collectHelp: (category: string) => `${category} er ferdig. Skriv navnet på laget på arket, og lever det. Så kommer svarene.`,
-  collectAllHelp: 'Alle kategoriene er ferdige. Skriv navnet på laget på hvert ark, og lever alle. Så kommer svarene.',
+  collectAllHelp: 'Alle kategoriene er ferdige. Sjekk at navnet på laget står på alt dere har skrevet på, og lever det. Så kommer svarene.',
   showAnswers: 'Vis svarene',
   nextCategory: 'Neste kategori',
   nextAnswer: 'Neste svar',
@@ -805,7 +817,18 @@ const en: Texts = {
   printSheets: 'Print the answer sheets',
   sheetsOutdated: 'The quiz has changed since you printed the answer sheets. Print them again, so the numbers match.',
   sheetsTitle: 'Answer sheets',
-  sheetsHelp: 'Each team gets one sheet for each category, with one line per question. Print the answer key for yourself to make marking quick.',
+  sheetsHelp: 'The sheets have one line per question, without the questions themselves. Print the answer key for yourself to make marking quick.',
+  sheetKindTitle: 'Which sheets do you want?',
+  sheetKind: { CATEGORY: 'One sheet per category', WHOLE: 'One sheet for everything' },
+  sheetKindHelp: {
+    CATEGORY: 'The teams get one sheet for each category, and hand them all in at the end.',
+    WHOLE: 'The teams get one sheet for the whole quiz, divided by category, and hand it in at the end.',
+  },
+  wholeAtEnd: 'The teams get one sheet for each category. For one sheet for everything, the answers must come at the very end. You choose that under "When do the answers come?" in the quiz.',
+  wholeSheet: 'Answer sheet',
+  pageOf: (page, pages) => `Page ${page} of ${pages}`,
+  wholeCopiesHelp: (pages, teams) =>
+    pages === 1 ? `Each team gets one page. ${teams} teams need ${teams} pages.` : `Each team gets ${pages} pages. ${teams} teams need ${pages * teams} pages. Print on one side of the paper, and staple the pages together.`,
   copies: 'How many teams are there?',
   copiesHelp: (sheets, teams) =>
     `${sheets} sheets for each of ${teams} teams make ${sheets * teams} answer sheets. Short sheets share a page, and you cut them apart.`,
@@ -827,7 +850,7 @@ const en: Texts = {
   endRound: 'Category done',
   collectTitle: 'Hand in the sheets!',
   collectHelp: (category) => `${category} is done. Write the name of your team on the sheet, and hand it in. Then come the answers.`,
-  collectAllHelp: 'Every category is done. Write the name of your team on each sheet, and hand them all in. Then come the answers.',
+  collectAllHelp: 'Every category is done. Check that the name of your team is on everything you wrote on, and hand it in. Then come the answers.',
   showAnswers: 'Show the answers',
   nextCategory: 'Next category',
   nextAnswer: 'Next answer',

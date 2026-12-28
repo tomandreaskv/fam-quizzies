@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, type Quiz, type Team } from './api'
 import { GuestPicker } from './GuestPicker'
 import { Icon } from './kind'
-import { planOf, sheetLayout } from './rounds'
+import { planOf, printOutdated } from './rounds'
 import { hasStarted, MAX_TEAMS, withTeams } from './score'
 import { ScoringChoice } from './ScoringChoice'
 import { groupedQuiz } from './Sheets'
@@ -41,8 +41,7 @@ export function Teams({ id }: { id: string }) {
   const ready = !busy && !!quiz && named.length >= 2 && !twice && !names.includes('')
   const game = quiz?.game && hasStarted(quiz.game) ? quiz.game : null
 
-  const questions = quiz?.questions.map((q) => q.question) ?? []
-  const outdated = quiz?.printedSheet && quiz.printedSheet !== sheetLayout(questions, quiz.bonuses, quiz.twists.allIn)
+  const outdated = !!quiz && printOutdated(quiz, (game ?? quiz).scoring)
 
   const open = (index: number) => {
     location.hash = `#/quiz/${id}/${screens === 'two' ? 'control' : 'play'}/${index}`
