@@ -4,7 +4,7 @@ import org.springframework.stereotype.Service
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
-/** Fills the Jeopardy board of a quiz with questions that are not used elsewhere in it. */
+/** Fills the Jeopardy board of a quiz with questions that are not used elsewhere in it, and are not like those that are. */
 @Service
 class BoardMaker(
     private val maker: QuizMaker,
@@ -44,7 +44,10 @@ class BoardMaker(
         val gaps = gapsIn(quiz).groupBy { it.category }.values
         gaps.fold(quiz) { q, column ->
             val left = candidates(q, column.first().category).toMutableList()
-            val found = column.mapNotNull { gap -> left.closestTo(gap.difficulty)?.also { left -= it } }
+            val found = column.mapNotNull { gap -> left.closestTo(gap.difficulty)?.also { chosen ->
+                val clashing = questions.clashingIds(listOf(chosen))
+                left.removeAll { it.id in clashing }
+            } }
             place(q, column.zip(found.sortedBy { it.difficulty }))
         }
     }
@@ -73,8 +76,10 @@ class BoardMaker(
                 val written = writer.write(brief, quiz.answers, needed.mapValues { it.value + 1 }, rejected)
                 report(QuizMaker.AiStep.CHECKING)
                 val passed = checker.check(questions.withoutKnown(written))
-                rejected += written.filter { w -> passed.none { it.id == w.id } }
-                val stored = questions.addNew(passed).groupBy { it.category }
+                val new = questions.addNew(passed)
+                val taken = maker.takenForBoard(quizzes.find(id) ?: return null)
+                val stored = new.filter { it.id !in taken }.groupBy { it.category }
+                rejected += written.filter { w -> stored.values.flatten().none { it.id == w.id } }
                 quizzes.update(id) { q ->
                     val gaps = gapsIn(q).filter { it.difficulty == difficulty }.groupBy { it.category }
                     place(q, gaps.flatMap { (category, column) -> column.zip(stored[category].orEmpty()) })
@@ -92,7 +97,7 @@ class BoardMaker(
         val needed = gapsIn(quiz).groupingBy { it.category }.eachCount()
         if (needed.isEmpty()) return quiz
         val brief = quiz.brief.copy(categories = needed.keys.toList(), difficulty = null, types = Board.TYPES, reuse = Reuse.UNPLAYED)
-        val chosen = maker.chooseStored(brief, quiz.answers, quiz.takenIds(), needed).groupBy { it.category }
+        val chosen = maker.chooseStored(brief, quiz.answers, maker.takenForBoard(quiz), needed).groupBy { it.category }
         return quizzes.update(id) { q ->
             val gaps = gapsIn(q).groupBy { it.category }
             place(q, gaps.flatMap { (category, column) -> column.zip(chosen[category].orEmpty().sortedBy { it.difficulty }) })
@@ -110,7 +115,7 @@ class BoardMaker(
         val quiz = quizzes.find(id)?.takeIf { questionId in it.board?.questionIds.orEmpty() } ?: return null
         val old = questions.find(questionId)?.copy(category = quiz.board!!.categoryOf(questionId)) ?: return null
         val brief = quiz.brief.copy(categories = listOf(old.category), difficulty = old.difficulty, types = Board.TYPES)
-        return replace(id, questionId, maker.writeForSwap(brief, quiz.answers, old, report))
+        return replace(id, questionId, maker.writeForSwap(brief, quiz.answers, old, report) { maker.takenForBoard(quizzes.find(id) ?: quiz) })
     }
 
     /** One at a time, so two swaps never choose the same question. Returns null if no stored question fits. */
@@ -157,9 +162,10 @@ class BoardMaker(
 
     private fun candidates(quiz: Quiz, category: String): List<Question> {
         val brief = quiz.brief.copy(categories = listOf(category), difficulty = null, types = Board.TYPES)
+        val taken = maker.takenForBoard(quiz)
         // There are few questions for children only, so family questions make up the rest.
         return listOf(brief, brief.copy(audience = Audience.FAMILY))
-            .flatMap { questions.candidates(it, quiz.takenIds()) }.distinctBy { it.id }
+            .flatMap { questions.candidates(it, taken) }.distinctBy { it.id }
     }
 
     private fun List<Question>.closestTo(difficulty: Difficulty): Question? =

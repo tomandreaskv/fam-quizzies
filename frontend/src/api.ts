@@ -119,8 +119,11 @@ export interface QuizQuestion {
 
 /** A Jeopardy board. A square gives as many points as its row, counted from the top. */
 export interface Board {
-  /** The question is null if the square still needs one. A square with `bet` lets the team bet its own points. */
-  columns: { category: string; squares: { question: QuizQuestion | null; bet: boolean }[] }[]
+  /**
+   * The question is null if the square still needs one. A square with `bet` lets the team bet its own points.
+   * `resembles` is a question in the quiz itself that is too like it.
+   */
+  columns: { category: string; squares: { question: QuizQuestion | null; bet: boolean; resembles: string | null }[] }[]
 }
 
 export interface BoardTurn {

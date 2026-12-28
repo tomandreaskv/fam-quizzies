@@ -295,6 +295,19 @@ class QuestionStore(
     fun sameAs(q: Question, exceptId: String): Question? =
         shared(q.language).let { stored -> SameQuestion(stored).find(q, stored.filter { it.id != exceptId }) }
 
+    /**
+     * Those of [questions] that should not be used on the same evening as one of [with], by id, with the first one they
+     * clash with. Personal questions count here, and nothing leaves this computer.
+     */
+    fun clashes(questions: List<Question>, with: List<Question>): Map<String, Question> {
+        if (questions.isEmpty() || with.isEmpty()) return emptyMap()
+        val same = with.map { it.language }.distinct().associateWith { SameQuestion(shared(it)) }
+        return questions.mapNotNull { q -> with.find { same.getValue(it.language).clash(q, it) }?.let { q.id to it } }.toMap()
+    }
+
+    /** The stored questions that should not be used on the same evening as one of [with]. */
+    fun clashingIds(with: List<Question>): Set<String> = clashes(shared(), with).keys
+
     /** Everything but the personal ones, oldest first. */
     private fun shared(language: String? = null): List<Question> =
         db.sql("select body from question where not personal and (:language is null or language = :language) order by seq")

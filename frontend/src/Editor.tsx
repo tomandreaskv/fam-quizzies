@@ -240,7 +240,7 @@ export function Editor({ id }: { id: string }) {
       <TwistSettings
         hasStandings={quiz.scoring !== 'SHEETS_AT_END'}
         twists={quiz.twists}
-        board={{ link: `#/quiz/${id}/board`, made: quiz.board !== null }}
+        board={{ link: `#/quiz/${id}/board`, made: quiz.board !== null, alike: quiz.board?.columns.flatMap((c) => c.squares).filter((s) => s.resembles).length ?? 0 }}
         categories={categoriesBeforeBreak(quiz.questions.map((q) => q.question), quiz.twists.allIn)}
         disabled={locked}
         onChange={(twists) => change('twists', () => api.setTwists(id, twists))}
