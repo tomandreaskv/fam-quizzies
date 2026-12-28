@@ -18,9 +18,7 @@ interface Props {
   quiz: Quiz
   board: Board
   game: Game
-  /** On to the next category. */
-  next: string
-  /** Back to the standings. */
+  /** To the standings, before the next category. */
   onClose: () => void
   onChange: (game: Game) => void
 }
@@ -29,7 +27,7 @@ interface Props {
  * The Jeopardy board on the TV, as a break between two categories. The teams take turns to choose a square. Opened
  * squares are saved, so the board can come back later. Pressing one again shows its answer, to correct the points.
  */
-export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props) {
+export function BoardPlay({ quiz, board, game, onClose, onChange }: Props) {
   const t = useTexts()
   const [open, setOpen] = useKept<OpenSquare | null>('open-square', null)
   const [bet, setBet] = useKept<number | null>('open-bet', null)
@@ -173,8 +171,7 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
         <div className="stage-bottom">
           <p>{t.board.help}</p>
           <div>
-            <button className="previous" onClick={onClose}>{t.standings}</button>
-            <a className="next" href={next}>{t.goOn}</a>
+            <button className="next" onClick={onClose}>{t.backToStandings}</button>
           </div>
         </div>
       </div>

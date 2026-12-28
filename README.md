@@ -178,7 +178,7 @@ that is the only way, since nothing from those is sent. The answer to the bonus 
 There are two extras you can turn on for a quiz, under the questions in the editor:
 
 - **Something between the categories.** You choose which transitions have a wheel of fortune or a Jeopardy board. It comes
-  with the standings after that category. The team in last place spins the wheel, or one is drawn if
+  with the standings after that category, and the new standings are shown before the next one. The team in last place spins the wheel, or one is drawn if
   several share it. You choose the fields and the dares, and a spin can be skipped or undone. The board has [its own section](#jeopardy-board).
 - **All or nothing.** The last question becomes a final. The teams see the category, bet some of their points in secret, and
   then get the question. A right answer adds the bet, and a wrong one takes it. Everyone may bet at least 2 points. The
