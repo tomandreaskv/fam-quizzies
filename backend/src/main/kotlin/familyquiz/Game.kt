@@ -28,6 +28,8 @@ data class Game(
     @field:Size(max = 10) val bets: List<@Valid Bet> = emptyList(),
     /** Spare questions that have been shown, also in a tie-break that was cancelled. */
     @field:Size(max = 200) val usedSpareIds: List<String> = emptyList(),
+    /** The opened squares of the Jeopardy board, oldest first. */
+    @field:Size(max = 100) val boardTurns: List<BoardTurn> = emptyList(),
 )
 
 /**
@@ -50,6 +52,19 @@ data class RoundPoints(val teamId: String, val category: String, val points: Int
 
 data class Guess(val teamId: String, val questionId: String, val value: BigDecimal)
 
+/** One opened square on the Jeopardy board. */
+data class BoardTurn(
+    val questionId: String,
+    /** The team that chose the square. */
+    val pickedBy: String,
+    /** The team that got or lost [points], or null if nobody had the right answer. */
+    val scoredBy: String? = null,
+    /** Below zero when a bet was lost. */
+    val points: Int = 0,
+    /** What the team bet, if it was a square with a bet. */
+    val bet: Int? = null,
+)
+
 /** The fun extras in a quiz. They are off until the quizmaster turns them on. */
 data class Twists(
     /** At most one after each category. A category without one goes on as usual. */
@@ -64,8 +79,8 @@ data class Twists(
 /** Something else between two categories. It follows its category if the order changes. */
 data class Interlude(val afterCategory: String, val kind: InterludeKind)
 
-/** [WHEEL] is spun by the team in last place. */
-enum class InterludeKind { WHEEL }
+/** [WHEEL] is spun by the team in last place. [BOARD] is the Jeopardy board, which can come back several times. */
+enum class InterludeKind { WHEEL, BOARD }
 
 enum class WheelField { PLUS_TWO, STEAL_ONE, SWAP, MINUS_ONE, DARE }
 

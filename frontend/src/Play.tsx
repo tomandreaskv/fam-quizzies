@@ -143,7 +143,7 @@ export function Play({ id, index, rehearsal }: Props) {
         <Scoreboard
           game={game}
           busy={!!busy}
-          twists={quiz.twists}
+          quiz={quiz}
           interlude={interlude}
           midway={{ next: to(index + 1), onBack: () => { setRevealedAt(null); setStandingsAt(null) } }}
           editTeams={editTeams}

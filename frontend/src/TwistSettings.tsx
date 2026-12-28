@@ -3,8 +3,10 @@ import { MultiChoice } from './Choice'
 import { categoryName, useTexts } from './texts'
 
 /** The fun extras the quizmaster can turn on for a quiz. */
-export function TwistSettings({ twists, categories, disabled, onChange }: {
+export function TwistSettings({ twists, board, categories, disabled, onChange }: {
   twists: Twists
+  /** Where the Jeopardy board is made, and whether it is. */
+  board: { link: string; made: boolean }
   /** The ones something can come after. */
   categories: string[]
   disabled: boolean
@@ -35,6 +37,12 @@ export function TwistSettings({ twists, categories, disabled, onChange }: {
             </label>
           ))}
         </div>
+        {categories.some((category) => kindAfter(category) === 'BOARD') && (
+          <p className="row board-link">
+            {!board.made && <strong>{t.board.notMade}</strong>}
+            <a className="button" href={board.link}>{board.made ? t.board.editLink : t.board.makeLink}</a>
+          </p>
+        )}
         {categories.some((category) => kindAfter(category) === 'WHEEL') && (
           <div className="wheel-settings">
             <MultiChoice

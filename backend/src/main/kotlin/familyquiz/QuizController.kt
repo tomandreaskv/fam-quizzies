@@ -33,6 +33,7 @@ val DEFAULT_CATEGORIES = listOf("music", "science", "film", "norway")
 @RequestMapping("/api")
 class QuizController(
     private val maker: QuizMaker,
+    private val boards: BoardMaker,
     private val writer: QuestionWriter,
     private val quizzes: QuizStore,
     private val questions: QuestionStore,
@@ -61,9 +62,18 @@ class QuizController(
         val writingBonuses: Map<String, QuizMaker.AiJob>,
         val twists: Twists,
         val spares: List<Question>,
+        val board: BoardView?,
+        val fillingBoard: QuizMaker.AiJob?,
         val printedSheet: String?,
         val game: Game?,
     )
+
+    data class BoardView(val columns: List<ColumnView>)
+
+    data class ColumnView(val category: String, val squares: List<SquareView>)
+
+    /** The question is null if the square still needs one. */
+    data class SquareView(val question: QuestionView?, val bet: Boolean)
 
     /** The answer is included, since the first version trusts players not to look. */
     data class QuestionView(
@@ -97,6 +107,15 @@ class QuizController(
     )
 
     data class StartRequest(@field:Size(max = 10) val teams: List<@Valid Team> = emptyList(), val scoring: Scoring = Scoring.SHEETS)
+
+    data class BoardRequest(
+        @field:Size(min = 2, max = 6) val categories: List<@NotBlank @Size(max = 40) String>,
+        @field:Min(2) @field:Max(5) val rows: Int,
+        /** How many squares are a chance to bet. */
+        @field:Min(0) @field:Max(4) val bets: Int,
+    )
+
+    data class BetRequest(val bet: Boolean)
 
     data class PrintedRequest(@field:NotBlank @field:Size(max = 10000) val layout: String)
 
@@ -200,6 +219,27 @@ class QuizController(
 
     @DeleteMapping("/quizzes/{id}/spares/{questionId}")
     fun removeSpare(@PathVariable id: String, @PathVariable questionId: String) = view(maker.removeSpare(id, questionId))
+
+    @PutMapping("/quizzes/{id}/board")
+    fun makeBoard(@PathVariable id: String, @Valid @RequestBody body: BoardRequest) =
+        view(boards.make(id, body.categories, body.rows, body.bets))
+
+    @DeleteMapping("/quizzes/{id}/board")
+    fun removeBoard(@PathVariable id: String) = view(boards.remove(id))
+
+    @PostMapping("/quizzes/{id}/board/fill-from-store")
+    fun fillBoardFromStore(@PathVariable id: String) = view(boards.fillFromStore(id))
+
+    /** Returns at once, like filling the quiz with AI. */
+    @PostMapping("/quizzes/{id}/board/fill-with-ai")
+    fun fillBoardWithAi(@PathVariable id: String) = view(boards.startFillWithAi(id))
+
+    @PostMapping("/quizzes/{id}/board/swap/{questionId}")
+    fun swapOnBoard(@PathVariable id: String, @PathVariable questionId: String) = view(boards.swap(id, questionId))
+
+    @PutMapping("/quizzes/{id}/board/bets/{questionId}")
+    fun setBet(@PathVariable id: String, @PathVariable questionId: String, @RequestBody body: BetRequest) =
+        view(boards.setBet(id, questionId, body.bet))
 
     @PostMapping("/quizzes/{id}/questions")
     fun addOwn(@PathVariable id: String, @Valid @RequestBody body: OwnQuestion) = view(
@@ -308,7 +348,17 @@ class QuizController(
         QuizView(
             it.id, it.brief, usable.map(::view), maker.filling(it.id), notes, maker.revising(it.id),
             maker.findingSongs(it.id), spotify.available,
-            it.bonuses, maker.writingBonuses(it.id), it.twists, questions.findUsable(it.spareIds), it.printedSheet, it.game,
+            it.bonuses, maker.writingBonuses(it.id), it.twists, questions.findUsable(it.spareIds), it.board?.let(::view),
+            boards.filling(it.id), it.printedSheet, it.game,
+        )
+    }
+
+    private fun view(board: Board): BoardView {
+        val usable = questions.findUsable(board.questionIds).associateBy { it.id }
+        return BoardView(
+            board.columns.map { column ->
+                ColumnView(column.category, column.squares.map { SquareView(usable[it.questionId]?.let(::view), it.bet) })
+            },
         )
     }
 

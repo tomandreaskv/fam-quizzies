@@ -18,6 +18,7 @@ function sumOf(game: Game, team: Team): number {
     team.adjustment +
     sum(game.roundPoints) +
     sum(game.spins.flatMap((s) => s.changes)) +
+    sum(game.boardTurns.flatMap(({ scoredBy, points }) => (scoredBy === null ? [] : [{ teamId: scoredBy, points }]))) +
     game.points.filter((p) => p.teamId === team.id).length
   )
 }
@@ -157,7 +158,7 @@ export function adjust(game: Game, teamId: string, by: number): Game {
 }
 
 export function hasStarted(game: Game): boolean {
-  return game.points.length > 0 || game.roundPoints.length > 0 || game.spins.length > 0 || game.bets.length > 0 || game.guesses.length > 0 || game.tiebreaks.length > 0 || game.teams.some((t) => t.adjustment !== 0)
+  return game.points.length > 0 || game.roundPoints.length > 0 || game.spins.length > 0 || game.bets.length > 0 || game.guesses.length > 0 || game.tiebreaks.length > 0 || game.boardTurns.length > 0 || game.teams.some((t) => t.adjustment !== 0)
 }
 
 /** Changes who is playing in the middle of a quiz. Those who stay keep their points. */

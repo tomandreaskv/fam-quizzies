@@ -214,6 +214,7 @@ export function Editor({ id }: { id: string }) {
 
       <TwistSettings
         twists={quiz.twists}
+        board={{ link: `#/quiz/${id}/board`, made: quiz.board !== null }}
         categories={categoriesBeforeBreak(quiz.questions.map((q) => q.question), quiz.twists.allIn)}
         disabled={locked}
         onChange={(twists) => change(t.working, () => api.setTwists(id, twists))}
@@ -238,7 +239,7 @@ export function Editor({ id }: { id: string }) {
   )
 }
 
-function Summary({ question: q }: { question: Question }) {
+export function Summary({ question: q }: { question: Question }) {
   const t = useTexts()
   const others = q.options.filter((o) => o.id !== q.correctOptionId).map((o) => o.text)
   return (

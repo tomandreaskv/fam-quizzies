@@ -70,11 +70,33 @@ export interface AiJob {
   problem: Problem | null
 }
 
+export interface QuizQuestion {
+  question: Question
+  player: Player | null
+  spotifyTrackId: string | null
+  needsStart: boolean
+}
+
+/** A Jeopardy board. A square gives as many points as its row, counted from the top. */
+export interface Board {
+  /** The question is null if the square still needs one. A square with `bet` lets the team bet its own points. */
+  columns: { category: string; squares: { question: QuizQuestion | null; bet: boolean }[] }[]
+}
+
+export interface BoardTurn {
+  questionId: string
+  pickedBy: string
+  /** The team that got or lost the points, or null if nobody was right. */
+  scoredBy: string | null
+  points: number
+  bet: number | null
+}
+
 export interface Quiz {
   id: string
   brief: Brief
   /** `player` is how the quiz can play the song by itself, if it can. */
-  questions: { question: Question; player: Player | null; spotifyTrackId: string | null; needsStart: boolean }[]
+  questions: QuizQuestion[]
   filling: AiJob | null
   notes: Note[]
   revising: AiJob | null
@@ -87,6 +109,8 @@ export interface Quiz {
   twists: Twists
   /** Questions kept for a tie-break. */
   spares: Question[]
+  board: Board | null
+  fillingBoard: AiJob | null
   /** The layout of the answer sheets when they were last printed. */
   printedSheet: string | null
   /** The scoreboard, or null when it is played without one. */
@@ -125,7 +149,7 @@ export const WHEEL_FIELDS = ['PLUS_TWO', 'STEAL_ONE', 'SWAP', 'MINUS_ONE', 'DARE
 export type WheelField = (typeof WHEEL_FIELDS)[number]
 
 /** What can come between two categories. */
-export const INTERLUDES = ['WHEEL'] as const
+export const INTERLUDES = ['WHEEL', 'BOARD'] as const
 export type InterludeKind = (typeof INTERLUDES)[number]
 
 export interface Interlude {
@@ -174,6 +198,8 @@ export interface Game {
   activeBonusIds: string[]
   tiebreaks: Tiebreak[]
   usedSpareIds: string[]
+  /** The opened squares of the Jeopardy board, oldest first. */
+  boardTurns: BoardTurn[]
   spins: Spin[]
   bets: Bet[]
 }
@@ -253,6 +279,13 @@ export const api = {
   setTwists: (id: string, twists: Twists) => call<Quiz>('PUT', `/quizzes/${id}/twists`, twists),
   fillSpares: (id: string) => call<Quiz>('POST', `/quizzes/${id}/spares`),
   removeSpare: (id: string, questionId: string) => call<Quiz>('DELETE', `/quizzes/${id}/spares/${questionId}`),
+  makeBoard: (id: string, categories: string[], rows: number, bets: number) =>
+    call<Quiz>('PUT', `/quizzes/${id}/board`, { categories, rows, bets }),
+  removeBoard: (id: string) => call<Quiz>('DELETE', `/quizzes/${id}/board`),
+  fillBoardFromStore: (id: string) => call<Quiz>('POST', `/quizzes/${id}/board/fill-from-store`),
+  fillBoardWithAi: (id: string) => call<Quiz>('POST', `/quizzes/${id}/board/fill-with-ai`),
+  swapOnBoard: (id: string, questionId: string) => call<Quiz>('POST', `/quizzes/${id}/board/swap/${questionId}`),
+  setBet: (id: string, questionId: string, bet: boolean) => call<Quiz>('PUT', `/quizzes/${id}/board/bets/${questionId}`, { bet }),
   addOwn: (id: string, question: OwnQuestion) => call<Quiz>('POST', `/quizzes/${id}/questions`, question),
   edit: (id: string, questionId: string, question: OwnQuestion) =>
     call<Quiz>('PUT', `/quizzes/${id}/questions/${questionId}`, question),

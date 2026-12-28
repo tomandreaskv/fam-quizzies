@@ -94,14 +94,28 @@ that is the only way, since nothing from those is sent. The answer to the bonus 
 
 There are two extras you can turn on for a quiz, under the questions in the editor:
 
-- **Something between the categories.** You choose which transitions have a wheel of fortune. It comes with the standings
-  after that category, and the team in last place spins it. You choose the fields, and a spin can be skipped or undone.
+- **Something between the categories.** You choose which transitions have a wheel of fortune or a Jeopardy board. It comes
+  with the standings after that category. The team in last place spins the wheel. You choose the fields, and a spin can be
+  skipped or undone. The board has [its own section](#jeopardy-board).
 - **All or nothing.** The last question becomes a final. The teams see the category, bet some of their points in secret, and
   then get the question. A right answer adds the bet, and a wrong one takes it. Everyone may bet at least 2 points. The
   final has a sheet of its own.
 
 If it is a tie, choose between two ways to settle it. In a showdown the closest guess wins, and in last one standing a
 wrong answer puts you out. They use stored questions that are not in the quiz. You can look them over in the editor.
+
+## Jeopardy board
+
+Choose the board for one or more transitions, and follow the link there to make it. You choose the categories, the number of
+rows and how many hidden bet squares there are. The board is filled with stored questions that are not in the quiz, easy at
+the top and hard at the bottom. The AI can write and check questions for the squares that are still empty, and you can swap
+any of them beforehand.
+
+- The teams take turns to choose a square and answer aloud. The other teams may give another answer before you show the right
+  one. Then press the first team that was right. A square gives as many points as its row, and a wrong answer costs nothing.
+- On a bet square, only the team that found it answers. It bets up to all its points, or up to the value of the bottom row
+  if it has fewer. A wrong answer takes the bet, but never below zero.
+- Press a used square to correct the points. The board remembers the used squares, so it can come back later in the quiz.
 
 ## Family questions
 

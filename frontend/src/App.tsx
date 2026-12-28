@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Language } from './api'
+import { BoardEditor } from './BoardEditor'
 import { Create } from './Create'
 import { Editor } from './Editor'
 import { FamilyQuestion } from './FamilyQuestion'
@@ -57,6 +58,7 @@ export function App() {
       {screen === 'new' ? <Create />
         : screen === 'quiz' && action === 'family' ? <FamilyQuestion key={id} id={id} />
         : screen === 'quiz' && action === 'review' ? <Review key={id} id={id} />
+        : screen === 'quiz' && action === 'board' ? <BoardEditor key={id} id={id} />
         : screen === 'quiz' && action === 'sheets' ? <Sheets key={id} id={id} />
         : screen === 'quiz' && action === 'teams' ? <Teams key={id} id={id} />
         : screen === 'quiz' && id ? <Editor key={id} id={id} />

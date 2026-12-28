@@ -5,7 +5,7 @@ import { adjust, closest, endRound, lastPlace, maxBet, setBet, spinResult, openT
 
 const team = (id: string, adjustment = 0) => ({ id, name: id, adjustment })
 const game = (part: Partial<Game> = {}): Game => ({
-  scoring: 'LIVE', roundPoints: [], teams: [team('a'), team('b'), team('c')], points: [], guesses: [], activeBonusIds: [], tiebreaks: [], usedSpareIds: [], spins: [], bets: [], ...part,
+  scoring: 'LIVE', roundPoints: [], teams: [team('a'), team('b'), team('c')], points: [], guesses: [], activeBonusIds: [], tiebreaks: [], usedSpareIds: [], boardTurns: [], spins: [], bets: [], ...part,
 })
 const duel = (teamIds: string[], outIds: string[] = []): Tiebreak => ({ mode: 'SHOWDOWN', teamIds, outIds, questionId: null })
 const order = (g: Game) => standings(g).map((p) => `${p.place}:${p.teams.map((t) => t.id).join('+')}`)

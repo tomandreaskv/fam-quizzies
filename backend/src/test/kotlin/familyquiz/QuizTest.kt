@@ -273,6 +273,64 @@ class QuizTest {
     }
 
     @Test
+    fun `a board gets unused questions that get harder downwards, and the quiz does not take them back`() {
+        val quiz = app.fromStore(brief(count = 8))
+        val board = app.boards.make(quiz.id, listOf("Film ", "science"), rows = 3, bets = 2)!!.board!!
+
+        assertThat(board.columns.map { it.category }).containsExactly("film", "science")
+        for (column in board.columns) {
+            val questions = app.questions.findUsable(column.squares.mapNotNull { it.questionId })
+            assertThat(questions).hasSize(3).allMatch { it.type in Board.TYPES }
+            assertThat(questions.map { it.difficulty }).isSorted()
+        }
+        assertThat(board.questionIds).doesNotContainAnyElementsOf(quiz.questionIds)
+        assertThat(board.columns.map { it.squares.first().bet }).containsOnly(false)
+        assertThat(board.columns.flatMap { it.squares }.count { it.bet }).isEqualTo(2)
+        assertThat(app.maker.start(quiz.id, TEAMS, Scoring.SHEETS)!!.spareIds).doesNotContainAnyElementsOf(board.questionIds)
+    }
+
+    @Test
+    fun `AI fills only the empty squares of a board, and keeps the rest`() {
+        ai.type = QuestionType.WRITTEN
+        val quiz = app.maker.create(brief(listOf("film")), emptyList())
+        val before = app.boards.make(quiz.id, listOf("film", "football"), rows = 4, bets = 1)!!.board!!
+        assertThat(before.columns[1].squares.mapNotNull { it.questionId }).isEmpty()
+
+        val after = app.boards.fillWithAi(quiz.id)!!.board!!
+        assertThat(after.columns[0]).isEqualTo(before.columns[0])
+        assertThat(after.columns[1].squares.map { it.bet }).isEqualTo(before.columns[1].squares.map { it.bet })
+        assertThat(after.columns[1].squares.map { app.questions.find(it.questionId!!)!!.difficulty })
+            .containsExactly(Difficulty.EASY, Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD)
+    }
+
+    @Test
+    fun `a rejected question on the board is replaced, and a swap keeps the square and its bet`() {
+        val quiz = app.maker.create(brief(listOf("film")), emptyList())
+        val board = app.boards.make(quiz.id, listOf("film", "science"), rows = 3, bets = 0)!!.board!!
+        val (first, second) = board.questionIds
+        app.questions.update(first) { it.copy(audit = Audit(Audit.Status.REJECTED)) }
+        val filled = app.boards.fillFromStore(quiz.id)!!.board!!
+        assertThat(filled.questionIds).hasSize(6).doesNotContain(first).containsAll(board.questionIds - first)
+
+        app.boards.setBet(quiz.id, second, true)
+        val swapped = app.boards.swap(quiz.id, second)!!
+        assertThat(swapped.board!!.columns[0].squares[1].bet).isTrue()
+        assertThat(swapped.board!!.questionIds).hasSize(6).doesNotContain(second)
+        assertThat(swapped.removedIds).contains(second)
+    }
+
+    @Test
+    fun `only the opened squares of a board count as played`() {
+        val quiz = app.maker.create(brief(listOf("film")), emptyList())
+        val ids = app.boards.make(quiz.id, listOf("film", "science"), rows = 3, bets = 0)!!.board!!.questionIds
+        app.maker.start(quiz.id, TEAMS, Scoring.SHEETS)
+        app.maker.saveGame(quiz.id, Game(teams = TEAMS, boardTurns = listOf(BoardTurn(ids[0], "a", "b", 1))))
+
+        val fresh = app.questions.candidates(brief(), emptyList()).map { it.id }
+        assertThat(fresh).doesNotContain(ids[0]).containsAll(ids.drop(1))
+    }
+
+    @Test
     fun `the names of the teams are never sent to the AI`() {
         val quiz = app.maker.create(brief(listOf("football"), count = 3), emptyList())
         app.maker.start(quiz.id, listOf(Team("a", "Solveig"), Team("b", "Birger")), Scoring.SHEETS)
@@ -284,12 +342,14 @@ class QuizTest {
     fun `everything is still there after a restart`() {
         val quiz = app.fromStore(brief())
         app.maker.addPersonal(quiz.id) { ownQuestion("Mine?") }
+        app.boards.make(quiz.id, listOf("film", "norway"), rows = 4, bets = 1)
         app.maker.setTwists(quiz.id, Twists(listOf(Interlude("film", InterludeKind.WHEEL)), wheelFields = listOf(WheelField.DARE), dare = "Dance", allIn = true))
         app.maker.start(quiz.id, TEAMS, Scoring.LIVE)
         val tiebreak = Tiebreak(TiebreakMode.SHOWDOWN, listOf("a", "b"), listOf("b"), "q")
         val withOwn = app.maker.saveGame(quiz.id, Game(
             Scoring.SHEETS, TEAMS, listOf(Point("a", "q", bonus = true)), listOf(RoundPoints("b", "film", 4)), listOf(Guess("a", "q", "2.5".toBigDecimal())), listOf("q"), listOf(tiebreak),
             listOf(Spin("film", "a", WheelField.STEAL_ONE, listOf(PointChange("a", 1), PointChange("b", -1)))), listOf(Bet("a", 2, true), Bet("b", 0)),
+            boardTurns = listOf(BoardTurn("q", "a", "a", -2, bet = 3)),
         ))!!
         app.questions.markPlayed(quiz.questionIds)
         app.questions.update("nb-film-01") { it.copy(audit = Audit(Audit.Status.REJECTED)) }
@@ -322,11 +382,13 @@ class QuizTest {
         val questions = QuestionStore(db, clock, dir, repeatAfterDays = 30)
         val quizzes = QuizStore(db, dir)
         val songs = SongLibrary(ai, "w", dir)
+        private val writer = QuestionWriter(questions, ai, clock, "w")
+        private val checker = QuestionChecker(ai, clock, SourceRules(listOf("example.org"), emptyList()), "c")
         val maker = QuizMaker(
-            quizzes, questions, QuestionWriter(questions, ai, clock, "w"),
-            QuestionChecker(ai, clock, SourceRules(listOf("example.org"), emptyList()), "c"),
-            songs, SpotifyPlayer(Path.of("no-osascript")), clock,
+            quizzes, questions, writer, checker, songs, SpotifyPlayer(Path.of("no-osascript")), clock,
         )
+
+        val boards = BoardMaker(maker, quizzes, questions, writer, checker)
 
         fun fromStore(brief: Brief) = maker.fillFromStore(maker.create(brief, emptyList()).id)!!
 
@@ -345,6 +407,7 @@ class QuizTest {
     private class ScriptedAi : ClaudeGateway() {
         val prompts = mutableListOf<String>()
         var accept: (String) -> Boolean = { true }
+        var type = QuestionType.TRUE_FALSE
         var failAfterChecks = Int.MAX_VALUE
         var pages = mapOf(PAGE to "Page")
         private var written = 0
@@ -393,7 +456,7 @@ class QuizTest {
         }
 
         private fun draft(category: String) = QuestionWriter.Draft(
-            category, QuestionType.TRUE_FALSE, "Is this fact ${++written}?", "true", emptyList(), emptyList(), "", "Why.",
+            category, type, "Is this fact ${++written}?", if (type == QuestionType.WRITTEN) "Oslo" else "true", emptyList(), emptyList(), "", "Why.",
             Difficulty.EASY, Audience.FAMILY, emptyList(), "", if (category == "music") "Song $written" else "", "Artist", 0,
         )
     }

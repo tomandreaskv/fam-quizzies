@@ -65,9 +65,13 @@ data class Quiz(
     val twists: Twists = Twists(),
     /** Questions kept for a tie-break. They are not part of the quiz itself. */
     val spareIds: List<String> = emptyList(),
+    val board: Board? = null,
     /** The layout of the answer sheets when they were last printed, to warn if the quiz has changed since. */
     val printedSheet: String? = null,
     /** The latest evening it was played with points, or null. */
     val game: Game? = null,
     val createdAt: Instant,
 )
+
+/** Questions that must not be suggested for this quiz, because it has them already or had them taken out. */
+fun Quiz.takenIds(): List<String> = questionIds + removedIds + spareIds + board?.questionIds.orEmpty()

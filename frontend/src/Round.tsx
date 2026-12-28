@@ -14,6 +14,8 @@ interface RoundProps {
    * is shown at once.
    */
   sheet?: 'ask' | 'answer'
+  /** The teams answer aloud, so nothing on the screen asks them to write. */
+  aloud?: boolean
   onReveal?: () => void
   /** Shown beside the kind of question. */
   extra?: ReactNode
@@ -21,7 +23,7 @@ interface RoundProps {
   next: ReactNode
 }
 
-export function Round({ question: q, player, clipSeconds, sheet, onReveal, extra, previous, next }: RoundProps) {
+export function Round({ question: q, player, clipSeconds, sheet, aloud = false, onReveal, extra, previous, next }: RoundProps) {
   const t = useTexts()
   const [revealed, setRevealed] = useState(sheet === 'answer')
   const [picked, setPicked] = useState<string | null>(null)
@@ -36,7 +38,7 @@ export function Round({ question: q, player, clipSeconds, sheet, onReveal, extra
       {q.type === 'CLOSEST_NUMBER' ? (
         <Closest question={q} revealed={revealed} />
       ) : q.type === 'WRITTEN' ? (
-        <Written question={q} revealed={revealed} />
+        <Written question={q} revealed={revealed} aloud={aloud} />
       ) : (
         <Options question={q} revealed={revealed} picked={picked} locked={sheet === 'ask'} onPick={(o) => { setPicked(o); reveal() }} />
       )}
@@ -80,7 +82,7 @@ export function Round({ question: q, player, clipSeconds, sheet, onReveal, extra
       )}
       <div className="stage-bottom">
         <div>
-          <KindLabel question={q} />
+          {!aloud && <KindLabel question={q} />}
           {extra}
         </div>
         <div>
@@ -163,10 +165,11 @@ function Closest({ question: q, revealed }: { question: Question; revealed: bool
 }
 
 /** A blank strip of paper, and then the answer. */
-function Written({ question: q, revealed }: { question: Question; revealed: boolean }) {
+function Written({ question: q, revealed, aloud }: { question: Question; revealed: boolean; aloud: boolean }) {
   const t = useTexts()
   const text = answerText(q)
   if (revealed) return <p className={`big-answer${text.length > 26 ? ' longest' : text.length > 11 ? ' long' : ''}`}>{text}</p>
+  if (aloud) return <p>{t.board.answerAloud}</p>
   return (
     <>
       <p>{t.writtenHelp}</p>

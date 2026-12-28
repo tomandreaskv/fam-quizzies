@@ -28,7 +28,7 @@ export function SheetPlay({ quiz, game, steps, index, to, editTeams, onChange }:
   const next = (text: string) => <a className="next" href={to(index + 1)}>{text}</a>
 
   if (step.kind === 'standings') {
-    return <Scoreboard game={game} twists={quiz.twists} interlude={interludeAfter(quiz, round.category)} busy={false} previous={to(index - 1)} midway={{ next: to(index + 1) }} editTeams={editTeams} onChange={onChange} />
+    return <Scoreboard game={game} quiz={quiz} interlude={interludeAfter(quiz, round.category)} busy={false} previous={to(index - 1)} midway={{ next: to(index + 1) }} editTeams={editTeams} onChange={onChange} />
   }
 
   if (step.kind === 'points') {
