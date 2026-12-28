@@ -600,6 +600,7 @@ class QuizTest {
         app.maker.addPersonal(quiz.id) { ownQuestion("Mine?") }
         app.boards.make(quiz.id, listOf("film", "norway"), rows = 4, bets = 1)
         app.maker.setScoring(quiz.id, Scoring.SHEETS_AT_END)
+        app.maker.setAnswerTime(quiz.id, 45)
         app.maker.setTwists(quiz.id, Twists(listOf(Interlude("film", InterludeKind.WHEEL)), wheelFields = listOf(WheelField.DARE), dares = listOf("Dance", "Sing"), allIn = true))
         app.maker.start(quiz.id, TEAMS, Scoring.LIVE)
         val tiebreak = Tiebreak(TiebreakMode.SHOWDOWN, listOf("a", "b"), listOf("b"), "q")

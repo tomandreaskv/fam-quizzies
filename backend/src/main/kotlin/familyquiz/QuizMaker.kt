@@ -502,6 +502,8 @@ class QuizMaker(
 
     fun setScoring(id: String, scoring: Scoring): Quiz? = quizzes.update(id) { it.copy(scoring = scoring) }
 
+    fun setAnswerTime(id: String, seconds: Int): Quiz? = quizzes.update(id) { it.copy(answerSeconds = seconds) }
+
     fun setTwists(id: String, twists: Twists): Quiz? = quizzes.update(id) { it.copy(twists = twists) }
 
     fun sheetPrinted(id: String, layout: String): Quiz? = quizzes.update(id) { it.copy(printedSheet = layout) }

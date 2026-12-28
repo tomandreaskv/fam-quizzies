@@ -541,6 +541,39 @@ p.turn-now { background: var(--ink); color: #ffc629; font-size: calc(38 * var(--
   .joker-show i, .score-bar .floating { display: none; }
 }
 
+/* The time to write the answer */
+.answer-clock { flex: none; display: flex; align-items: center; gap: calc(28 * var(--u)); font-weight: 700; }
+.answer-clock svg { width: calc(84 * var(--u)); }
+.answer-clock .face { fill: #fff; }
+.answer-clock .ring { fill: none; stroke: var(--ink); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.answer-clock text { fill: var(--ink); }
+.answer-clock.paused .ring { opacity: 0.35; }
+.answer-clock.soon .face { fill: var(--red); }
+.answer-clock.soon .ring { stroke: #fff; transition: none; }
+.answer-clock.soon text { fill: #fff; }
+.answer-clock.soon svg { animation: tick 0.4s ease-out; }
+.answer-clock.up { padding: calc(14 * var(--u)) calc(32 * var(--u)); border-radius: calc(20 * var(--u)); background: var(--red); color: #fff; font-size: calc(36 * var(--u)); line-height: 1.2; animation: tick 0.5s ease-out; }
+/* As high as the clock, so nothing moves when the time is up. */
+.tv .answer-clock { min-height: calc(150 * var(--u)); }
+.tv .scored .with-song .disc { width: calc(560 * var(--u)); }
+.tv .answer-clock svg { width: calc(190 * var(--u)); margin-block: calc(-30 * var(--u)) calc(-10 * var(--u)); }
+.tv .answer-clock.up { padding: calc(26 * var(--u)) calc(48 * var(--u)); border-radius: calc(28 * var(--u)); font-size: calc(56 * var(--u)); }
+.answer-time { display: flex; flex-wrap: wrap; align-items: center; gap: calc(16 * var(--u)); margin-top: auto; font-size: calc(32 * var(--u)); }
+.answer-time + .stage-bottom { margin-top: 0; }
+.scored .round > :is(h1.huge, h1.large):has(~ .answer-time) { font-size: calc(82 * var(--u)); }
+.scored .options:has(~ .answer-time) { grid-auto-rows: minmax(calc(94 * var(--u)), 1fr); }
+.scored .with-song:has(~ .answer-time) .disc { width: calc(490 * var(--u)); }
+.scored .with-song:has(~ .answer-time) .clip-controls { align-self: stretch; }
+.answer-time button { min-height: calc(72 * var(--u)); padding: 0 calc(28 * var(--u)); border-radius: calc(18 * var(--u)); background: #fff; color: var(--ink); font-weight: 700; }
+@keyframes tick { from { transform: scale(1.22); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .answer-clock.soon svg, .answer-clock.up { animation: none; }
+  .answer-clock .ring { transition: none; }
+}
+.answer-time-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 20px; }
+.answer-time-choice .seconds { display: flex; align-items: center; gap: 10px; }
+.answer-time-choice > p { width: 100%; margin: 0; }
+
 /* The TV window, where there is nothing to press */
 .tv .square { display: flex; align-items: center; justify-content: center; }
 .tv .shown { flex: 1; min-width: 0; min-height: calc(92 * var(--u)); padding: calc(6 * var(--u)) calc(16 * var(--u)); border-radius: calc(16 * var(--u)); background: #3b3458; display: flex; align-items: center; justify-content: center; gap: calc(16 * var(--u)); font-weight: 700; }

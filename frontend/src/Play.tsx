@@ -172,6 +172,7 @@ export function Play({ id, index, mode }: Props) {
             key={game.usedSpareIds.length + tiebreak.outIds.join()}
             game={game}
             tiebreak={tiebreak}
+            answerSeconds={quiz.answerSeconds}
             question={quiz.spares.find((q) => q.id === tiebreak.questionId) ?? null}
             busy={!!busy}
             onChange={save}
@@ -263,6 +264,7 @@ export function Play({ id, index, mode }: Props) {
         question={current.question}
         player={current.player}
         clipSeconds={quiz.brief.clipSeconds}
+        answerSeconds={quiz.answerSeconds}
         tv={{
           colour: kindOf(current.question),
           top: t.progress(index + 1, questions.length),
@@ -297,6 +299,7 @@ function SaveProblem({ children }: { children: ReactNode }) {
 interface TiebreakProps {
   game: Game
   tiebreak: Tiebreak
+  answerSeconds: number
   /** Null when there are no more spare questions. */
   question: Question | null
   busy: boolean
@@ -309,7 +312,7 @@ interface TiebreakProps {
  * One question between those who are tied. In a showdown the closest is found from the guesses. Otherwise, or if there
  * are no guesses, the quizmaster marks who was right.
  */
-function TiebreakRound({ game, tiebreak, question, busy, onChange, onCancel, onEnd }: TiebreakProps) {
+function TiebreakRound({ game, tiebreak, answerSeconds, question, busy, onChange, onCancel, onEnd }: TiebreakProps) {
   const t = useTexts()
   const round = `${tiebreak.questionId}-${tiebreak.outIds.length}`
   const [safe, setSafe] = useKept<string[]>(`safe-${round}`, [])
@@ -331,7 +334,7 @@ function TiebreakRound({ game, tiebreak, question, busy, onChange, onCancel, onE
         <button className="previous" onClick={onCancel}>{t.cancelTiebreak}</button>
       </div>
       {question ? (
-        <Round question={question} player={null} clipSeconds={0} tv={{ colour, top: t.tiebreak[tiebreak.mode], teams }} previous={null} next={next} onReveal={() => { setRevealed(true); setSafe(closest(game, question)) }} />
+        <Round question={question} player={null} clipSeconds={0} answerSeconds={answerSeconds} tv={{ colour, top: t.tiebreak[tiebreak.mode], teams }} previous={null} next={next} onReveal={() => { setRevealed(true); setSafe(closest(game, question)) }} />
       ) : (
         <div className="round">
           <OnTv scene={{ kind: 'text', colour, title: t.tiebreak[tiebreak.mode], text: playing.filter((team) => left.includes(team.id)).map((team) => team.name).join(', ') }} />
