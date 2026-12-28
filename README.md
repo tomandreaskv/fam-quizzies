@@ -67,6 +67,9 @@ in `backend` and `npm test` in `frontend`.
 
 The AI writes only the questions that are not already stored. While you fill in a new quiz, you see how many you have.
 
+- Music, science, film, Norway, sport, geography, history, food and drink, and animals and nature are built in, each with
+  Norwegian questions that work without the AI. If you had made one of them yourself, it is now one with the built-in one,
+  with its questions and quizzes.
 - A theme also finds questions stored under other categories, by their tags and by the words in the question. So "romfart"
   gets the questions about space that are stored under science. The quiz shows them under the theme you chose.
 - If that is not enough for a theme of your own, or if you have described the people, the AI chooses among the stored

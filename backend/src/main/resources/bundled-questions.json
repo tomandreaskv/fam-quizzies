@@ -9979,7 +9979,7 @@
       ],
       "correctOptionId": "true",
       "number": null,
-      "explanation": "Elgen er det største hjortedyret som finnes.",
+      "explanation": "Det gamle faller av mellom desember og mars, og det nye er ferdig i august.",
       "music": null,
       "validUntil": null,
       "source": "BUNDLED",
@@ -9989,7 +9989,7 @@
         "status": "VERIFIED",
         "checkedAt": "2026-12-28T00:00:00Z",
         "sources": [
-          "https://en.wikipedia.org/wiki/Moose"
+          "https://snl.no/elg"
         ],
         "note": null
       }
@@ -10189,7 +10189,7 @@
       "tags": [
         "norway"
       ],
-      "text": "Hvilket dyr blir kalt skogens konge i Norge?",
+      "text": "Hva heter det største ville pattedyret på land i Norge?",
       "options": [],
       "correctOptionId": null,
       "number": null,
@@ -10199,7 +10199,7 @@
           "Elgen"
         ]
       },
-      "explanation": "Den er det største ville landdyret i Norge.",
+      "explanation": "Mange kaller den skogens konge.",
       "music": null,
       "validUntil": null,
       "source": "BUNDLED",
