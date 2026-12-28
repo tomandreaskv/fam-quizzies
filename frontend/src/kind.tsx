@@ -1,4 +1,5 @@
 import type { Question } from './api'
+import { CATEGORY_COLOURS } from './colours'
 import { useTexts, type Texts } from './texts'
 
 /** What a question looks like. Music and family questions stand out more than their type does. */
@@ -16,16 +17,15 @@ export function kindName(t: Texts, q: Pick<Question, 'type' | 'category' | 'musi
   return kind === 'music' || kind === 'family' ? t.category[kind] : t.type[q.type]
 }
 
-/** Every other one is dark, so the ones beside each other differ in more than the colour itself. */
-const OTHER_COLOURS = ['choice', 'closest', 'truth', 'sky', 'written', 'orange'] as const
+export type CategoryColour = Kind | (typeof CATEGORY_COLOURS)[number] | 'mint'
 
 /** An own category about Lofoten has its own drawing and colour. */
 export const isLofoten = (category: string) => category.toLowerCase().includes('lofoten')
 
 /** The colour of the screens for a category. Two categories after each other never share one. */
-export function colourOfCategory(category: string, index: number): Kind | 'sky' | 'orange' | 'mint' {
+export function colourOfCategory(category: string, index: number): CategoryColour {
   if (isLofoten(category)) return 'mint'
-  return category === 'music' || category === 'family' ? category : OTHER_COLOURS[index % OTHER_COLOURS.length]
+  return category === 'music' || category === 'family' ? category : CATEGORY_COLOURS[index % CATEGORY_COLOURS.length]
 }
 
 export type IconName = keyof typeof PATHS

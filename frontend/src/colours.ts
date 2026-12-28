@@ -8,3 +8,9 @@ export const WHEEL_COLOURS: Record<WheelField, { background: string; ink: string
   MINUS_ONE: { background: '#1B1730', ink: '#FFFFFF' },
   DARE: { background: '#FFF1C9', ink: '#1B1730' },
 }
+
+/**
+ * For the categories without a colour of their own, by where they are in the quiz. Every other one is dark, so the ones
+ * beside each other can be told apart with any kind of colour vision, also next to music, which usually comes first.
+ */
+export const CATEGORY_COLOURS = ['closest', 'choice', 'cream', 'truth', 'sky', 'wine', 'orange', 'written'] as const
