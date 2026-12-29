@@ -53,6 +53,42 @@ object Themes {
         war, krig, krigen
         tv, tv-serier, tv series, serier
         games, spill, dataspill, video games, gaming
+        60s, sekstitallet
+        70s, syttitallet
+        80s, åttitallet
+        90s, nittitallet
+        mountains, fjell, fjellet, fjelltur, fjellturer
+        birds, fugler, fugl
+        fish, fisk, fisker, fiske, fisking, fishing
+        pets, kjæledyr
+        insects, insekter
+        plants, blomster, hage, hagearbeid
+        oceans, havet, hav
+        volcanoes, vulkaner
+        cities, byer, storbyer
+        flags, flagg
+        capitals, hovedsteder
+        trains, tog
+        royals, kongelige, kongehuset, kongefamilien
+        vikings, vikinger, vikingtiden
+        middle ages, middelalderen
+        europe, europa
+        africa, afrika
+        usa, amerika
+        france, frankrike
+        cycling, sykling, sykkel
+        swimming, svømming
+        ice hockey, ishockey, hockey
+        athletics, friidrett
+        table tennis, bordtennis
+        martial arts, kampsport
+        norwegian food, norsk mat
+        chocolate, sjokolade
+        cheese, ost
+        drinks, drikke
+        fruit, frukt
+        vegetables, grønnsaker
+        spices, krydder
     """.trimIndent().lines().map { line -> line.split(", ").map(::key).toSet() }
 
     /** Themes that find the questions in their group, but are narrower than the built-in category there. */
@@ -75,13 +111,19 @@ object Themes {
     fun covers(theme: String, q: Question): Boolean {
         if (theme == q.category) return true
         if (theme == "music") return false
-        val subjects = (q.tags + q.category.split(SEPARATOR) + q.category).map(::key).toSet()
+        val subjects = subjects(q)
         return (theme.split(SEPARATOR) + theme).filter { it.isNotBlank() }.any { part ->
-            val key = key(part)
-            val names = GROUPS.filter { key in it }.flatten() + key
-            names.any { it in subjects } || (part.length >= MIN_IN_TEXT && mentions(q, part))
+            names(part).any { it in subjects } || (part.length >= MIN_IN_TEXT && mentions(q, part))
         }
     }
+
+    /** The word and everything that means the same, in the form that [subjects] has. */
+    fun names(word: String): Set<String> {
+        val key = key(word)
+        return GROUPS.filter { key in it }.flatten().toSet() + key
+    }
+
+    fun subjects(q: Question): Set<String> = (q.tags + q.category.split(SEPARATOR) + q.category).map(::key).toSet()
 
     /** Whether the text or the song has the theme as whole words, such as "Toy Story" or "ABBA". */
     private fun mentions(q: Question, part: String): Boolean {

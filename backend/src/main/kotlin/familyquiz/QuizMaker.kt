@@ -156,24 +156,44 @@ class QuizMaker(
     /** The squares that are too like something in the quiz itself, which happens when either is changed by hand. */
     fun boardClashes(quiz: Quiz): Map<String, Question> = questions.clashes(onBoard(quiz), askedIn(quiz))
 
-    /** Adds stored questions until the quiz has as many as asked for, or there are no more that fit. */
+    /**
+     * Adds stored questions until the quiz has as many as asked for, or there are no more that fit. If one of the
+     * categories runs out, the others give more.
+     */
     fun fillFromStore(id: String): Quiz? {
         val quiz = quizzes.find(id) ?: return null
-        val candidates = questions.candidates(quiz.brief, takenForQuiz(quiz))
-        return append(id, candidates.upTo(needed(quiz)))
+        val candidates = questions.candidates(quiz.brief, takenForQuiz(quiz), quiz.answers)
+        val filled = append(id, candidates.upTo(needed(quiz))) ?: return null
+        return fillFrom(filled, quiz.brief.categories)
     }
 
-    /**
-     * For when a category has too few stored questions and the AI can't write more. The other categories of the quiz
-     * come first, and then the rest of the stored ones.
-     */
+    /** For when the categories of the quiz do not have enough stored questions together, and the AI can't write more. */
     fun fillFromAnyCategory(id: String): Quiz? {
         val quiz = fillFromStore(id) ?: return null
-        val all = (quiz.brief.categories + DEFAULT_CATEGORIES + questions.categories()).distinct()
-        return listOf(quiz.brief.categories, all).fold(quiz) { q, categories ->
-            val candidates = questions.candidates(q.brief.copy(categories = categories), takenForQuiz(q)).distinctBy { it.id }
-            append(id, candidates.take(needed(q).values.sum())) ?: return null
-        }
+        return fillFrom(quiz, (quiz.brief.categories + DEFAULT_CATEGORIES + questions.categories()).distinct())
+    }
+
+    /** Fills what is still missing, whichever of the [categories] it comes from. */
+    private fun fillFrom(quiz: Quiz, categories: List<String>): Quiz? {
+        val missing = needed(quiz).values.sum()
+        if (missing == 0) return quiz
+        val candidates = questions.candidates(quiz.brief.copy(categories = categories), takenForQuiz(quiz), quiz.answers)
+        return append(quiz.id, candidates.distinctBy { it.id }.take(missing))
+    }
+
+    /** Where a full quiz got fewer questions than the quizmaster chose, and which categories the rest came from. */
+    fun borrowed(quiz: Quiz): Borrowed? {
+        if (needed(quiz).values.sum() > 0) return null
+        val split = quiz.brief.split()
+        val have = questions.findUsable(quiz.questionIds).map(quiz::themed).map { it.category }
+            .filter { it != FAMILY_CATEGORY }.groupingBy { it }.eachCount()
+        val short = split.filter { (category, n) -> (have[category] ?: 0) < n }.map { (category, n) -> Borrowed.Short(category, have[category] ?: 0, n) }
+        val from = have.filter { (category, n) -> n > (split[category] ?: 0) }.keys.toList()
+        return if (short.isEmpty() || from.isEmpty()) null else Borrowed(short, from)
+    }
+
+    data class Borrowed(val short: List<Short>, val from: List<String>) {
+        data class Short(val category: String, val have: Int, val wanted: Int)
     }
 
     /** What a quiz with this brief can get from the store, in the order of the categories. */
@@ -205,10 +225,10 @@ class QuizMaker(
      */
     fun chooseStored(brief: Brief, answers: List<Answer>, takenIds: Collection<String>, needed: Map<String, Int>): List<Question> {
         if (brief.reuse == Reuse.NONE || needed.values.sum() == 0) return emptyList()
-        val candidates = questions.candidates(brief, takenIds)
+        val candidates = questions.candidates(brief, takenIds, answers)
         val enough = candidates.upTo(needed)
         val short = needed.filter { (category, n) -> category !in DEFAULT_CATEGORIES && enough.count { it.category == category } < n }
-        val others = if (short.isEmpty()) emptyList() else questions.others(brief, takenIds)
+        val others = if (short.isEmpty()) emptyList() else questions.others(brief, takenIds, answers)
         val knowsThePeople = brief.occasion.isNotBlank() || answers.any { it.answer.isNotBlank() }
         if (others.isEmpty() && !knowsThePeople) return enough
         return writer.select(brief, answers, candidates, others, needed)
@@ -288,7 +308,7 @@ class QuizMaker(
     private fun swapFromStore(id: String, questionId: String): Quiz? {
         val quiz = quizzes.find(id)?.takeIf { questionId in it.questionIds } ?: return null
         val old = questions.find(questionId)?.takeIf { !it.personal }?.let(quiz::themed) ?: return null
-        val found = questions.candidates(quiz.brief.copy(categories = listOf(old.category)), takenForQuiz(quiz)).firstOrNull()
+        val found = questions.candidates(quiz.brief.copy(categories = listOf(old.category)), takenForQuiz(quiz), quiz.answers).firstOrNull()
         return found?.let { replace(id, questionId, it) }
     }
 

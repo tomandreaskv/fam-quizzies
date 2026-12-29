@@ -58,6 +58,8 @@ class QuizController(
         val id: String,
         val brief: Brief,
         val questions: List<QuestionView>,
+        /** Set when a category had too few questions, and others were used to reach the number. */
+        val borrowed: QuizMaker.Borrowed?,
         val filling: QuizMaker.AiJob?,
         /** The AI at work on a new question, by the id of the one it replaces. */
         val swapping: Map<String, QuizMaker.AiJob>,
@@ -511,7 +513,7 @@ class QuizController(
         fun view(q: Question) = view(q, heard[q.id].orEmpty())
         val notes = it.notes.filter { note -> usable.any { q -> q.id == note.questionId } }
         QuizView(
-            it.id, it.brief, usable.map(::view), maker.filling(it.id), maker.swapping(it.id) + boards.swapping(it.id), notes, maker.revising(it.id),
+            it.id, it.brief, usable.map(::view), maker.borrowed(it), maker.filling(it.id), maker.swapping(it.id) + boards.swapping(it.id), notes, maker.revising(it.id),
             maker.findingSongs(it.id), spotify.available,
             it.bonuses, maker.writingBonuses(it.id), it.scoring, it.answerSeconds, it.twists, questions.findUsable(it.spareIds), it.board?.let { board -> view(board, maker.boardClashes(it), boards.held(it), ::view) },
             boards.filling(it.id), it.printedSheet, it.game,
