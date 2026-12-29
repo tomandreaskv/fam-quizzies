@@ -8,6 +8,7 @@ import { Editor } from './Editor'
 import { FamilyQuestion } from './FamilyQuestion'
 import { Home } from './Home'
 import { Play, type PlayMode } from './Play'
+import { Questions } from './Questions'
 import { Review } from './Review'
 import { Sheets } from './Sheets'
 import { Teams } from './Teams'
@@ -80,6 +81,7 @@ export function App() {
       </header>
       {screen === 'new' ? <Create />
         : screen === 'duplicates' ? <Duplicates />
+        : screen === 'questions' ? <Questions />
         : screen === 'evenings' ? <Evenings />
         : screen === 'quiz' && action === 'family' ? <FamilyQuestion key={id} id={id} />
         : screen === 'quiz' && action === 'review' ? <Review key={id} id={id} />

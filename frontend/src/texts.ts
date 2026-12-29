@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { AllowedObstacle, Audience, Difficulty, Language, Obstacle, Problem, QuestionType, Reuse, Scoring, TiebreakMode, WheelField, InterludeKind } from './api'
+import type { BankState } from './bank'
 import type { SheetKind } from './rounds'
 import { SOLO_TEXTS } from './soloTexts.ts'
 import type { TvState } from './tvLink'
@@ -20,6 +21,21 @@ const nb = {
   homeIntro: 'Lag quizen i ro og mak, og hent den fram når gjestene har kommet.',
   noQuizzes: 'Du har ingen quizer ennå. Lag den første, så ligger den klar her når gjestene kommer.',
   newQuiz: 'Lag ny quiz',
+  bank: {
+    link: 'Se alle spørsmålene',
+    title: 'Alle spørsmålene',
+    intro: 'Her ser du alt som er lagret, med svar. Det du har skrevet om familien, er også her.',
+    search: 'Søk i spørsmål og svar',
+    show: 'Vis',
+    state: { ALL: 'Alle', NEW: 'Aldri spilt', PLAYED: 'Spilt før', CHECK: 'Bør sjekkes', REJECTED: 'Tatt ut' } satisfies Record<BankState, string>,
+    all: 'Alle',
+    found: (n: number) => (n === 0 ? 'Ingen spørsmål passer.' : `${n} spørsmål`),
+    more: 'Vis flere',
+    neverPlayed: 'Aldri spilt.',
+    played: (n: number, date: string) => (n === 1 ? `Spilt ${date}.` : `Spilt ${n} ganger, sist ${date}.`),
+    outdated: 'Svaret kan være utdatert.',
+    otherLanguage: (n: number) => `Du har også ${n} spørsmål på engelsk. Bytt språk øverst for å se dem.`,
+  },
   same: {
     link: (n: number) => (n === 1 ? 'Rydd i 1 par med like spørsmål' : `Rydd i ${n} par med like spørsmål`),
     title: 'Like spørsmål',
@@ -688,6 +704,21 @@ const en: Texts = {
   homeIntro: 'Make the quiz in your own time, and bring it out when the guests have arrived.',
   noQuizzes: 'You have no quizzes yet. Make the first one, and it will be ready here when your guests arrive.',
   newQuiz: 'Make a new quiz',
+  bank: {
+    link: 'See all the questions',
+    title: 'All the questions',
+    intro: 'Everything that is stored, with answers. What you have written about the family is here too.',
+    search: 'Search questions and answers',
+    show: 'Show',
+    state: { ALL: 'All', NEW: 'Never played', PLAYED: 'Played before', CHECK: 'Should be checked', REJECTED: 'Taken out' },
+    all: 'All',
+    found: (n) => (n === 0 ? 'No questions match.' : n === 1 ? '1 question' : `${n} questions`),
+    more: 'Show more',
+    neverPlayed: 'Never played.',
+    played: (n, date) => (n === 1 ? `Played ${date}.` : `Played ${n} times, last ${date}.`),
+    outdated: 'The answer may be out of date.',
+    otherLanguage: (n) => `You also have ${n} ${n === 1 ? 'question' : 'questions'} in Norwegian. Change the language at the top to see them.`,
+  },
   same: {
     link: (n) => (n === 1 ? 'Tidy up 1 pair of similar questions' : `Tidy up ${n} pairs of similar questions`),
     title: 'Similar questions',

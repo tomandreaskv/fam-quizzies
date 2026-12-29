@@ -48,6 +48,15 @@ export interface Evenings {
   notPlayed: { id: string; title: string }[]
 }
 
+/** A question in the list of everything that is stored. */
+export interface StoredQuestion {
+  question: Question & { difficulty: Difficulty; tags: string[]; validUntil: string | null }
+  timesPlayed: number
+  lastPlayedAt: string | null
+  /** The names of the quizzes that use it. */
+  usedIn: string[]
+}
+
 /** Two stored questions that ask nearly the same, with the names of the quizzes that use them. */
 export interface SamePair {
   first: { question: Question; usedIn: string[] }
@@ -335,6 +344,7 @@ export const api = {
   categories: () => call<string[]>('GET', '/categories'),
   hideCategory: (name: string) => call<void>('DELETE', `/categories?name=${encodeURIComponent(name)}`),
   stock: (brief: Brief) => call<Stock>('POST', '/stock', brief),
+  questions: () => call<StoredQuestion[]>('GET', '/questions'),
   duplicates: () => call<SamePair[]>('GET', '/duplicates'),
   removeDuplicate: (id: string, keepId: string) => call<void>('DELETE', `/duplicates/${id}?keep=${keepId}`),
   keepBoth: (id: string, otherId: string) => call<void>('POST', `/duplicates/${id}/keep-both?other=${otherId}`),
