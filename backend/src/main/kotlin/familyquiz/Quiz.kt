@@ -19,7 +19,7 @@ data class Brief(
     @field:NotBlank @field:Size(max = 100) val title: String,
     /** Free text about the evening and the people, for the AI. */
     @field:Size(max = 2000) val occasion: String = "",
-    @field:Size(min = 1, max = 8) val categories: List<@NotBlank @Size(max = 40) String>,
+    @field:Size(min = 1, max = 12) val categories: List<@NotBlank @Size(max = 40) String>,
     val audience: Audience,
     val difficulty: Difficulty? = null,
     @field:Pattern(regexp = "nb|en") val language: String,
@@ -30,7 +30,25 @@ data class Brief(
     val reuse: Reuse = Reuse.UNPLAYED,
     /** The names of those who will be there. Never sent to the AI or logged. */
     @field:Size(max = 60) val guests: List<@NotBlank @Size(max = 40) String> = emptyList(),
-)
+    /** How many of the questions each category gets, compared with the others. Empty means the same for all. */
+    @field:Size(max = 12) val shares: Map<@NotBlank @Size(max = 40) String, @Min(0) @Max(30) Int> = emptyMap(),
+) {
+    /** [total] questions divided by [shares]. What is left after rounding down goes to those that lost the most. */
+    fun split(total: Int = count): Map<String, Int> {
+        val weights = categories.associateWith { if (shares.isEmpty()) 1 else shares[it] ?: 0 }
+        val sum = weights.values.sum()
+        if (sum == 0) return copy(shares = emptyMap()).split(total)
+        val split = weights.mapValues { (_, weight) -> maxOf(0, total) * weight / sum }
+        val first = categories.sortedByDescending { maxOf(0, total) * weights.getValue(it) % sum }.take(maxOf(0, total) - split.values.sum())
+        return split.mapValues { (category, n) -> if (category in first) n + 1 else n }
+    }
+
+    /** With one name for each theme, so "Romfart" and "verdensrommet" become the same category. */
+    fun canonical(): Brief = copy(
+        categories = categories.map(Themes::canonical).distinct(),
+        shares = shares.entries.groupBy({ Themes.canonical(it.key) }, { it.value }).mapValues { it.value.sum() },
+    )
+}
 
 data class Answer(val question: String, val answer: String)
 
@@ -79,6 +97,8 @@ data class Quiz(
     val bonuses: List<Bonus> = emptyList(),
     /** How it will be played, also in the rehearsal. The [game] keeps the one it was started with. */
     val scoring: Scoring = Scoring.SHEETS,
+    /** How long the teams have to write each answer, or 0 for no countdown. */
+    val answerSeconds: Int = 0,
     val twists: Twists = Twists(),
     /** Questions kept for a tie-break. They are not part of the quiz itself. */
     val spareIds: List<String> = emptyList(),
@@ -89,6 +109,8 @@ data class Quiz(
     val game: Game? = null,
     /** The latest evening it was played, or null if that was only a test. */
     val eveningId: String? = null,
+    /** Roughly what the AI has cost for this quiz, in US dollars. */
+    val aiCost: Double = 0.0,
     val createdAt: Instant,
 )
 
@@ -98,9 +120,35 @@ fun Quiz.isNew(q: Question): Boolean = q.source == Source.AI && q.createdAt >= c
 /** The question as it is in this quiz. */
 fun Quiz.themed(q: Question): Question = themes[q.id]?.let { q.copy(category = it) } ?: q
 
+/** With the names that [Brief.canonical] gives the categories, everywhere the quiz has one. */
+fun Quiz.canonical(): Quiz {
+    fun Question.renamed() = copy(category = Themes.canonical(category))
+    return copy(
+        brief = brief.canonical(),
+        themes = themes.mapValues { Themes.canonical(it.value) },
+        notes = notes.map { it.copy(proposal = it.proposal?.renamed()) },
+        bonuses = bonuses.map { it.copy(proposal = it.proposal?.renamed()) },
+        twists = twists.copy(
+            interludes = twists.interludes.map { it.copy(afterCategory = Themes.canonical(it.afterCategory)) }.distinctBy { it.afterCategory },
+        ),
+        board = board?.let { b -> b.copy(columns = b.columns.map { it.copy(category = Themes.canonical(it.category)) }) },
+        game = game?.let { g ->
+            g.copy(
+                roundPoints = g.roundPoints.groupBy { it.teamId to Themes.canonical(it.category) }
+                    .map { (key, same) -> RoundPoints(key.first, key.second, same.sumOf { it.points }) },
+                sheetMarks = g.sheetMarks.map { it.copy(category = Themes.canonical(it.category)) },
+                spins = g.spins.map { it.copy(afterCategory = Themes.canonical(it.afterCategory)) },
+            )
+        },
+    )
+}
+
 /** Every stored question the quiz points to, now or in the latest game. */
 fun Quiz.usedIds(): Set<String> =
     (questionIds + spareIds + board?.questionIds.orEmpty() + game?.usedSpareIds.orEmpty() + game?.boardTurns.orEmpty().map { it.questionId }).toSet()
 
-/** Questions that must not be suggested for this quiz, because it has them already or had them taken out. */
+/**
+ * Questions that must not be suggested for this quiz, because it has them already or had them taken out. Those that only
+ * ask nearly the same are found by [QuizMaker.takenForQuiz] and [QuizMaker.takenForBoard].
+ */
 fun Quiz.takenIds(): List<String> = questionIds + removedIds + spareIds + board?.questionIds.orEmpty()

@@ -28,7 +28,10 @@ import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 
-val DEFAULT_CATEGORIES = listOf("music", "science", "film", "norway")
+val DEFAULT_CATEGORIES = listOf("music", "science", "film", "norway", "sport", "geography", "history", "food", "animals")
+
+/** Questions about the guests. They come in addition to the number of questions that was asked for. */
+const val FAMILY_CATEGORY = "family"
 
 @RestController
 @RequestMapping("/api")
@@ -65,6 +68,7 @@ class QuizController(
         val bonuses: List<Bonus>,
         val writingBonuses: Map<String, QuizMaker.AiJob>,
         val scoring: Scoring,
+        val answerSeconds: Int,
         val twists: Twists,
         val spares: List<Question>,
         val board: BoardView?,
@@ -73,6 +77,8 @@ class QuizController(
         val game: Game?,
         /** How many of the questions the AI has written since the quiz was made. */
         val newFromAi: Int,
+        /** Roughly what the AI has cost for the quiz, in US dollars. */
+        val aiCost: Double,
     )
 
     /** Two stored questions that ask nearly the same. */
@@ -84,12 +90,16 @@ class QuizController(
         val usedIn: List<String>,
     )
 
-    data class BoardView(val columns: List<ColumnView>)
+    /** [held] is what is stored about the categories that lack questions, and why it is not used. */
+    data class BoardView(val columns: List<ColumnView>, val allowed: Set<Board.Obstacle>, val held: List<Board.Held>, val winnerChooses: Boolean)
 
     data class ColumnView(val category: String, val squares: List<SquareView>)
 
-    /** The question is null if the square still needs one. */
-    data class SquareView(val question: QuestionView?, val bet: Boolean)
+    /**
+     * The question is null if the square still needs one. [resembles] is a question in the quiz itself that asks nearly
+     * the same, or where one of them gives away the answer to the other.
+     */
+    data class SquareView(val question: QuestionView?, val bet: Boolean, val resembles: String?)
 
     /** The answer is included, since the first version trusts players not to look. */
     data class QuestionView(
@@ -124,7 +134,12 @@ class QuizController(
         @field:Size(max = 200) val answer: String = "",
     )
 
-    data class StartRequest(@field:Size(max = 10) val teams: List<@Valid Team> = emptyList(), val scoring: Scoring = Scoring.SHEETS, val test: Boolean = false)
+    data class StartRequest(
+        @field:Size(max = 10) val teams: List<@Valid Team> = emptyList(),
+        val scoring: Scoring = Scoring.SHEETS,
+        val test: Boolean = false,
+        val solo: Boolean = false,
+    )
 
     data class GuestsRequest(@field:Size(max = 60) val guests: List<@NotBlank @Size(max = 40) String>)
 
@@ -151,9 +166,16 @@ class QuizController(
         @field:Min(0) @field:Max(4) val bets: Int,
     )
 
+    data class AllowRequest(val obstacles: Set<Board.Obstacle>)
+
     data class BetRequest(val bet: Boolean)
 
+    data class BoardTurnsRequest(val winnerChooses: Boolean)
+
     data class ScoringRequest(val scoring: Scoring)
+
+    /** Without a countdown, [seconds] is 0. */
+    data class AnswerTimeRequest(@field:Min(0) @field:Max(300) val seconds: Int)
 
     data class PrintedRequest(@field:NotBlank @field:Size(max = 10000) val layout: String)
 
@@ -220,6 +242,11 @@ class QuizController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun forgetEvening(@PathVariable id: String) = maker.forgetEvening(id)
 
+    /** Empties the whole play history, so every question counts as new. */
+    @DeleteMapping("/evenings")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun forgetEverything() = maker.forgetEverything()
+
     /** Not validated, because it is asked for while the quizmaster is still filling in the form. */
     @PostMapping("/stock")
     fun stock(@RequestBody brief: Brief) =
@@ -262,7 +289,8 @@ class QuizController(
     fun create(@Valid @RequestBody body: CreateRequest) = view(maker.create(body.brief, body.answers))
 
     @PostMapping("/quizzes/{id}/fill-from-store")
-    fun fillFromStore(@PathVariable id: String) = view(maker.fillFromStore(id))
+    fun fillFromStore(@PathVariable id: String, @RequestParam(defaultValue = "false") anyCategory: Boolean) =
+        view(if (anyCategory) maker.fillFromAnyCategory(id) else maker.fillFromStore(id))
 
     /** Returns at once. Read the quiz again to see how far the AI has come. */
     @PostMapping("/quizzes/{id}/fill-with-ai")
@@ -282,10 +310,13 @@ class QuizController(
 
     /** Starts from the beginning, and marks the questions as played, so they are not suggested again soon. */
     @PostMapping("/quizzes/{id}/start")
-    fun start(@PathVariable id: String, @Valid @RequestBody body: StartRequest) = view(maker.start(id, body.teams, body.scoring, body.test))
+    fun start(@PathVariable id: String, @Valid @RequestBody body: StartRequest) = view(maker.start(id, body.teams, body.scoring, body.test, body.solo))
 
     @PutMapping("/quizzes/{id}/scoring")
     fun setScoring(@PathVariable id: String, @RequestBody body: ScoringRequest) = view(maker.setScoring(id, body.scoring))
+
+    @PutMapping("/quizzes/{id}/answer-time")
+    fun setAnswerTime(@PathVariable id: String, @Valid @RequestBody body: AnswerTimeRequest) = view(maker.setAnswerTime(id, body.seconds))
 
     @PutMapping("/quizzes/{id}/twists")
     fun setTwists(@PathVariable id: String, @Valid @RequestBody twists: Twists) = view(maker.setTwists(id, twists))
@@ -331,6 +362,10 @@ class QuizController(
     @DeleteMapping("/quizzes/{id}/board")
     fun removeBoard(@PathVariable id: String) = view(boards.remove(id))
 
+    /** Lets questions be used that are held back to be on the safe side, such as those that were played recently. */
+    @PutMapping("/quizzes/{id}/board/allowed")
+    fun allowOnBoard(@PathVariable id: String, @RequestBody body: AllowRequest) = view(boards.allow(id, body.obstacles))
+
     @PostMapping("/quizzes/{id}/board/fill-from-store")
     fun fillBoardFromStore(@PathVariable id: String) = view(boards.fillFromStore(id))
 
@@ -344,6 +379,10 @@ class QuizController(
     @PutMapping("/quizzes/{id}/board/bets/{questionId}")
     fun setBet(@PathVariable id: String, @PathVariable questionId: String, @RequestBody body: BetRequest) =
         view(boards.setBet(id, questionId, body.bet))
+
+    @PutMapping("/quizzes/{id}/board/turns")
+    fun setBoardTurns(@PathVariable id: String, @RequestBody body: BoardTurnsRequest) =
+        view(boards.setWinnerChooses(id, body.winnerChooses))
 
     @PostMapping("/quizzes/{id}/questions")
     fun addOwn(@PathVariable id: String, @Valid @RequestBody body: OwnQuestion) = view(
@@ -454,18 +493,20 @@ class QuizController(
         QuizView(
             it.id, it.brief, usable.map(::view), maker.filling(it.id), maker.swapping(it.id) + boards.swapping(it.id), notes, maker.revising(it.id),
             maker.findingSongs(it.id), spotify.available,
-            it.bonuses, maker.writingBonuses(it.id), it.scoring, it.twists, questions.findUsable(it.spareIds), it.board?.let { board -> view(board, ::view) },
+            it.bonuses, maker.writingBonuses(it.id), it.scoring, it.answerSeconds, it.twists, questions.findUsable(it.spareIds), it.board?.let { board -> view(board, maker.boardClashes(it), boards.held(it), ::view) },
             boards.filling(it.id), it.printedSheet, it.game,
             usable.count(it::isNew),
+            it.aiCost,
         )
     }
 
-    private fun view(board: Board, view: (Question) -> QuestionView): BoardView {
+    private fun view(board: Board, clashes: Map<String, Question>, held: List<Board.Held>, view: (Question) -> QuestionView): BoardView {
         val usable = questions.findUsable(board.questionIds).associateBy { it.id }
         return BoardView(
             board.columns.map { column ->
-                ColumnView(column.category, column.squares.map { SquareView(usable[it.questionId]?.copy(category = column.category)?.let(view), it.bet) })
+                ColumnView(column.category, column.squares.map { SquareView(usable[it.questionId]?.copy(category = column.category)?.let(view), it.bet, clashes[it.questionId]?.text) })
             },
+            board.allowed, held, board.winnerChooses,
         )
     }
 

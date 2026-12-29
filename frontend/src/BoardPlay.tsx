@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import type { Board, BoardTurn, Game, Quiz } from './api'
-import { mostToBet, nextPicker, rowsOf, saveTurn, settleBet, toggleWinner, turnOf, type OpenSquare } from './board'
+import { changeOf, mostToBet, needsDraw, nextPicker, rowsOf, saveTurn, settleBet, toggleWinner, turnOf, type OpenSquare, type SquareChange } from './board'
+import { Draw } from './Draw'
+import { JokerShow } from './Joker'
 import { kindOf } from './kind'
 import { Round } from './Round'
 import { teamsOf } from './scene'
 import { totalOf } from './score'
 import { TeamsBar } from './ScoreBar'
+import { signed } from './ScoreChange'
+import { Floating, ScoreMoment } from './ScoreMoment'
 import { categoryName, useTexts } from './texts'
 import { OnTv, useTvLink } from './tvLink'
 import { useKept } from './useKept'
@@ -14,23 +18,26 @@ interface Props {
   quiz: Quiz
   board: Board
   game: Game
-  /** On to the next category. */
-  next: string
-  /** Back to the standings. */
+  /** To the standings, before the next category. */
   onClose: () => void
   onChange: (game: Game) => void
 }
 
 /**
- * The Jeopardy board on the TV, as a break between two categories. The teams take turns to choose a square. Opened
+ * The Jeopardy board on the TV, as a break between two categories. Opened
  * squares are saved, so the board can come back later. Pressing one again shows its answer, to correct the points.
  */
-export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props) {
+export function BoardPlay({ quiz, board, game, onClose, onChange }: Props) {
   const t = useTexts()
-  const [open, setOpen] = useKept<OpenSquare | null>('open-square', null)
+  const [openId, setOpenId] = useKept<string | null>('open-square', null)
   const [bet, setBet] = useKept<number | null>('open-bet', null)
   /** Set when the quizmaster lets another team choose. */
   const [chosen, setChosen] = useKept<string | null>('chosen-team', null)
+
+  /** The draw stays on the screen after the team is saved. It is not kept, so a reload goes on to the board. */
+  const [drawing, setDrawing] = useState(false)
+  /** The question that has just got its points. Not kept, so an old change is never shown as if it was new. */
+  const [scored, setScored] = useState<string | null>(null)
 
   const link = useTvLink()
   // Only when the guests look at another window.
@@ -39,12 +46,30 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
   // A category that never got any questions is left out.
   const columns = board.columns.filter((c) => c.squares.some((s) => s.question))
   const rows = rowsOf({ columns })
-  const pickerId = game.teams.some((team) => team.id === chosen) ? chosen! : nextPicker(game)
+  const open = rows.flat().find((square) => square?.question.question.id === openId) ?? null
+  const pickerId = game.teams.some((team) => team.id === chosen) ? chosen! : nextPicker(game, board.winnerChooses)
   const turn = open && turnOf(game, open.question.question.id)
   const nameOf = (id: string) => game.teams.find((team) => team.id === id)?.name ?? ''
+  const winnerOf = (used: BoardTurn) => (used.scoredBy && used.points !== 0 ? nameOf(used.scoredBy) : '')
   const close = () => {
-    setOpen(null)
+    setOpenId(null)
     setBet(null)
+    setScored(null)
+  }
+
+  if (needsDraw(game) || drawing) {
+    return (
+      <Draw
+        teams={game.teams}
+        starter={drawing ? game.boardStarter : null}
+        onDraw={(id) => {
+          setDrawing(true)
+          onChange({ ...game, boardStarter: id })
+        }}
+        onDone={() => setDrawing(false)}
+        onBack={onClose}
+      />
+    )
   }
 
   if (open && open.bet && !turn && bet === null) {
@@ -56,6 +81,12 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
     const stake = turn ? turn.bet : bet
     const who = turn?.pickedBy ?? pickerId
     const worth = stake === null ? t.board.worth(value) : t.board.bets(nameOf(who), stake)
+    const change = turn && scored === question.id ? changeOf(game, turn) : null
+    const note = turn ? undefined : stake === null ? t.board.answersFirst(nameOf(who)) : t.board.answersAlone(nameOf(who))
+    const score = (changed: Game) => {
+      setScored(question.id)
+      onChange(changed)
+    }
     const lit = turn ? turn.points > 0 && turn.scoredBy : who
     return (
       <main className={`stage scored kind-${kindOf(question)}`}>
@@ -69,27 +100,29 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
           player={player}
           clipSeconds={quiz.brief.clipSeconds}
           aloud
-          tv={{ colour: kindOf(question), top: categoryName(t, category), side: worth, teams: teamsOf(game, null, false).map((team) => ({ ...team, on: team.id === lit })) }}
+          tv={{ colour: kindOf(question), top: categoryName(t, category), side: worth, note, change, teams: teamsOf(game, null, false).map((team) => ({ ...team, on: team.id === lit })) }}
           sheet={turn ? 'answer' : undefined}
           onReveal={() => {
             onChange(saveTurn(game, { questionId: question.id, pickedBy: pickerId, scoredBy: null, points: 0, bet }))
             setChosen(null)
           }}
+          extra={note ? <p key={who} className="turn-now">{note}</p> : change && <ScoreMoment change={change} />}
           previous={!turn && <button className="previous" onClick={close}>{t.board.back}</button>}
           next={<button className="next" onClick={close}>{t.board.back}</button>}
         />
         <section className="score-bar" aria-label={t.scoreboard}>
           <div className="bar-label">
-            <span>{turn ? (stake === null ? t.board.whoWasRight : t.board.wasItRight) : stake === null ? t.board.answersFirst(nameOf(who)) : t.board.answersAlone(nameOf(who))}</span>
+            {turn && <span>{stake === null ? t.board.whoWasRight : t.board.wasItRight}</span>}
           </div>
           {turn && stake !== null
-            ? <Settle game={game} turn={turn} name={nameOf(who)} onChange={onChange} />
+            ? <Settle game={game} turn={turn} name={nameOf(who)} change={change} onChange={score} />
             : <TeamButtons
                 game={game}
                 pressed={turn ? turn.scoredBy : who}
                 disabled={!turn}
                 label={(name) => t.board.pointsTo(name, value)}
-                onPress={(id) => turn && onChange(toggleWinner(game, turn, id, value))}
+                change={change}
+                onPress={(id) => turn && score(toggleWinner(game, turn, id, value))}
               />}
         </section>
       </main>
@@ -97,7 +130,9 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
   }
 
   const left = rows.flat().filter((square) => square && !turnOf(game, square.question.question.id)).length
-  const chooses = left > 0 ? t.board.chooses(nameOf(pickerId)) : t.board.empty
+  const first = game.boardTurns.length === 0 && game.teams.length > 1
+  const again = board.winnerChooses && game.boardTurns.at(-1)?.pickedBy === pickerId
+  const chooses = left === 0 ? t.board.empty : (first ? t.board.starts : again ? t.board.choosesAgain : t.board.chooses)(nameOf(pickerId))
   return (
     <main className="stage scored board kind-choice">
       <OnTv
@@ -109,14 +144,14 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
           rows: rows.map((row) => row.map((square) => {
             if (!square) return null
             const used = turnOf(game, square.question.question.id)
-            return { value: square.value, winner: used && (used.scoredBy && used.points > 0 ? nameOf(used.scoredBy) : '') }
+            return { value: square.value, winner: used && winnerOf(used), points: used?.points ?? 0 }
           })),
           teams: teamsOf(game, null, false).map((team) => ({ ...team, on: left > 0 && team.id === pickerId })),
         }}
       />
       <div className="stage-top">
         <span>{t.board.title}</span>
-        <span>{chooses}</span>
+        <span key={chooses} className={left > 0 ? 'turn-now' : ''}>{chooses}</span>
       </div>
       <div className="round">
         <div className={rows.length > 4 || columns.length > 4 ? 'board-grid tight' : 'board-grid'} style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))`, gridTemplateRows: `auto repeat(${rows.length}, minmax(0, 1fr))` }}>
@@ -128,18 +163,17 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
             const used = turnOf(game, square.question.question.id)
             const label = t.board.square(categoryName(t, category), value)
             return (
-              <button key={key} className={used ? 'used' : ''} aria-label={used ? t.board.seeAgain(label) : label} onClick={() => setOpen(square)}>
-                {used ? <span className="team-name">{used.scoredBy && used.points > 0 ? nameOf(used.scoredBy) : '–'}</span> : value}
+              <button key={key} className={used ? 'used' : ''} aria-label={used ? t.board.seeAgain(label) : label} onClick={() => setOpenId(square.question.question.id)}>
+                {used ? <UsedSquare winner={winnerOf(used)} points={used.points} /> : value}
                 {showsBets && square.bet && !used && <span className="bet-mark">{t.control.betSquare}</span>}
               </button>
             )
           }))}
         </div>
         <div className="stage-bottom">
-          <p>{t.board.help}</p>
+          <p>{board.winnerChooses ? `${t.board.winnerHelp} ` : ''}{t.board.help}</p>
           <div>
-            <button className="previous" onClick={onClose}>{t.standings}</button>
-            <a className="next" href={next}>{t.goOn}</a>
+            <button className="next" onClick={onClose}>{t.backToStandings}</button>
           </div>
         </div>
       </div>
@@ -151,10 +185,22 @@ export function BoardPlay({ quiz, board, game, next, onClose, onChange }: Props)
   )
 }
 
-function TeamButtons({ game, pressed, disabled, label, onPress }: {
+/** Who got or lost points on a square, and how many. */
+export function UsedSquare({ winner, points }: { winner: string; points: number }) {
+  if (!winner) return '–'
+  return (
+    <>
+      <span className="team-name">{winner}</span>
+      <strong>{signed(points)}</strong>
+    </>
+  )
+}
+
+function TeamButtons({ game, pressed, disabled, change, label, onPress }: {
   game: Game
   pressed: string | null
   disabled: boolean
+  change?: SquareChange | null
   label: (name: string) => string
   onPress: (teamId: string) => void
 }) {
@@ -165,6 +211,7 @@ function TeamButtons({ game, pressed, disabled, label, onPress }: {
           <button aria-pressed={team.id === pressed} aria-label={`${label(team.name)}. ${totalOf(game, team)}`} disabled={disabled} onClick={() => onPress(team.id)}>
             <span className="team-name">{team.name}</span>
             <strong>{totalOf(game, team)}</strong>
+            {change?.id === team.id && <Floating change={change} />}
           </button>
         </div>
       ))}
@@ -173,7 +220,7 @@ function TeamButtons({ game, pressed, disabled, label, onPress }: {
 }
 
 /** Right or wrong for the one team that bet. */
-function Settle({ game, turn, name, onChange }: { game: Game; turn: BoardTurn; name: string; onChange: (game: Game) => void }) {
+function Settle({ game, turn, name, change, onChange }: { game: Game; turn: BoardTurn; name: string; change: SquareChange | null; onChange: (game: Game) => void }) {
   const t = useTexts()
   const settled = turn.scoredBy !== null
   const team = game.teams.find((other) => other.id === turn.pickedBy)
@@ -182,7 +229,7 @@ function Settle({ game, turn, name, onChange }: { game: Game; turn: BoardTurn; n
     <TeamsBar count={3}>
       <div className="team"><button aria-pressed={settled && turn.points > 0} onClick={() => onChange(settleBet(game, turn, true))}>{t.board.right}</button></div>
       <div className="team"><button aria-pressed={settled && turn.points <= 0} onClick={() => onChange(settleBet(game, turn, false))}>{t.board.wrong}</button></div>
-      <p className="bet-total" role="status"><span className="team-name">{name}</span> <strong>{totalOf(game, team)}</strong></p>
+      <p className="bet-total" role="status"><span className="team-name">{name}</span> <strong>{totalOf(game, team)}</strong>{change && <Floating change={change} />}</p>
     </TeamsBar>
   )
 }
@@ -199,8 +246,8 @@ function Bet({ square, name, most, onBack, onBet }: {
   const bet = /^\d+$/.test(text.trim()) ? Number(text) : null
   const valid = bet !== null && bet >= 1 && bet <= most
   return (
-    <main className="stage kind-closest">
-      <OnTv scene={{ kind: 'text', colour: 'closest', title: t.board.betTitle, strong: categoryName(t, square.category), text: t.board.betHelp(name) }} question={square.question.question} />
+    <main className="stage joker">
+      <OnTv scene={{ kind: 'joker', title: t.board.betTitle, category: categoryName(t, square.category), text: t.board.betHelp(name) }} question={square.question.question} />
       <div className="stage-top"><span>{categoryName(t, square.category)}</span></div>
       <form
         className="round"
@@ -223,6 +270,7 @@ function Bet({ square, name, most, onBack, onBet }: {
           </div>
         </div>
       </form>
+      <JokerShow />
     </main>
   )
 }

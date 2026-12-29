@@ -32,6 +32,69 @@ class QuizTest {
     }
 
     @Test
+    fun `the quizmaster decides how many questions each category gets, from the store and from the AI`() {
+        val shares = mapOf("music" to 12, "science" to 4, "film" to 3, "norway" to 1)
+        val brief = brief(shares.keys.toList(), count = 20).copy(shares = shares)
+
+        val stored = app.fromStore(brief)
+        assertThat(app.categoriesOf(stored)).isEqualTo(shares)
+        assertThat(app.maker.stock(brief).categories.map { it.wanted }).containsExactly(12, 4, 3, 1)
+        assertThat(app.maker.stock(brief).categories).allMatch { it.available >= it.stored }
+
+        // What is taken out comes back in the same category.
+        val music = stored.questionIds.first { app.questions.find(it)!!.category == "music" }
+        app.quizzes.update(stored.id) { it.copy(questionIds = it.questionIds - music) }
+        assertThat(app.categoriesOf(app.maker.fillFromStore(stored.id)!!)).isEqualTo(shares)
+
+        val written = app.withAi(brief(listOf("knitting", "music"), count = 6).copy(shares = mapOf("knitting" to 5, "music" to 1), reuse = Reuse.NONE))
+        assertThat(app.categoriesOf(written)).isEqualTo(mapOf("knitting" to 5, "music" to 1))
+    }
+
+    @Test
+    fun `the categories come in the chosen order, and new questions join their own category`() {
+        fun orderOf(quiz: Quiz) = app.questions.findUsable(quiz.questionIds).map { quiz.themed(it).category }
+        val quiz = app.fromStore(brief(listOf("norway", "music", "film"), count = 6))
+        assertThat(orderOf(quiz)).containsExactly("norway", "norway", "music", "music", "film", "film")
+
+        // The quizmaster plays film first, and takes out all the music and one about Norway.
+        val (norway, _, film) = quiz.questionIds.chunked(2)
+        app.maker.arrange(quiz.id, "Test", 20, film + norway.take(1))
+        assertThat(orderOf(app.maker.fillFromStore(quiz.id)!!)).containsExactly("film", "film", "norway", "norway", "music", "music")
+
+        app.maker.addPersonal(quiz.id) { ownQuestion("Uncle Ola has a boat.") }
+        assertThat(orderOf(app.quizzes.find(quiz.id)!!).last()).isEqualTo("family")
+
+        val written = app.withAi(brief(listOf("football", "music"), count = 14).copy(reuse = Reuse.NONE))
+        assertThat(orderOf(written).zipWithNext().count { (a, b) -> a != b }).isEqualTo(1)
+    }
+
+    @Test
+    fun `shares are divided over any number of questions, and are the same for all without a choice`() {
+        val brief = brief(listOf("music", "film", "norway"), count = 10)
+        assertThat(brief.split()).isEqualTo(mapOf("music" to 4, "film" to 3, "norway" to 3))
+        val chosen = brief.copy(shares = mapOf("music" to 7, "film" to 2, "norway" to 1))
+        assertThat(chosen.split()).isEqualTo(mapOf("music" to 7, "film" to 2, "norway" to 1))
+        assertThat(chosen.split(5).values.sum()).isEqualTo(5)
+        assertThat(chosen.split(0).values).containsOnly(0)
+        assertThat(brief(listOf("Romfart"), count = 3).copy(shares = mapOf("Romfart" to 3)).canonical().split().values).containsExactly(3)
+    }
+
+    @Test
+    fun `categories without stored questions can be filled from others, and an edited question still counts`() {
+        val quiz = app.fromStore(brief(listOf("lofoten", "norway"), count = 12))
+        assertThat(app.categoriesOf(quiz)).isEqualTo(mapOf("norway" to 6))
+        val filled = app.maker.fillFromAnyCategory(quiz.id)!!
+        assertThat(app.categoriesOf(filled)).isEqualTo(mapOf("norway" to 12))
+
+        val big = app.maker.fillFromAnyCategory(app.fromStore(brief(listOf("lofoten"), count = 25)).id)!!
+        assertThat(big.questionIds).hasSize(25).doesNotHaveDuplicates()
+        app.maker.edit(big.id, big.questionIds.first()) { it.copy(text = "My own words") }
+        app.maker.addPersonal(big.id) { ownQuestion("Uncle Ola has a boat.") }
+        assertThat(app.maker.fillFromAnyCategory(big.id)!!.questionIds).hasSize(26)
+        assertThat(ai.prompts).isEmpty()
+    }
+
+    @Test
     fun `every bundled question has a source and an answer`() {
         for (q in listOf("nb", "en").flatMap { app.questions.candidates(brief(language = it, audience = Audience.ADULTS), emptyList()) }) {
             assertThat(q.audit.sources).`as`(q.id).isNotEmpty()
@@ -45,7 +108,7 @@ class QuizTest {
 
     @Test
     fun `played questions are not suggested again until the repeat period has passed`() {
-        val brief = brief(listOf("norway"), count = 30)
+        val brief = brief(listOf("space"), count = 30)
         val first = app.fromStore(brief)
         app.questions.markPlayed(first.questionIds)
 
@@ -65,20 +128,25 @@ class QuizTest {
     @Test
     fun `AI fills the gaps with checked questions only`() {
         ai.accept = { !it.contains("fact 1?") }
-        val quiz = app.withAi(brief(listOf("football"), count = 3))
+        val quiz = app.withAi(brief(listOf("knitting"), count = 3))
 
         val questions = app.questions.findUsable(quiz.questionIds)
         assertThat(questions).hasSize(3).allMatch { it.audit.status == Audit.Status.VERIFIED }
         assertThat(questions).noneMatch { it.text.contains("fact 1?") }
+
+        // The spare that was written waits until one is rejected, because the check costs the most.
+        val checked = ai.prompts.filter { it.contains("You check quiz questions") }.map { Regex("^Question \\d+:", RegexOption.MULTILINE).findAll(it).count() }
+        assertThat(checked).containsExactly(3, 1)
+        assertThat(ai.prompts.count { it.contains("You write quiz questions") }).isEqualTo(1)
     }
 
     @Test
     fun `what is done is kept when the AI fails half way`() {
         ai.failAfterChecks = 1
-        val quiz = app.maker.create(brief(listOf("football"), count = 12), emptyList())
+        val quiz = app.maker.create(brief(listOf("knitting"), count = 12), emptyList())
 
         assertThatThrownBy { app.maker.fillWithAi(quiz.id) }.isInstanceOf(AiUnavailableException::class.java)
-        assertThat(app.quizzes.find(quiz.id)!!.questionIds).hasSize(9)
+        assertThat(app.quizzes.find(quiz.id)!!.questionIds).hasSize(8)
     }
 
     @Test
@@ -203,12 +271,12 @@ class QuizTest {
     fun `a question that asks the same as a stored one is neither checked nor stored`() {
         ai.type = QuestionType.WRITTEN
         ai.texts += listOf("I hvilken by ligger Holmenkollen?", "Hvilken by finner du Holmenkollen i?")
-        val quiz = app.withAi(brief(listOf("football"), count = 1))
+        val quiz = app.withAi(brief(listOf("knitting"), count = 1))
         assertThat(app.questions.findUsable(quiz.questionIds).map { it.text }).containsExactly("I hvilken by ligger Holmenkollen?")
         assertThat(ai.prompts.last()).contains("Question 1: I hvilken").doesNotContain("Question 2")
 
         ai.texts += "Hva heter byen der Holmenkollen ligger?"
-        app.withAi(brief(listOf("football"), count = 2).copy(reuse = Reuse.NONE))
+        app.withAi(brief(listOf("knitting"), count = 2).copy(reuse = Reuse.NONE))
         assertThat(ai.prompts.last()).contains("You check quiz questions").doesNotContain("Holmenkollen")
         assertThat(Files.readString(dir.resolve("questions.json")).split("Holmenkollen")).hasSize(2)
     }
@@ -252,7 +320,7 @@ class QuizTest {
         app.maker.addPersonal(quiz.id) { ownQuestion("Who lost Grandma Solveig's ring?") }
         val bundled = app.maker.fillFromStore(quiz.id)!!.questionIds.last()
         app.maker.edit(quiz.id, bundled) { it.copy(text = "Has Uncle Birger climbed it?") }
-        app.withAi(brief(listOf("norway", "family", "football"), count = 30))
+        app.withAi(brief(listOf("norway", "family", "knitting"), count = 30))
         app.maker.swap(quiz.id, app.quizzes.find(quiz.id)!!.questionIds[1])
 
         assertThat(ai.prompts).isNotEmpty().noneMatch { it.contains("Solveig") || it.contains("Birger") }
@@ -278,7 +346,7 @@ class QuizTest {
         assertThat(app.maker.startSwap(stored.id, stored.questionIds[0])!!.questionIds).doesNotContain(stored.questionIds[0])
         assertThat(app.maker.swapping(stored.id)).isEmpty()
 
-        val quiz = app.withAi(brief(listOf("football"), count = 1))
+        val quiz = app.withAi(brief(listOf("knitting"), count = 1))
         val old = quiz.questionIds.single()
         val others = app.questions.candidates(quiz.brief, quiz.questionIds).map { it.id }
         app.quizzes.update(quiz.id) { it.copy(removedIds = others) }
@@ -297,7 +365,7 @@ class QuizTest {
 
     @Test
     fun `a comment gives a checked proposal, and the quiz changes only when it is accepted`() {
-        val quiz = app.withAi(brief(listOf("football"), count = 3))
+        val quiz = app.withAi(brief(listOf("knitting"), count = 3))
         val (first, second, third) = quiz.questionIds
         app.maker.comment(quiz.id, first, "Too easy")
         app.maker.comment(quiz.id, second, "Same text, please")
@@ -329,6 +397,54 @@ class QuizTest {
 
         assertThat(ai.prompts).isNotEmpty().noneMatch { it.contains("Solveig") || it.contains("Birger") }
         assertThat(revised.notes.map { it.proposal != null }).containsExactly(false, true)
+    }
+
+    @Test
+    fun `every built-in category can fill a quiz and a board without AI`() {
+        for (category in DEFAULT_CATEGORIES) {
+            val quiz = app.fromStore(brief(listOf(category), count = if (category == "norway") 16 else 20))
+            assertThat(app.categoriesOf(quiz)).isEqualTo(mapOf(category to quiz.brief.count))
+        }
+        val all = app.fromStore(brief(DEFAULT_CATEGORIES, count = 27))
+        assertThat(app.categoriesOf(all)).isEqualTo(DEFAULT_CATEGORIES.associateWith { 3 })
+        val board = app.boards.make(all.id, DEFAULT_CATEGORIES.takeLast(5), rows = 4, bets = 0)!!.board!!
+        assertThat(board.questionIds).hasSize(20)
+        assertThat(ai.prompts).isEmpty()
+    }
+
+    @Test
+    fun `an own category that has become built-in keeps its questions and quizzes, and is there once`() {
+        val quiz = app.fromStore(brief(listOf("geography", "food"), count = 6))
+        val (first, second) = quiz.questionIds
+        app.questions.update(first) { it.copy(category = "geografi") }
+        app.questions.update(second) { it.copy(category = "norgeshistorie") }
+        app.questions.hideCategory("mat")
+        app.quizzes.update(quiz.id) { q ->
+            q.copy(
+                brief = q.brief.copy(categories = listOf("geografi", "mat og drikke"), shares = mapOf("geografi" to 4, "mat og drikke" to 2)),
+                themes = mapOf(second to "geografi"),
+                twists = Twists(interludes = listOf(Interlude("geografi", InterludeKind.WHEEL))),
+                board = Board(listOf(Board.Column("dyr", listOf(Board.Square())))),
+                game = Game(
+                    teams = TEAMS, roundPoints = listOf(RoundPoints("a", "geografi", 3)),
+                    sheetMarks = listOf(SheetMark("b", "mat", first)), spins = listOf(Spin("geografi", "a", WheelField.DARE, emptyList())),
+                ),
+            )
+        }
+
+        val restarted = App(NOW)
+        assertThat(restarted.questions.categories()).contains("geography", "food", "norgeshistorie").doesNotContain("geografi")
+        assertThat(restarted.questions.find(first)!!.category).isEqualTo("geography")
+        val kept = restarted.quizzes.find(quiz.id)!!
+        assertThat(kept.questionIds).isEqualTo(quiz.questionIds)
+        assertThat(kept.brief.shares).isEqualTo(mapOf("geography" to 4, "food" to 2))
+        assertThat(kept.brief.categories).containsExactly("geography", "food")
+        assertThat(kept.themes).isEqualTo(mapOf(second to "geography"))
+        assertThat(kept.twists.interludes.single().afterCategory).isEqualTo("geography")
+        assertThat(kept.board!!.columns.single().category).isEqualTo("animals")
+        assertThat(kept.game!!.roundPoints).containsExactly(RoundPoints("a", "geography", 3))
+        assertThat(kept.game!!.sheetMarks.single().category).isEqualTo("food")
+        assertThat(kept.game!!.spins.single().afterCategory).isEqualTo("geography")
     }
 
     @Test
@@ -428,7 +544,7 @@ class QuizTest {
 
     @Test
     fun `the AI turns an idea into a checked bonus, which counts only when it is accepted`() {
-        val quiz = app.withAi(brief(listOf("football"), count = 1))
+        val quiz = app.withAi(brief(listOf("knitting"), count = 1))
         val id = quiz.questionIds.single()
         app.maker.writeOwnBonus(quiz.id, id, "the year", "")
         ai.accept = { !it.startsWith("the year 1?") }
@@ -478,10 +594,109 @@ class QuizTest {
     }
 
     @Test
+    fun `the board and the quiz never get questions that are like each other`() {
+        // Every stored film question gets a twin in other words, as if both were there before the check was made.
+        val films = app.questions.candidates(brief(listOf("film"), audience = Audience.ADULTS), emptyList()) +
+            app.questions.candidates(brief(listOf("film")), emptyList())
+        val file = JsonFile(dir.resolve("questions.json"), "questions", Question::class.java)
+        file.write(films.distinctBy { it.id }.map { it.copy(id = "twin-${it.id}", text = "Vet du dette? ${it.text}") })
+        val app = App(NOW)
+        fun original(id: String) = id.removePrefix("twin-")
+
+        val quiz = app.fromStore(brief(listOf("film"), count = 6))
+        val board = app.boards.make(quiz.id, listOf("film", "science"), rows = 4, bets = 0)!!.board!!
+        assertThat(board.columns[0].squares.mapNotNull { it.questionId }).hasSize(4)
+        val swappedBoard = app.boards.swap(quiz.id, board.questionIds.first())!!
+        val swapped = app.maker.swap(quiz.id, swappedBoard.questionIds.first())!!
+        val started = app.maker.start(quiz.id, TEAMS, Scoring.SHEETS)!!
+
+        val onBoard = started.board!!.questionIds.map(::original)
+        assertThat(onBoard).doesNotHaveDuplicates().doesNotContainAnyElementsOf(swapped.questionIds.map(::original))
+        assertThat(started.spareIds.map(::original)).isNotEmpty().doesNotContainAnyElementsOf(onBoard + swapped.questionIds.map(::original))
+        assertThat(app.maker.boardClashes(started)).isEmpty()
+    }
+
+    @Test
+    fun `a square that a changed question or a bonus is like is pointed out, and can be swapped without AI`() {
+        val quiz = app.fromStore(brief(listOf("norway"), count = 2))
+        val board = app.boards.make(quiz.id, listOf("film", "science"), rows = 3, bets = 0)!!.board!!
+        val (first, second) = board.questionIds.mapNotNull(app.questions::find)
+        assertThat(app.maker.boardClashes(app.quizzes.find(quiz.id)!!)).isEmpty()
+
+        app.maker.edit(quiz.id, quiz.questionIds[0]) { second.copy(id = it.id, text = "Hei! ${second.text}") }
+        app.maker.writeOwnBonus(quiz.id, quiz.questionIds[1], first.text, correctText(first)!!)
+        assertThat(app.maker.boardClashes(app.quizzes.find(quiz.id)!!).keys).containsExactlyInAnyOrder(first.id, second.id)
+
+        app.boards.swap(quiz.id, first.id)
+        val after = app.boards.swap(quiz.id, second.id)!!
+        assertThat(after.board!!.questionIds).hasSize(6)
+        assertThat(app.maker.boardClashes(after)).isEmpty()
+        assertThat(ai.prompts).isEmpty()
+    }
+
+    @Test
+    fun `a board that is empty because of test plays tells why, and fills up when that is allowed or forgotten`() {
+        val all = app.questions.forBoard("film", brief()).map { it.first.id }
+        app.questions.markPlayed(all)
+        val quiz = app.maker.create(brief(listOf("norway"), count = 2), emptyList())
+        app.maker.setGuests(quiz.id, listOf("Kari"))
+        val empty = app.boards.make(quiz.id, listOf("film", "science"), rows = 4, bets = 0)!!
+        assertThat(empty.board!!.columns[0].squares.mapNotNull { it.questionId }).isEmpty()
+
+        val held = app.boards.held(empty)
+        assertThat(held.map { it.category }).containsOnly("film")
+        assertThat(held.sumOf { it.count }).isEqualTo(all.size)
+        assertThat(held.filter { it.obstacles == setOf(Board.Obstacle.HEARD) }.sumOf { it.count }).isGreaterThan(4)
+        assertThat(held.map { it.obstacles }).contains(setOf(Board.Obstacle.NUMBER), setOf(Board.Obstacle.HEARD, Board.Obstacle.TRUE_FALSE))
+
+        val allowed = app.boards.allow(quiz.id, setOf(Board.Obstacle.HEARD, Board.Obstacle.NUMBER))!!
+        assertThat(allowed.board!!.allowed).containsExactly(Board.Obstacle.HEARD)
+        val film = app.questions.findUsable(allowed.board!!.columns[0].squares.mapNotNull { it.questionId })
+        assertThat(film).hasSize(4).allMatch { it.type in Board.TYPES }
+        assertThat(app.boards.held(allowed)).isEmpty()
+
+        app.maker.setGuests(quiz.id, listOf("Kari", "Per"))
+        val teams = listOf(Team("a", "North", members = listOf("Kari")), Team("b", "South", members = listOf("Per")))
+        val evening = app.maker.start(quiz.id, teams, Scoring.SHEETS)!!
+        assertThat(app.evenings.find(evening.eveningId)!!.guests).containsExactly("Kari", "Per")
+        assertThat(App(NOW).quizzes.find(quiz.id)!!.game!!.teams).isEqualTo(teams)
+        assertThat(app.maker.start(quiz.id, TEAMS, Scoring.SHEETS, solo = true)!!.game!!.solo).isTrue()
+        app.maker.setGuests(quiz.id, listOf("Per"))
+        assertThat(app.evenings.find(evening.eveningId)!!.guests).containsExactly("Per")
+        app.maker.setGuests(quiz.id, emptyList())
+        app.maker.setEveningGuests(evening.eveningId!!, listOf("Per"))
+        val before = app.quizzes.find(quiz.id)
+        app.maker.forgetEverything()
+
+        val restarted = App(NOW)
+        assertThat(restarted.evenings.all()).isEmpty()
+        assertThat(restarted.questions.lastPlayed(all)).isNull()
+        assertThat(restarted.maker.guestNames()).containsExactly("Per")
+        assertThat(restarted.quizzes.find(quiz.id)).isEqualTo(before)
+        val fresh = restarted.maker.create(brief(listOf("norway")), emptyList())
+        assertThat(restarted.boards.make(fresh.id, listOf("film", "science"), rows = 4, bets = 0)!!.board!!.questionIds).hasSize(8)
+    }
+
+    @Test
+    fun `questions kept for a tie-break give way to the board, and those in the quiz never do`() {
+        val quiz = app.fromStore(brief(listOf("norway"), count = 30))
+        val spares = app.maker.fillSpares(quiz.id)!!.spareIds
+        assertThat(spares).isNotEmpty()
+        val made = app.boards.make(quiz.id, listOf("norway", "film", "science"), rows = 5, bets = 0)!!
+        val after = app.boards.allow(quiz.id, Board.Obstacle.entries.toSet())!!
+
+        assertThat(made.board!!.columns.drop(1).flatMap { it.squares }).allMatch { it.questionId != null }
+        assertThat(after.board!!.questionIds).doesNotContainAnyElementsOf(quiz.questionIds).doesNotContainAnyElementsOf(after.spareIds)
+        assertThat(app.boards.held(made).flatMap { it.obstacles }).contains(Board.Obstacle.IN_USE).doesNotContain(Board.Obstacle.HEARD)
+        assertThat(app.maker.boardClashes(after)).isEmpty()
+        assertThat(ai.prompts).isEmpty()
+    }
+
+    @Test
     fun `AI fills only the empty squares of a board, and keeps the rest`() {
         ai.type = QuestionType.WRITTEN
         val quiz = app.maker.create(brief(listOf("film")), emptyList())
-        val before = app.boards.make(quiz.id, listOf("film", "football"), rows = 4, bets = 1)!!.board!!
+        val before = app.boards.make(quiz.id, listOf("film", "knitting"), rows = 4, bets = 1)!!.board!!
         assertThat(before.columns[1].squares.mapNotNull { it.questionId }).isEmpty()
 
         val after = app.boards.fillWithAi(quiz.id)!!.board!!
@@ -505,6 +720,10 @@ class QuizTest {
         assertThat(swapped.board!!.columns[0].squares[1].bet).isTrue()
         assertThat(swapped.board!!.questionIds).hasSize(6).doesNotContain(second)
         assertThat(swapped.removedIds).contains(second)
+
+        assertThat(swapped.board!!.winnerChooses).isFalse()
+        app.boards.setWinnerChooses(quiz.id, true)
+        assertThat(app.boards.make(quiz.id, listOf("film", "science"), rows = 3, bets = 0)!!.board!!.winnerChooses).isTrue()
     }
 
     @Test
@@ -520,10 +739,17 @@ class QuizTest {
 
     @Test
     fun `the names of the teams are never sent to the AI`() {
-        val quiz = app.maker.create(brief(listOf("football"), count = 3), emptyList())
+        val quiz = app.maker.create(brief(listOf("knitting"), count = 3), emptyList())
         app.maker.start(quiz.id, listOf(Team("a", "Solveig"), Team("b", "Birger")), Scoring.SHEETS)
         app.maker.fillWithAi(quiz.id)
         assertThat(ai.prompts).isNotEmpty().noneMatch { it.contains("Solveig") || it.contains("Birger") }
+    }
+
+    @Test
+    fun `a single dare from an earlier version is still read`() {
+        fun daresIn(json: String) = fileJson.readValue(json, Twists::class.java).dares
+        assertThat(daresIn("""{"dare": "Dance"}""")).containsExactly("Dance")
+        assertThat(daresIn("""{"dares": ["Dance", "Sing"]}""")).containsExactly("Dance", "Sing")
     }
 
     @Test
@@ -532,13 +758,15 @@ class QuizTest {
         app.maker.addPersonal(quiz.id) { ownQuestion("Mine?") }
         app.boards.make(quiz.id, listOf("film", "norway"), rows = 4, bets = 1)
         app.maker.setScoring(quiz.id, Scoring.SHEETS_AT_END)
-        app.maker.setTwists(quiz.id, Twists(listOf(Interlude("film", InterludeKind.WHEEL)), wheelFields = listOf(WheelField.DARE), dare = "Dance", allIn = true))
+        app.maker.setAnswerTime(quiz.id, 45)
+        app.maker.setTwists(quiz.id, Twists(listOf(Interlude("film", InterludeKind.WHEEL)), wheelFields = listOf(WheelField.DARE), dares = listOf("Dance", "Sing"), allIn = true))
         app.maker.start(quiz.id, TEAMS, Scoring.LIVE)
         val tiebreak = Tiebreak(TiebreakMode.SHOWDOWN, listOf("a", "b"), listOf("b"), "q")
         val withOwn = app.maker.saveGame(quiz.id, Game(
             Scoring.SHEETS, TEAMS, listOf(Point("a", "q", bonus = true)), listOf(RoundPoints("b", "film", 4)), listOf(Guess("a", "q", "2.5".toBigDecimal())), listOf("q"), listOf(tiebreak),
             listOf(Spin("film", "a", WheelField.STEAL_ONE, listOf(PointChange("a", 1), PointChange("b", -1)))), listOf(Bet("a", 2, true), Bet("b", 0)),
-            boardTurns = listOf(BoardTurn("q", "a", "a", -2, bet = 3)),
+            boardTurns = listOf(BoardTurn("q", "a", "a", -2, bet = 3)), boardStarter = "b",
+            sheetMarks = listOf(SheetMark("a", "film", "q", bonus = true)),
         ))!!
         app.questions.markPlayed(quiz.questionIds)
         app.questions.update("nb-film-01") { it.copy(audit = Audit(Audit.Status.REJECTED)) }
@@ -578,7 +806,7 @@ class QuizTest {
             quizzes, questions, writer, checker, songs, SpotifyPlayer(Path.of("no-osascript")), clock, evenings,
         )
 
-        val boards = BoardMaker(maker, quizzes, questions, writer, checker)
+        val boards = BoardMaker(maker, quizzes, questions)
 
         fun fromStore(brief: Brief) = maker.fillFromStore(maker.create(brief, emptyList()).id)!!
 

@@ -7,11 +7,13 @@ import { GuestPicker } from './GuestPicker'
 import { Blocks, Icon, kindName, kindOf } from './kind'
 import { Listen } from './Listen'
 import { QuestionForm } from './QuestionForm'
-import { categoriesBeforeBreak } from './rounds'
+import { Reorder } from './Reorder'
+import { categoriesBeforeBreak, inOrder, isByCategory, roundsOf } from './rounds'
+import { AnswerTimeChoice } from './AnswerTimeChoice'
 import { ScoringChoice } from './ScoringChoice'
 import { Songs } from './Songs'
-import { AiStatus, Progress, Replaced, Status, useReplaced } from './Status'
-import { useTexts } from './texts'
+import { AiStatus, ProblemText, Progress, Replaced, Status, useReplaced } from './Status'
+import { categoryName, useTexts } from './texts'
 import { TwistSettings } from './TwistSettings'
 import { useTask } from './useTask'
 
@@ -52,7 +54,9 @@ export function Editor({ id }: { id: string }) {
   const questions = quiz.questions.map((q) => q.question)
   const ids = questions.map((q) => q.id)
   const { brief } = quiz
-  const have = questions.filter((q) => !q.personal).length
+  // Questions about the family come in addition.
+  const have = questions.filter((q) => q.category !== 'family').length
+  const stored = questions.filter((q) => !q.personal).length - quiz.newFromAi
   const missing = brief.count - have
   const locked = !!busy || filling
   const bonusOf = (q: Question) => quiz.bonuses.find((b) => b.questionId === q.id)
@@ -81,9 +85,18 @@ export function Editor({ id }: { id: string }) {
     arrange(ids[from], moved)
   }
 
-  const fillFromStore = () =>
+  const rounds = roundsOf(questions)
+  const orderCategories = (categories: string[]) => arrange('order', inOrder(questions, categories).map((q) => q.id))
+
+  function moveCategory(from: number, to: number) {
+    const moved = rounds.map((r) => r.category)
+    moved.splice(to, 0, ...moved.splice(from, 1))
+    orderCategories(moved)
+  }
+
+  const fillFromStore = (anyCategory: boolean) =>
     run(t.working, async () => {
-      const filled = await api.fillFromStore(id)
+      const filled = await api.fillFromStore(id, anyCategory)
       setNothingStored(filled.questions.length === quiz.questions.length)
       setQuiz(filled)
     }, 'fill')
@@ -107,7 +120,8 @@ export function Editor({ id }: { id: string }) {
                   else if (title !== brief.title) arrange('title', ids, title)
                 }}
               />
-              <p>{t.questionCount(questions.length)}. {quiz.newFromAi > 0 && `${t.origin(have - quiz.newFromAi, quiz.newFromAi)} `}{t.saved}</p>
+              <p>{t.questionCount(questions.length)}. {quiz.newFromAi > 0 && `${t.origin(stored, quiz.newFromAi)} `}{t.saved}</p>
+              {quiz.aiCost > 0 && <p>{t.aiCost(quiz.aiCost)}</p>}
             </div>
             <div className="row">
               {ids.length > 0 && <a className="button big" href={`#/quiz/${id}/rehearse/0`}>{t.rehearse}</a>}
@@ -128,13 +142,15 @@ export function Editor({ id }: { id: string }) {
         <Progress job={quiz.filling} text={t.filling(have, brief.count)} done={t.filled(have)} have={have} want={brief.count} />
         {!filling && missing > 0 && (
           <div className="notice">
-            {quiz.filling?.problem && <p className="error" role="alert">{t.problem[quiz.filling.problem]}</p>}
-            <p>{t.missing(missing)}{nothingStored && ` ${t.nothingStored}`}</p>
+            {quiz.filling?.problem && <ProblemText problem={quiz.filling.problem} />}
+            <p>{t.missing(missing)}</p>
+            {nothingStored && <p>{t.nothingStored}</p>}
             <div className="row">
               <button disabled={locked} onClick={() => change('fill', () => api.fillWithAi(id), t.working)}>{t.fillWithAi}</button>
-              <button disabled={locked} onClick={fillFromStore}>{t.fillFromStore}</button>
+              <button disabled={locked} onClick={() => fillFromStore(false)}>{t.fillFromStore}</button>
+              <button disabled={locked} onClick={() => fillFromStore(true)}>{t.fillFromAny}</button>
             </div>
-            <Status {...statusAt('fill')} />
+            <Status {...statusAt('fill')} done={statusAt('fill').done && !nothingStored} />
           </div>
         )}
         <div className="notice">
@@ -142,6 +158,30 @@ export function Editor({ id }: { id: string }) {
           {quiz.questions.some((q) => q.heardBy.length > 0) && <p role="status">{t.guests.heardCount(quiz.questions.filter((q) => q.heardBy.length > 0).length)}</p>}
           <Status {...statusAt('guests')} />
         </div>
+        {rounds.length > 1 && (
+          <div className="category-order">
+            <h2>{t.order.title}</h2>
+            <p className="soft">{t.order.help} {!isByCategory(questions) && t.order.mixed} {quiz.twists.allIn && t.order.final}</p>
+            <Reorder
+              items={rounds.map((round, i) => ({
+                id: round.category,
+                name: categoryName(t, round.category),
+                children: (
+                  <>
+                    <span className="soft">{t.questionCount(round.questions.length)}</span>
+                    <div className="stepper">
+                      <button aria-label={t.order.earlier(categoryName(t, round.category))} disabled={locked || swapping || i === 0} onClick={() => moveCategory(i, i - 1)}><Icon name="up" /></button>
+                      <button aria-label={t.order.later(categoryName(t, round.category))} disabled={locked || swapping || i === rounds.length - 1} onClick={() => moveCategory(i, i + 1)}><Icon name="down" /></button>
+                    </div>
+                  </>
+                ),
+              }))}
+              disabled={locked || swapping}
+              onOrder={orderCategories}
+            />
+            <Status {...statusAt('order')} />
+          </div>
+        )}
         <ol className="questions">
           {quiz.questions.map(({ question: q, player, spotifyTrackId, heardBy }, i) => {
             const beingSwapped = quiz.swapping[q.id]?.running ?? false
@@ -193,6 +233,7 @@ export function Editor({ id }: { id: string }) {
                   <div className="question-status">
                     {!beingSwapped && <Replaced old={replaced[q.id]} />}
                     <AiStatus job={quiz.swapping[q.id]} text={t.swapping} />
+                    {quiz.swapping[q.id]?.problem && <p>{t.swapWithoutAi}</p>}
                     <Status {...statusAt(`swap-${q.id}`)} done={false} />
                   </div>
                   {bonusOf(q) && (
@@ -233,6 +274,7 @@ export function Editor({ id }: { id: string }) {
       <section className="page twists">
         <fieldset disabled={locked}>
           <ScoringChoice quiz={quiz} onChange={(scoring) => change('scoring', () => api.setScoring(id, scoring))} />
+          <AnswerTimeChoice quiz={quiz} onChange={(seconds) => change('scoring', () => api.setAnswerTime(id, seconds))} />
         </fieldset>
         <Status {...statusAt('scoring')} />
       </section>
@@ -240,7 +282,7 @@ export function Editor({ id }: { id: string }) {
       <TwistSettings
         hasStandings={quiz.scoring !== 'SHEETS_AT_END'}
         twists={quiz.twists}
-        board={{ link: `#/quiz/${id}/board`, made: quiz.board !== null }}
+        board={{ link: `#/quiz/${id}/board`, made: quiz.board !== null, alike: quiz.board?.columns.flatMap((c) => c.squares).filter((s) => s.resembles).length ?? 0 }}
         categories={categoriesBeforeBreak(quiz.questions.map((q) => q.question), quiz.twists.allIn)}
         disabled={locked}
         onChange={(twists) => change('twists', () => api.setTwists(id, twists))}

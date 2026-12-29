@@ -30,7 +30,8 @@ class QuizMaker(
      * [heard] is null if the brief has no guests.
      */
     data class Stock(val categories: List<Category>, val playedRecently: Int, val heard: QuestionStore.Heard? = null) {
-        data class Category(val category: String, val wanted: Int, val stored: Int)
+        /** [available] is how many it could get at most, if the others left the ones they share. */
+        data class Category(val category: String, val wanted: Int, val stored: Int, val available: Int)
     }
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -87,7 +88,9 @@ class QuizMaker(
             val start = System.nanoTime()
             log.info("{} started in the background for quiz {}", name, id)
             val problem = try {
-                job { step -> jobs[key] = AiJob(running = true, step = step) }
+                AiCost.track({ dollars -> quizzes.update(id) { it.copy(aiCost = it.aiCost + dollars) } }) {
+                    job { step -> jobs[key] = AiJob(running = true, step = step) }
+                }
                 log.info("{} finished for quiz {} in {} ms", name, id, millisSince(start))
                 null
             } catch (e: AiUnavailableException) {
@@ -105,41 +108,94 @@ class QuizMaker(
 
     /** Saves an empty quiz. It is filled in a second step, so nothing the quizmaster typed is lost if the AI fails. */
     fun create(brief: Brief, answers: List<Answer>): Quiz {
-        val categories = brief.categories.map(Themes::canonical).distinct()
-        questions.showCategories(categories)
+        val canonical = brief.canonical()
+        questions.showCategories(canonical.categories)
         return quizzes.add(
             Quiz(
-                UUID.randomUUID().toString(), brief.copy(categories = categories, guests = sameSpelling(brief.guests)), answers,
+                UUID.randomUUID().toString(), canonical.copy(guests = sameSpelling(brief.guests)), answers,
                 createdAt = clock.instant(),
             ),
         )
     }
 
+    /** What the guests are asked in the quiz itself. A bonus counts together with the question it belongs to. */
+    fun askedIn(quiz: Quiz): List<Question> {
+        val usable = questions.findUsable(quiz.questionIds)
+        val bonuses = quiz.bonuses.mapNotNull { bonus ->
+            val main = usable.find { it.id == bonus.questionId }?.takeIf { bonus.text.isNotBlank() } ?: return@mapNotNull null
+            main.copy(
+                id = "bonus-${main.id}", type = QuestionType.WRITTEN, text = "${main.text} ${correctText(main)}. ${bonus.text}",
+                options = emptyList(), correctOptionId = null, number = null, written = bonus.answer,
+            )
+        }
+        return usable + bonuses
+    }
+
+    private fun onBoard(quiz: Quiz): List<Question> = questions.findUsable(quiz.board?.questionIds.orEmpty())
+
+    /** Stored questions that the quiz itself can't get, also because they are too like one on the board. */
+    fun takenForQuiz(quiz: Quiz): Set<String> = quiz.takenIds().toSet() + questions.clashingIds(onBoard(quiz))
+
+    /**
+     * What will be asked, or has been, that evening. The questions kept for a tie-break are not in it until they are
+     * shown, because the quiz finds new ones when it starts.
+     */
+    fun inUse(quiz: Quiz): List<Question> =
+        askedIn(quiz) + onBoard(quiz) + questions.findUsable(quiz.game?.usedSpareIds.orEmpty())
+
+    /** Takes out those kept for a tie-break that are the same as [chosen], or too like them. */
+    fun withoutSpares(quiz: Quiz, chosen: List<Question>): Quiz {
+        val clashing = questions.clashingIds(chosen) - quiz.game?.usedSpareIds.orEmpty().toSet()
+        return quiz.copy(spareIds = quiz.spareIds.filter { it !in clashing })
+    }
+
+    /** Stored questions that the board can't get, also because they are too like another one that evening. */
+    fun takenForBoard(quiz: Quiz): Set<String> =
+        quiz.takenIds().toSet() + questions.clashingIds(askedIn(quiz) + onBoard(quiz) + questions.findUsable(quiz.spareIds))
+
+    /** The squares that are too like something in the quiz itself, which happens when either is changed by hand. */
+    fun boardClashes(quiz: Quiz): Map<String, Question> = questions.clashes(onBoard(quiz), askedIn(quiz))
+
     /** Adds stored questions until the quiz has as many as asked for, or there are no more that fit. */
     fun fillFromStore(id: String): Quiz? {
         val quiz = quizzes.find(id) ?: return null
-        val candidates = questions.candidates(quiz.brief, quiz.takenIds())
+        val candidates = questions.candidates(quiz.brief, takenForQuiz(quiz))
         return append(id, candidates.upTo(needed(quiz)))
     }
 
+    /**
+     * For when a category has too few stored questions and the AI can't write more. The other categories of the quiz
+     * come first, and then the rest of the stored ones.
+     */
+    fun fillFromAnyCategory(id: String): Quiz? {
+        val quiz = fillFromStore(id) ?: return null
+        val all = (quiz.brief.categories + DEFAULT_CATEGORIES + questions.categories()).distinct()
+        return listOf(quiz.brief.categories, all).fold(quiz) { q, categories ->
+            val candidates = questions.candidates(q.brief.copy(categories = categories), takenForQuiz(q)).distinctBy { it.id }
+            append(id, candidates.take(needed(q).values.sum())) ?: return null
+        }
+    }
+
     /** What a quiz with this brief can get from the store, in the order of the categories. */
-    fun stock(brief: Brief): Stock {
-        val categories = brief.categories.map(Themes::canonical).distinct()
-        val wanted = spread(categories, brief.count, emptyMap())
+    fun stock(form: Brief): Stock {
+        val brief = form.canonical()
+        val categories = brief.categories
+        val wanted = brief.split()
         val fromStore = when (brief.reuse) {
             Reuse.UNPLAYED, Reuse.PLAYED_TOO -> wanted
-            Reuse.HALF -> spread(categories, brief.count / 2, emptyMap())
+            Reuse.HALF -> brief.split(brief.count / 2)
             Reuse.NONE -> emptyMap()
         }
         fun stored(reuse: Reuse) =
-            questions.candidates(brief.copy(categories = categories, reuse = reuse), emptyList()).upTo(fromStore).groupingBy { it.category }.eachCount()
+            questions.candidates(brief.copy(reuse = reuse), emptyList()).upTo(fromStore).groupingBy { it.category }.eachCount()
 
         val stored = stored(brief.reuse)
+        val available = questions.candidates(brief, emptyList()).groupingBy { it.category }.eachCount()
         val alsoPlayed = if (brief.reuse == Reuse.UNPLAYED && brief.guests.isEmpty()) stored(Reuse.PLAYED_TOO) else stored
         return Stock(
-            categories.map { Stock.Category(it, wanted.getValue(it), stored[it] ?: 0) },
+            categories.map { Stock.Category(it, wanted.getValue(it), stored[it] ?: 0, available[it] ?: 0) },
             alsoPlayed.values.sum() - stored.values.sum(),
-            if (brief.guests.isEmpty()) null else questions.heard(brief.copy(categories = categories)),
+            if (brief.guests.isEmpty()) null else questions.heard(brief),
         )
     }
 
@@ -161,31 +217,57 @@ class QuizMaker(
 
     /**
      * Lets the AI choose stored questions that suit the crowd, then writes and checks new ones for the rest. Each
-     * round is saved, so a failure on the way keeps what is done. New questions that are not needed stay in the store.
+     * round is saved, so a failure on the way keeps what is done.
      */
     fun fillWithAi(id: String, report: (AiStep) -> Unit = {}): Quiz? {
         var quiz = quizzes.find(id) ?: return null
         if (needed(quiz).values.sum() == 0) return quiz
         report(AiStep.CHOOSING)
-        quiz = append(id, chooseStored(quiz.brief, quiz.answers, quiz.takenIds(), neededFromStore(quiz))) ?: return null
+        quiz = append(id, chooseStored(quiz.brief, quiz.answers, takenForQuiz(quiz), neededFromStore(quiz))) ?: return null
 
-        val rejected = mutableListOf<Question>()
+        val pile = Pile()
         val maxRounds = Math.ceilDiv(needed(quiz).values.sum(), WRITE_AT_ONCE) + EXTRA_ROUNDS
         for (round in 1..maxRounds) {
             val needed = needed(quiz)
             if (needed.values.sum() == 0) break
-            report(AiStep.WRITING)
-            val written = writer.write(quiz.brief, quiz.answers, portion(needed), rejected)
-            report(AiStep.CHECKING)
-            // Before the check, because that costs the most.
-            val passed = checker.check(questions.withoutKnown(written))
-            val stored = questions.addNew(passed)
-            rejected += written.filter { w -> passed.none { it.id == w.id } }
-            log.info("Round {}: {} written, {} passed the check, {} stored", round, written.size, passed.size, stored.size)
-            quiz = append(id, stored.upTo(needed)) ?: return null
+            val stored = writeAndCheck(quiz.brief, quiz.answers, portion(needed), pile, report)
+            log.info("Round {}: {} new questions stored, {} written ones are left", round, stored.size, pile.waiting.size)
+            val taken = takenForQuiz(quizzes.find(id) ?: return null)
+            val fits = stored.filter { it.id !in taken }
+            quiz = append(id, fits.upTo(needed)) ?: return null
         }
         if (quiz.questionIds.isEmpty()) throw AiUnavailableException(AiProblem.NONE_PASSED)
         return quiz
+    }
+
+    /** What the AI has written so far in one job. */
+    class Pile {
+        /** Not checked yet. */
+        var waiting = emptyList<Question>()
+        val rejected = mutableListOf<Question>()
+    }
+
+    /**
+     * Stores new questions that have passed the check, at most [wanted] in each category. The AI writes a spare in each
+     * category, since that costs little. The check costs the most, so a spare waits in the [pile] until it is needed.
+     */
+    fun writeAndCheck(
+        brief: Brief, answers: List<Answer>, wanted: Map<String, Int>, pile: Pile, report: (AiStep) -> Unit,
+    ): List<Question> {
+        val have = pile.waiting.upTo(wanted).groupingBy { it.category }.eachCount()
+        val short = wanted.mapValues { (category, n) -> n - (have[category] ?: 0) }.filterValues { it > 0 }
+        if (short.isNotEmpty()) {
+            report(AiStep.WRITING)
+            val written = writer.write(brief, answers, short.mapValues { it.value + 1 }, pile.rejected + pile.waiting)
+            pile.waiting = questions.withoutKnown(pile.waiting + written)
+            pile.rejected += written - pile.waiting.toSet()
+        }
+        report(AiStep.CHECKING)
+        val batch = pile.waiting.upTo(wanted)
+        pile.waiting -= batch.toSet()
+        val stored = questions.addNew(checker.check(batch))
+        pile.rejected += batch.filter { q -> stored.none { it.id == q.id } }
+        return stored
     }
 
     /** Puts a stored question in the same place at once if one fits. Otherwise the AI writes one in the background. */
@@ -198,7 +280,7 @@ class QuizMaker(
         val quiz = quizzes.find(id) ?: return null
         val old = questions.find(questionId)?.takeIf { !it.personal }?.let(quiz::themed) ?: return null
         val brief = quiz.brief.copy(categories = listOf(old.category))
-        return replace(id, questionId, writeForSwap(brief, quiz.answers, old, report))
+        return replace(id, questionId, writeForSwap(brief, quiz.answers, old, report) { takenForQuiz(quizzes.find(id) ?: quiz) })
     }
 
     /** One at a time, so two swaps never choose the same question. Returns null if no stored question fits. */
@@ -206,7 +288,7 @@ class QuizMaker(
     private fun swapFromStore(id: String, questionId: String): Quiz? {
         val quiz = quizzes.find(id)?.takeIf { questionId in it.questionIds } ?: return null
         val old = questions.find(questionId)?.takeIf { !it.personal }?.let(quiz::themed) ?: return null
-        val found = questions.candidates(quiz.brief.copy(categories = listOf(old.category)), quiz.takenIds()).firstOrNull()
+        val found = questions.candidates(quiz.brief.copy(categories = listOf(old.category)), takenForQuiz(quiz)).firstOrNull()
         return found?.let { replace(id, questionId, it) }
     }
 
@@ -258,9 +340,10 @@ class QuizMaker(
             val written = writer.revise(quiz.brief, quiz.answers, batch)
             report(AiStep.CHECKING)
             val passed = checker.check(written.values.toList()).associateBy { it.id }
+            val board = onBoard(quizzes.find(id) ?: return null)
             val results = batch.associate { (old, comment) ->
                 val proposal = written[old.id]?.let { passed[it.id] }
-                    ?.takeIf { new -> questions.sameAs(new, exceptId = old.id) == null }
+                    ?.takeIf { new -> questions.sameAs(new, exceptId = old.id) == null && questions.clashes(listOf(new), board).isEmpty() }
                 Note(old.id, comment) to Note(old.id, comment, proposal, failed = proposal == null)
             }
             log.info("{} comments sent, {} new versions passed the check", batch.size, results.values.count { !it.failed })
@@ -304,10 +387,10 @@ class QuizMaker(
         val written = writer.writeBonus(quiz.brief, quiz.answers, main, bonus.text)
         report(AiStep.CHECKING)
         // The checker needs the question it belongs to, or a bonus such as "Who directed it?" means nothing.
-        val checked = checker.check(
-            written.map { it.copy(text = "${it.text} (This is a bonus to the question \"${main.text}\", where the answer is \"${correctText(main)}\".)") },
-        )
-        val proposal = written.firstNotNullOfOrNull { w -> checked.find { it.id == w.id }?.copy(text = w.text) }
+        val proposal = written.firstNotNullOfOrNull { w ->
+            val whole = "${w.text} (This is a bonus to the question \"${main.text}\", where the answer is \"${correctText(main)}\".)"
+            checker.check(listOf(w.copy(text = whole))).firstOrNull()?.copy(text = w.text)
+        }
         // If the quizmaster has written something else in the meantime, that is what counts.
         return updateBonus(id, questionId) {
             if (it.text != bonus.text || it.answer != bonus.answer) it else it.copy(proposal = proposal, failed = proposal == null)
@@ -337,13 +420,16 @@ class QuizMaker(
     fun fillSpares(id: String): Quiz? {
         val categories = (DEFAULT_CATEGORIES + questions.categories()).distinct()
         return quizzes.update(id) { quiz ->
-            TiebreakMode.entries.fold(quiz) { q, mode ->
+            val used = quiz.game?.usedSpareIds.orEmpty()
+            val clashing = questions.clashingIds(askedIn(quiz) + onBoard(quiz))
+            val fitting = quiz.copy(spareIds = quiz.spareIds.filter { it in used || it !in clashing })
+            TiebreakMode.entries.fold(fitting) { q, mode ->
                 val unused = questions.findUsable(q.spareIds - q.game?.usedSpareIds.orEmpty().toSet())
                 val missing = maxOf(0, mode.spares - unused.count { it.type in mode.types })
                 val brief = q.brief.copy(categories = categories, types = mode.types, difficulty = null)
                 // There are few questions for children only, so family questions make up the rest.
                 val found = listOf(brief, brief.copy(audience = Audience.FAMILY))
-                    .flatMap { questions.candidates(it, q.takenIds()) }
+                    .flatMap { questions.candidates(it, q.takenIds() + clashing) }
                     .filter { it.music == null }.distinctBy { it.id }
                 q.copy(spareIds = q.spareIds + found.take(missing).map { it.id })
             }
@@ -359,11 +445,11 @@ class QuizMaker(
      * Starts the quiz from the beginning, with no points. Without teams there is no scoreboard. The questions count as
      * heard by the guests, unless it is only a [test].
      */
-    fun start(id: String, teams: List<Team>, scoring: Scoring, test: Boolean = false): Quiz? {
+    fun start(id: String, teams: List<Team>, scoring: Scoring, test: Boolean = false, solo: Boolean = false): Quiz? {
         val quiz = quizzes.update(id) { q ->
             val used = q.game?.usedSpareIds.orEmpty()
             q.copy(
-                game = if (teams.isEmpty()) null else Game(scoring, teams),
+                game = if (teams.isEmpty()) null else Game(scoring, teams, solo = solo),
                 spareIds = q.spareIds - used.toSet(),
                 removedIds = (q.removedIds + used).distinct(),
             )
@@ -399,7 +485,7 @@ class QuizMaker(
 
     /** Everyone who has been a guest, or will be. */
     fun guestNames(): List<String> =
-        (evenings.all().flatMap { it.guests } + quizzes.all().flatMap { it.brief.guests }).distinct().sortedBy { it.lowercase() }
+        (evenings.names() + quizzes.all().flatMap { it.brief.guests }).distinct().sortedBy { it.lowercase() }
 
     /** "kari" is the same guest as "Kari". */
     private fun sameSpelling(guests: List<String>): List<String> {
@@ -423,6 +509,12 @@ class QuizMaker(
     fun setEveningGuests(id: String, guests: List<String>): Evening? =
         evenings.find(id)?.let { evenings.save(it.copy(guests = sameSpelling(guests))) }
 
+    /** Everything so far was only tests. The questions, the quizzes and the names of the guests are kept. */
+    fun forgetEverything() {
+        evenings.clear()
+        questions.clearHistory()
+    }
+
     /** It was only a test, so nobody has heard the questions. */
     fun forgetEvening(id: String) {
         val evening = evenings.find(id) ?: return
@@ -431,6 +523,8 @@ class QuizMaker(
     }
 
     fun setScoring(id: String, scoring: Scoring): Quiz? = quizzes.update(id) { it.copy(scoring = scoring) }
+
+    fun setAnswerTime(id: String, seconds: Int): Quiz? = quizzes.update(id) { it.copy(answerSeconds = seconds) }
 
     fun setTwists(id: String, twists: Twists): Quiz? = quizzes.update(id) { it.copy(twists = twists) }
 
@@ -460,12 +554,16 @@ class QuizMaker(
 
     private fun Quiz.withoutNote(questionId: String) = copy(notes = notes.filter { it.questionId != questionId })
 
-    /** Writes a checked question to use instead of [old]. */
-    fun writeForSwap(brief: Brief, answers: List<Answer>, old: Question, report: (AiStep) -> Unit): Question {
+    /** Writes a checked question to use instead of [old]. New ones that are in [taken] once they are stored can't be used. */
+    fun writeForSwap(brief: Brief, answers: List<Answer>, old: Question, report: (AiStep) -> Unit, taken: () -> Set<String>): Question {
         report(AiStep.WRITING)
         val written = writer.write(brief, answers, mapOf(old.category to SWAP_CHOICES), listOf(old))
         report(AiStep.CHECKING)
-        return questions.addNew(checker.check(questions.withoutKnown(written))).firstOrNull()
+        // One at a time, because the check costs the most and the first one is usually good enough.
+        return questions.withoutKnown(written).firstNotNullOfOrNull { q ->
+            val stored = questions.addNew(checker.check(listOf(q))).firstOrNull()
+            stored?.takeIf { it.id !in taken() }
+        }
             ?: throw AiUnavailableException(AiProblem.NONE_PASSED)
     }
 
@@ -482,8 +580,25 @@ class QuizMaker(
             )
         }
 
-    fun append(id: String, added: List<Question>): Quiz? =
-        quizzes.update(id) { it.withThemes(added).copy(questionIds = (it.questionIds + added.map(Question::id)).distinct()) }
+    /** Each question goes last in its category. A category that is new to the quiz gets the place it has in the brief. */
+    fun append(id: String, added: List<Question>): Quiz? = quizzes.update(id) { old ->
+        val quiz = old.withThemes(added)
+        val categories = questions.findUsable(old.questionIds).associate { it.id to quiz.themed(it).category }.toMutableMap()
+        val ids = old.questionIds.toMutableList()
+        for (q in added.filter { it.id !in old.questionIds }.distinctBy { it.id }) {
+            val place = quiz.brief.categories.indexOf(q.category)
+            val before = ids.indexOfLast { categories[it] == q.category }.takeIf { it >= 0 }
+                ?: ids.indexOfLast { quiz.brief.categories.indexOf(categories[it]) in 0..<place }.takeIf { it >= 0 }
+            val at = when {
+                before != null -> before + 1
+                place >= 0 -> ids.indexOfFirst { quiz.brief.categories.indexOf(categories[it]) > place }.takeIf { it >= 0 } ?: ids.size
+                else -> ids.size
+            }
+            ids.add(at, q.id)
+            categories[q.id] = q.category
+        }
+        quiz.copy(questionIds = ids)
+    }
 
     /** Remembers the category of each question in this quiz, if it is stored under another. */
     private fun Quiz.withThemes(added: List<Question>) = copy(
@@ -491,10 +606,10 @@ class QuizMaker(
             added.filter { questions.find(it.id)?.category != it.category }.associate { it.id to it.category },
     )
 
-    /** How many more questions each category should get, spread evenly over the categories asked for. */
+    /** How many more questions each category should get, so that the quiz ends up divided as the quizmaster chose. */
     private fun needed(quiz: Quiz): Map<String, Int> {
-        val used = questions.findUsable(quiz.questionIds).filter { !it.personal }.map(quiz::themed)
-        return spread(quiz.brief.categories, quiz.brief.count - used.size, used.groupingBy { it.category }.eachCount())
+        val used = questions.findUsable(quiz.questionIds).filter { it.category != FAMILY_CATEGORY }.map(quiz::themed)
+        return missing(quiz.brief.split(), quiz.brief.count - used.size, used.groupingBy { it.category }.eachCount())
     }
 
     /** Like [needed], but at most half of the quiz is stored questions if the quizmaster asked for that. */
@@ -502,31 +617,31 @@ class QuizMaker(
         val needed = needed(quiz)
         if (quiz.brief.reuse != Reuse.HALF) return needed
         val stored = questions.findUsable(quiz.questionIds).filter { !it.personal && !quiz.isNew(it) }.map(quiz::themed)
-        val half = spread(quiz.brief.categories, quiz.brief.count / 2 - stored.size, stored.groupingBy { it.category }.eachCount())
+        val half = missing(quiz.brief.split(quiz.brief.count / 2), quiz.brief.count / 2 - stored.size, stored.groupingBy { it.category }.eachCount())
         return needed.mapValues { (category, n) -> minOf(n, half.getValue(category)) }
     }
 
-    private fun spread(categories: List<String>, count: Int, inCategory: Map<String, Int>): Map<String, Int> {
-        val needed = categories.associateWith { 0 }.toMutableMap()
+    /** Divides [count] more questions, one at a time to the category that is furthest from what it should have. */
+    private fun missing(split: Map<String, Int>, count: Int, inCategory: Map<String, Int>): Map<String, Int> {
+        val needed = split.mapValues { 0 }.toMutableMap()
         repeat(maxOf(0, count)) {
-            val smallest = needed.keys.minBy { (inCategory[it] ?: 0) + needed.getValue(it) }
-            needed.merge(smallest, 1, Int::plus)
+            val furthest = needed.keys.maxBy { split.getValue(it) - (inCategory[it] ?: 0) - needed.getValue(it) }
+            needed.merge(furthest, 1, Int::plus)
         }
         return needed
     }
 
-    /** The first [WRITE_AT_ONCE] of what is needed, plus a spare in each category because some will be rejected. */
+    /** The first [WRITE_AT_ONCE] of what is needed. */
     private fun portion(needed: Map<String, Int>): Map<String, Int> {
         var left = WRITE_AT_ONCE
         return needed.mapValues { (_, n) -> minOf(n, left).also { left -= it } }
             .filterValues { it > 0 }
-            .mapValues { it.value + 1 }
     }
 
     private companion object {
         const val WRITE_AT_ONCE = 8
         val SAME_EVENING: Duration = Duration.ofHours(12)
-        const val EXTRA_ROUNDS = 2
+        const val EXTRA_ROUNDS = 3
         const val SWAP_CHOICES = 2
     }
 }

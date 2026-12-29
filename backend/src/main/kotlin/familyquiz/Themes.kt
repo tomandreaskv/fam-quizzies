@@ -13,9 +13,8 @@ object Themes {
         film, filmer, films, movies, movie, kino
         norway, norge, norsk, norske
         space, rom, rommet, romfart, verdensrommet, universet, astronomi, astronomy, planeter, planets
-        animals, animal, dyr, dyreliv, dyreriket, wildlife
+        animals, animal, dyr, dyreliv, dyreriket, wildlife, nature, natur, naturen, dyr og natur, animals and nature
         plants, planter, botanikk
-        nature, natur, naturen
         human body, body, kropp, kroppen, menneskekroppen, anatomi, anatomy
         biology, biologi
         chemistry, kjemi
@@ -56,11 +55,15 @@ object Themes {
         games, spill, dataspill, video games, gaming
     """.trimIndent().lines().map { line -> line.split(", ").map(::key).toSet() }
 
+    /** Themes that find the questions in their group, but are narrower than the built-in category there. */
+    private val NARROWER = setOf("norgeshistorie")
+
     private val SEPARATOR = Regex("\\s*[,/&+]\\s*|\\s+(?:og|and)\\s+")
 
     /** The built-in category that means the same as [name], or the name itself in lower case. */
     fun canonical(name: String): String {
         val lower = name.trim().lowercase()
+        if (key(lower) in NARROWER) return lower
         val same = GROUPS.find { key(lower) in it } ?: return lower
         return DEFAULT_CATEGORIES.find { key(it) in same } ?: lower
     }

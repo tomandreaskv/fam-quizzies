@@ -15,6 +15,8 @@ export function Evenings() {
   const [adding, setAdding] = useState('')
   const [guests, setGuests] = useState<string[]>([])
 
+  const [sure, setSure] = useState(false)
+
   const load = async () => setList(await api.evenings())
   useEffect(() => {
     run(t.loading, load)
@@ -64,6 +66,19 @@ export function Evenings() {
             <Status {...statusAt('add')} />
           </form>
         )}
+        <div className="notice">
+          <p>{sure ? t.guests.forgetAllSure : t.guests.forgetAllHelp}</p>
+          <div className="row">
+            {sure ? (
+              <>
+                <button className="primary" disabled={!!busy} onClick={() => change('all', async () => { await api.forgetEverything(); setSure(false) })}>{t.guests.forgetAllYes}</button>
+                <button className="link" disabled={!!busy} onClick={() => setSure(false)}>{t.cancel}</button>
+              </>
+            ) : <button disabled={!!busy} onClick={() => setSure(true)}>{t.guests.forgetAll}</button>}
+          </div>
+          <Status {...statusAt('all')} done={false} />
+          {statusAt('all').done && !sure && <p role="status">{t.guests.forgotten}</p>}
+        </div>
         {list?.evenings.length === 0 && <p>{t.guests.noEvenings}</p>}
         {list?.evenings.map((evening) => (
           <div key={evening.id} className="notice">

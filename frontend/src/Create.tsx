@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react'
 import { api, QUESTION_TYPES, REUSES, type Answer, type Audience, type Brief, type Difficulty, type FollowUp, type Language, type QuestionType, type Reuse, type Stock } from './api'
 import { Choice, MultiChoice } from './Choice'
 import { GuestPicker } from './GuestPicker'
-import { Icon, kindOf } from './kind'
+import { colourOfCategory, Icon, kindOf } from './kind'
+import { splitOf } from './split'
+import { SplitBar } from './SplitBar'
 import { Status } from './Status'
-import { categoryName, useLanguage, useTexts } from './texts'
+import { categoryFrom, categoryName, useLanguage, useTexts } from './texts'
 import { useTask } from './useTask'
 
-const DEFAULT_CATEGORIES = ['music', 'science', 'film', 'norway']
-const MAX_CATEGORIES = 8
+const DEFAULT_CATEGORIES = ['music', 'science', 'film', 'norway', 'sport', 'geography', 'history', 'food', 'animals']
+const MAX_CATEGORIES = 12
 
 export function Create() {
   const t = useTexts()
@@ -17,10 +19,10 @@ export function Create() {
   const [known, setKnown] = useState(DEFAULT_CATEGORIES)
   const [ownCategory, setOwnCategory] = useState<string | null>(null)
   const [followUps, setFollowUps] = useState<FollowUp[] | null>(null)
-  const [brief, setBrief] = useState<Brief>({
+  const [form, setForm] = useState<Brief>({
     title: '',
     occasion: '',
-    categories: DEFAULT_CATEGORIES,
+    categories: DEFAULT_CATEGORIES.slice(0, 4),
     audience: 'FAMILY',
     difficulty: null,
     language,
@@ -29,9 +31,15 @@ export function Create() {
     clipSeconds: 20,
     reuse: 'UNPLAYED',
     guests: [],
+    shares: {},
   })
+  // The form keeps the shares as they were chosen, so that nothing is lost while a new number is typed. The quiz gets the
+  // numbers that are on the screen.
+  const split = splitOf(form.categories, form.count, form.shares)
+  const divided = Object.keys(form.shares).length > 0
+  const brief: Brief = { ...form, shares: divided ? Object.fromEntries(form.categories.map((c, i) => [c, split[i]])) : {} }
   const stock = useStock(brief)
-  const change = (part: Partial<Brief>) => setBrief({ ...brief, ...part })
+  const change = (part: Partial<Brief>) => setForm({ ...form, ...part })
 
   useEffect(() => {
     // The default categories are enough if this fails.
@@ -39,7 +47,7 @@ export function Create() {
   }, [])
 
   function addCategory() {
-    const name = (ownCategory ?? '').trim().toLowerCase()
+    const name = categoryFrom(t, ownCategory ?? '')
     if (!name) return
     setKnown([...new Set([...known, name])])
     change({ categories: [...new Set([...brief.categories, name])] })
@@ -50,7 +58,7 @@ export function Create() {
     run(t.working, async () => {
       await api.hideCategory(name)
       setKnown((k) => k.filter((c) => c !== name))
-      setBrief((b) => ({ ...b, categories: b.categories.filter((c) => c !== name) }))
+      setForm((b) => ({ ...b, categories: b.categories.filter((c) => c !== name) }))
     })
 
   const makeWithAi = (answers: Answer[]) =>
@@ -74,6 +82,7 @@ export function Create() {
         followUps={followUps}
         busy={busy}
         onAnswer={makeWithAi}
+        onFromStore={makeFromStore}
         onBack={() => setFollowUps(null)}
         status={<Status busy={busy} problem={problem} />}
       />
@@ -184,6 +193,17 @@ export function Create() {
             />
           </div>
         </div>
+        {brief.categories.length > 1 && brief.count > brief.categories.length && brief.count <= 30 && (
+          <SplitBar
+            categories={brief.categories}
+            colourOf={(category) => colourOfCategory(category, known.indexOf(category))}
+            split={split}
+            stock={brief.reuse === 'NONE' ? null : stock}
+            onChange={(next) => change({ shares: Object.fromEntries(brief.categories.map((c, i) => [c, next[i]])) })}
+            onOrder={(categories) => change({ categories })}
+            onEven={divided ? () => change({ shares: {} }) : undefined}
+          />
+        )}
         <div>
           <GuestPicker label={t.guests.title} guests={brief.guests} onChange={(guests) => change({ guests })} />
           <p className="soft stock">{t.guests.help}</p>
@@ -199,8 +219,9 @@ export function Create() {
         </div>
         <Status busy={busy} problem={problem} />
         <div className="row">
-          <button className="primary big" disabled={!ready}>{t.makeWithAi}</button>
-          <button type="button" className="link" disabled={!ready} onClick={makeFromStore}>{t.makeFromStore}</button>
+          {/* If the AI has just failed, the way without it comes first. */}
+          <button className={problem ? 'big' : 'primary big'} disabled={!ready}>{problem ? t.tryAiAgain : t.makeWithAi}</button>
+          <button type="button" className={problem ? 'primary big first' : 'big'} disabled={!ready} onClick={makeFromStore}>{t.makeFromStore}</button>
         </div>
       </form>
     </main>
@@ -272,10 +293,11 @@ interface FollowUpsProps {
   busy: string | null
   status: React.ReactNode
   onAnswer: (answers: Answer[]) => void
+  onFromStore: () => void
   onBack: () => void
 }
 
-function FollowUps({ brief, followUps, busy, status, onAnswer, onBack }: FollowUpsProps) {
+function FollowUps({ brief, followUps, busy, status, onAnswer, onFromStore, onBack }: FollowUpsProps) {
   const t = useTexts()
   const [answers, setAnswers] = useState<Record<number, string>>({})
   return (
@@ -287,7 +309,7 @@ function FollowUps({ brief, followUps, busy, status, onAnswer, onBack }: FollowU
         </div>
         <div className="side-card white">
           <h2>{brief.title}</h2>
-          <p>{brief.categories.map((c) => categoryName(t, c)).join(', ')}. {t.questionCount(brief.count)}.</p>
+          <p>{brief.categories.map((c) => (brief.shares[c] === undefined ? categoryName(t, c) : `${categoryName(t, c)} ${brief.shares[c]}`)).join(', ')}. {t.questionCount(brief.count)}.</p>
           <button type="button" className="link" disabled={!!busy} onClick={onBack}>{t.change}</button>
         </div>
       </section>
@@ -318,6 +340,7 @@ function FollowUps({ brief, followUps, busy, status, onAnswer, onBack }: FollowU
         {status}
         <div className="row">
           <button className="primary big" disabled={!!busy}>{t.makeQuiz}</button>
+          <button type="button" className="big" disabled={!!busy} onClick={onFromStore}>{t.makeFromStore}</button>
           <button type="button" className="link" disabled={!!busy} onClick={onBack}>{t.back}</button>
         </div>
       </form>

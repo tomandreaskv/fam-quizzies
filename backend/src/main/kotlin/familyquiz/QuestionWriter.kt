@@ -113,7 +113,7 @@ class QuestionWriter(
             |
             |${offered.withIndex().joinToString("\n") { (i, q) -> "${i + 1}. [${q.category}] ${summary(q)}" }}
         """.trimMargin()
-        return claude.ask(model, prompt, Selection::class.java, Effort.MEDIUM).value.picks.distinctBy { it.number }
+        return claude.ask(model, prompt, Selection::class.java, Effort.LOW).value.picks.distinctBy { it.number }
             .mapNotNull { pick ->
                 val q = offered.getOrNull(pick.number - 1) ?: return@mapNotNull null
                 val category = needed.keys.find { it.equals(pick.category.trim(), ignoreCase = true) } ?: return@mapNotNull null
@@ -141,7 +141,7 @@ class QuestionWriter(
             |other words, with another type or the other way round. Do not ask about the same fact twice either:
             |${existing.ifEmpty { "- none" }}
         """.trimMargin()
-        val drafts = claude.ask(model, prompt, Drafts::class.java, Effort.HIGH).value.questions
+        val drafts = claude.ask(model, prompt, Drafts::class.java, Effort.MEDIUM).value.questions
         return drafts.mapNotNull { toQuestion(it, brief) }
             .also { log.info("AI wrote {} questions, {} of them usable", drafts.size, it.size) }
     }
@@ -170,7 +170,7 @@ class QuestionWriter(
             |
             |${comments.withIndex().joinToString("\n\n") { (i, c) -> describe(i + 1, c.first, c.second) }}
         """.trimMargin()
-        return claude.ask(model, prompt, Revisions::class.java, Effort.HIGH).value.revisions.mapNotNull { revision ->
+        return claude.ask(model, prompt, Revisions::class.java, Effort.MEDIUM).value.revisions.mapNotNull { revision ->
             val old = questions.getOrNull(revision.questionNumber - 1)
             val new = toQuestion(revision.question, allowed)
             if (old == null || new == null) null else old.id to new
@@ -201,7 +201,7 @@ class QuestionWriter(
             |- Never ask about the guests themselves.
             |- Write in natural ${languageName(brief.language)}, in at most 90 characters.
         """.trimMargin()
-        return claude.ask(model, prompt, BonusDrafts::class.java, Effort.HIGH).value.bonuses.take(BONUS_CHOICES).mapNotNull { draft ->
+        return claude.ask(model, prompt, BonusDrafts::class.java, Effort.MEDIUM).value.bonuses.take(BONUS_CHOICES).mapNotNull { draft ->
             val answer = answerOf(QuestionType.WRITTEN, draft.answer, emptyList(), "", brief.language, draft.acceptedAnswers)
             if (draft.text.isBlank() || draft.text.trim().length > Bonus.MAX_TEXT || answer == null) return@mapNotNull null
             Question(
@@ -310,7 +310,7 @@ class QuestionWriter(
     private fun Map<String, Int>.asList() = filterValues { it > 0 }.entries.joinToString("\n") { "- ${it.key}: ${it.value}" }
 
     private companion object {
-        const val MAX_OFFERED = 150
+        const val MAX_OFFERED = 300
         const val BONUS_CHOICES = 2
     }
 }

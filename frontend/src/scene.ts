@@ -1,16 +1,39 @@
+import type { ClockTime } from './answerTime'
+import type { ArtName } from './Art'
 import type { Game, Question, WheelField } from './api'
-import type { Kind } from './kind'
+import type { SquareChange } from './board'
+import type { CategoryColour } from './kind'
+import type { TeamChange } from './ScoreChange'
 import { guessOf, hasPoint, standings, totalOf } from './score.ts'
 
 /** What the TV window shows. It only holds what the guests may see, so the TV can't give anything away. */
 export type Scene =
-  | ({ kind: 'question'; question: Question; revealed: boolean; picked: string | null; aloud: boolean; song: SceneSong | null } & Surroundings)
-  | { kind: 'text'; colour: Colour; title: string; strong?: string; text: string; limits?: { name: string; text: string }[]; sofa?: boolean }
+  | ({ kind: 'question'; question: Question; revealed: boolean; picked: string | null; aloud: boolean; song: SceneSong | null; time: ClockTime | null } & Surroundings)
+  | { kind: 'text'; colour: Colour; title: string; strong?: string; text: string; limits?: { name: string; text: string }[] }
+  | ({ kind: 'cover' } & Cover)
   | { kind: 'standings'; title: string; text: string; places: { place: number; names: string[]; points: number }[] }
-  | { kind: 'wheel'; title: string; text: string; segments: WheelField[]; landed: number | null }
+  | { kind: 'wheel'; title: string; text: string; segments: WheelField[]; landed: number | null; legend?: WheelField[]; names?: string[]; changes?: TeamChange[] }
+  /** `settled` is set when the draw is over, or the quizmaster skips it. */
+  | { kind: 'draw'; title: string; teams: { id: string; name: string }[]; starter: string | null; settled: boolean }
+  | { kind: 'joker'; title: string; category: string; text: string }
   | { kind: 'board'; title: string; side: string; categories: string[]; rows: (SceneSquare | null)[][]; teams: SceneTeam[] }
 
-export type Colour = Kind | 'final'
+export type Colour = CategoryColour | 'final'
+
+/** A screen with a drawing and no question. */
+export interface Cover {
+  colour: Colour
+  art: ArtName
+  title: string
+  text: string
+  label?: string
+  /** One block for each category, and which of them this is. */
+  rounds?: { colours: Colour[]; current: number }
+  /** What the quiz has, by name. */
+  parts?: { name: string; colour: Colour }[]
+  /** `members` is empty when the quizmaster has not said who is on the team. */
+  teams?: { name: string; members: string }[]
+}
 
 /** What the screen has around a question. */
 export interface Surroundings {
@@ -21,6 +44,9 @@ export interface Surroundings {
   /** Only when the quizmaster has turned it on. */
   bonus?: string | null
   teams?: SceneTeam[]
+  /** On the Jeopardy board: who may answer, and what the answer did to the points. */
+  note?: string
+  change?: SquareChange | null
 }
 
 export type Outline = Pick<Question, 'id' | 'type' | 'category' | 'music'>
@@ -39,10 +65,12 @@ export interface SceneTeam {
   on: boolean
 }
 
-/** `winner` is set once the square is used, and empty if nobody was right. */
+/** `winner` is set once the square is used, and empty if no points moved. */
 export interface SceneSquare {
   value: number
   winner: string | null
+  /** What the square gave or took. */
+  points: number
 }
 
 const NO_SONG = { title: '', artist: '', startSeconds: 0 }
@@ -66,10 +94,12 @@ export const outlineOf = ({ id, type, category, music }: Question): Outline => (
 
 /** The teams under a question. Who was right, and what they guessed, comes with the answer. */
 export function teamsOf(game: Game, question: Question | null, revealed: boolean): SceneTeam[] {
+  // Points given before the answer is shown would tell who was right.
+  const shown = question && !revealed ? { ...game, points: game.points.filter((p) => p.questionId !== question.id) } : game
   return game.teams.map((team) => ({
     id: team.id,
     name: team.name,
-    text: `${totalOf(game, team)}`,
+    text: `${totalOf(shown, team)}`,
     guess: question && revealed ? guessOf(game, team.id, question.id) : null,
     on: !!question && revealed && hasPoint(game, team.id, question.id, false),
   }))

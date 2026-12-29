@@ -3,11 +3,14 @@ package familyquiz
 import com.anthropic.client.AnthropicClient
 import com.anthropic.client.okhttp.AnthropicOkHttpClient
 import com.anthropic.errors.AnthropicException
-import com.anthropic.errors.PermissionDeniedException
-import com.anthropic.errors.RateLimitException
-import com.anthropic.errors.UnauthorizedException
+import com.anthropic.errors.AnthropicInvalidDataException
+import com.anthropic.errors.AnthropicServiceException
+import com.anthropic.errors.CredentialResolutionException
+import com.anthropic.errors.NoCredentialsException
 import com.anthropic.helpers.BetaMessageAccumulator
+import com.anthropic.models.ErrorType
 import com.anthropic.models.beta.AnthropicBeta
+import com.anthropic.models.beta.messages.BetaCacheControlEphemeral
 import com.anthropic.models.beta.messages.BetaOutputConfig
 import com.anthropic.models.beta.messages.BetaStopReason
 import com.anthropic.models.beta.messages.BetaWebSearchTool20260318
@@ -22,9 +25,48 @@ import kotlin.jvm.optionals.getOrNull
 typealias Effort = BetaOutputConfig.Effort
 
 /** The screens have a text for each of these, in every language. */
-enum class AiProblem { KEY_REJECTED, BUSY, UNREACHABLE, NO_ANSWER, NONE_PASSED }
+enum class AiProblem {
+    KEY_REJECTED,
+    /** No credit is left, so nothing works until more is bought. */
+    CREDIT_USED_UP,
+    /** The spend limit for the month is reached, although there may be credit left. */
+    SPEND_LIMIT,
+    /** Too many requests, or trouble at the AI service. It passes by itself. */
+    BUSY,
+    UNREACHABLE,
+    /** The AI service refused the request itself, so trying again does not help. */
+    REFUSED,
+    NO_ANSWER,
+    NONE_PASSED,
+}
 
 class AiUnavailableException(val problem: AiProblem, cause: Throwable? = null) : RuntimeException(problem.name, cause)
+
+/** Sorts errors by what the quizmaster can do about them. See https://platform.claude.com/docs/en/api/errors. */
+fun problemOf(e: AnthropicException): AiProblem = when (e) {
+    is NoCredentialsException, is CredentialResolutionException -> AiProblem.KEY_REJECTED
+    is AnthropicInvalidDataException -> AiProblem.NO_ANSWER
+    is AnthropicServiceException -> problemOf(e)
+    else -> AiProblem.UNREACHABLE
+}
+
+private fun problemOf(e: AnthropicServiceException): AiProblem {
+    val status = e.statusCode()
+    val type = e.errorType().getOrNull()
+    val message = e.apiMessage().getOrNull().orEmpty()
+    return when {
+        // An empty balance and a spend limit are sent as ordinary bad requests, so only the text tells them apart.
+        status == 402 || type == ErrorType.BILLING_ERROR || "credit balance is too low" in message -> AiProblem.CREDIT_USED_UP
+        message.startsWith("You have reached your") && "usage limits" in message -> AiProblem.SPEND_LIMIT
+        status == 401 || status == 403 -> AiProblem.KEY_REJECTED
+        // An error in the middle of an answer comes with status 200, so its type counts too.
+        status == 408 || status == 429 || status >= 500 || type in PASSING -> AiProblem.BUSY
+        else -> AiProblem.REFUSED
+    }
+}
+
+private val PASSING =
+    setOf(ErrorType.OVERLOADED_ERROR, ErrorType.API_ERROR, ErrorType.TIMEOUT_ERROR, ErrorType.RATE_LIMIT_ERROR)
 
 /** Sends one prompt to Claude and returns the answer as a typed value. */
 @Component
@@ -68,6 +110,8 @@ class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
                 .allowedCallers(listOf(BetaWebSearchTool20260318.AllowedCaller.DIRECT))
             if (onlySite != null) search.allowedDomains(listOf(onlySite))
             request.addTool(search.build())
+            // The AI reads everything found so far again after each search. With caching that costs a twentieth.
+            request.cacheControl(BetaCacheControlEphemeral.builder().build())
         }
         // Tells who asks and for what, such as QuestionChecker.Findings.
         val task = answerType.name.substringAfterLast('.').replace('$', '.')
@@ -79,12 +123,12 @@ class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
             log.warn("The AI gave no usable answer for {} after {} ms", task, millisSince(start))
             throw e
         } catch (e: AnthropicException) {
-            val problem = when (e) {
-                is UnauthorizedException, is PermissionDeniedException -> AiProblem.KEY_REJECTED
-                is RateLimitException -> AiProblem.BUSY
-                else -> AiProblem.UNREACHABLE
-            }
-            log.warn("The AI request for {} failed after {} ms: {}", task, millisSince(start), problem, e)
+            val problem = problemOf(e)
+            val details = (e as? AnthropicServiceException)
+                ?.let { "status ${it.statusCode()}, request ${it.requestId().getOrNull()}: ${it.apiMessage().getOrNull()}" } ?: e.message
+            log.warn("The AI request for {} failed after {} ms: {}, {}", task, millisSince(start), problem, details)
+            // The rest explain themselves, and a stack trace would only hide the line above.
+            if (problem in UNEXPECTED) log.warn("Where it failed", e)
             throw AiUnavailableException(problem, e)
         }
     }
@@ -96,9 +140,8 @@ class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
         start: Long,
     ): Reply<T> {
         var params = first
-        var tokensIn = 0L
-        var tokensOut = 0L
-        var searches = 0L
+        var total = AiCost.Use()
+        var retried = false
         val pages = mutableMapOf<String, String>()
         repeat(MAX_PARTS) { part ->
             // Streamed, because a silent connection can be cut while the AI thinks and searches for minutes.
@@ -107,19 +150,29 @@ class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
             val response = accumulator.message(answerType)
             pages += searchResults(response)
             val usage = response.usage()
-            tokensIn += usage.inputTokens()
-            tokensOut += usage.outputTokens()
-            searches += usage.serverToolUse().getOrNull()?.webSearchRequests() ?: 0
+            val use = AiCost.Use(
+                usage.inputTokens(), usage.cacheCreationInputTokens().getOrNull() ?: 0, usage.cacheReadInputTokens().getOrNull() ?: 0,
+                usage.outputTokens(), usage.serverToolUse().getOrNull()?.webSearchRequests() ?: 0,
+            )
+            total += use
+            val cost = AiCost.of(response.model().toString(), use)
+            if (cost == null) log.warn("The price of {} is not known, so its cost is not counted", response.model()) else AiCost.add(cost)
             log.debug("Part {} of {} is here, stop reason {}", part + 1, task, response.stopReason().getOrNull())
             when (val stop = response.stopReason().getOrNull()) {
                 BetaStopReason.END_TURN -> return Reply(lastText(response), pages).also {
                     log.info(
-                        "The AI answered {} in {} ms: model {}, {} tokens in, {} tokens out, {} web searches",
-                        task, millisSince(start), response.model(), tokensIn, tokensOut, searches,
+                        "The AI answered {} in {} ms: model {}, {} tokens in, {} to the cache, {} from the cache, {} tokens out, {} web searches",
+                        task, millisSince(start), response.model(), total.input, total.cacheWrite, total.cacheRead, total.output, total.searches,
                     )
                 }
                 BetaStopReason.PAUSE_TURN ->
                     params = params.toBuilder().addMessage(response.rawMessage).build()
+                // Rare, and sending the same request again can go well.
+                BetaStopReason.SCHEMA_ENFORCEMENT_FAILED if !retried -> {
+                    log.warn("The answer for {} did not have the right form, so the AI is asked once more", task)
+                    retried = true
+                    params = first
+                }
                 else -> {
                     log.warn("AI response not usable, stop reason {}", stop)
                     throw AiUnavailableException(AiProblem.NO_ANSWER)
@@ -142,5 +195,8 @@ class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
     private companion object {
         /** Long web searches come back in parts. This stops a request that never finishes. */
         const val MAX_PARTS = 6
+
+        /** Something in the app may be wrong, so the log needs the details. */
+        val UNEXPECTED = setOf(AiProblem.REFUSED, AiProblem.NO_ANSWER)
     }
 }

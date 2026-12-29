@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Question, Quiz } from '../src/api.ts'
-import { categoriesBeforeBreak, isByCategory, planOf, roundsOf, sheetLayout, splitFinal, stepsOf } from '../src/rounds.ts'
+import { byCategory, categoriesBeforeBreak, inOrder, isByCategory, pagesOf, planOf, printOutdated, roundsOf, roundStartingAt, sheetLayout, splitFinal, stepsOf } from '../src/rounds.ts'
 
 const q = (id: string, category: string, type = 'TRUE_FALSE') => ({ id, category, type, options: [], number: null }) as unknown as Question
 const mixed = [q('1', 'music'), q('2', 'film'), q('3', 'music')]
@@ -25,13 +25,20 @@ test('no answer comes before the sheets in that category are handed in', () => {
 
 test('the answers can wait until every category is done', () => {
   const kinds = (hasFinal: boolean) => stepsOf(roundsOf(mixed), { atEnd: true, points: true, hasFinal }).map((s) => s.kind)
-  const all = ['intro', 'question', 'question', 'intro', 'question', 'collect', 'answer', 'answer', 'points', 'answer', 'points']
+  const all = ['intro', 'question', 'question', 'intro', 'question', 'collect', 'answers', 'answer', 'answer', 'points', 'answers', 'answer', 'points']
   assert.deepEqual(kinds(false), all)
   assert.deepEqual(kinds(true), [...all, 'standings'])
 })
 
+test('without sheets, a category is announced at its first question', () => {
+  const grouped = byCategory(mixed)
+  assert.deepEqual(grouped.map((_, i) => roundStartingAt(grouped, i)?.at ?? null), [0, null, 1])
+  assert.equal(roundStartingAt(mixed, 0), null, 'the categories are mixed')
+  assert.equal(roundStartingAt(grouped.slice(0, 2), 0), null, 'there is only one category')
+})
+
 test('the rehearsal has the same order as the evening, without the screens that need teams', () => {
-  const twists = { interludes: [], wheelFields: [], dare: '', allIn: false }
+  const twists = { interludes: [], wheelFields: [], dares: [], allIn: false }
   const quiz = (part: object) =>
     ({ questions: mixed.map((question) => ({ question })), scoring: 'SHEETS', twists, game: { scoring: 'SHEETS' }, ...part }) as unknown as Quiz
   assert.deepEqual(planOf(quiz({}), true).steps!.map((s) => s.kind), [
@@ -68,4 +75,28 @@ test('something can come after every category but the last, which needs a final 
   assert.deepEqual(categoriesBeforeBreak(mixed, false), all.slice(0, -1))
   // The only film question is the final here, so there is no film round to come after.
   assert.deepEqual(categoriesBeforeBreak(mixed, true), ['music'])
+})
+
+test('the sheet for the whole quiz keeps categories together, and splits only one that is too long', () => {
+  const round = (category: string, count: number) => roundsOf(Array.from({ length: count }, (_, i) => q(`${category}${i}`, category)))[0]
+  const shape = (...rounds: ReturnType<typeof round>[]) =>
+    pagesOf(rounds).map((parts) => parts.map((p) => `${p.round.category}${p.round.questions.length}${p.complete ? '' : '+'}`).join(' '))
+  assert.deepEqual(shape(round('a', 5), round('b', 5), round('c', 5), round('d', 5)), ['a5 b5 c5 d5'])
+  assert.deepEqual(shape(round('a', 10), round('b', 10), round('c', 10)), ['a10 b10', 'c10'])
+  assert.deepEqual(shape(round('a', 30), round('b', 3)), ['a24+', 'a6 b3'])
+})
+
+test('one sheet for the whole quiz is out of date when the answers come after each category', () => {
+  const quiz = { questions: mixed.map((question) => ({ question })), bonuses: [], twists: { allIn: false } } as unknown as Quiz
+  const whole = { ...quiz, printedSheet: sheetLayout(mixed, [], false, 'WHOLE') }
+  assert.equal(printOutdated(whole, 'SHEETS_AT_END'), false)
+  assert.equal(printOutdated(whole, 'SHEETS'), true)
+  const each = { ...quiz, printedSheet: sheetLayout(mixed, [], false) }
+  assert.equal(printOutdated(each, 'SHEETS_AT_END'), false)
+  assert.equal(printOutdated(each, 'SHEETS'), false)
+})
+
+test('categories can change places, and the questions in each keep their order', () => {
+  const questions = [q('1', 'music'), q('2', 'film'), q('3', 'music'), q('4', 'norway')]
+  assert.deepEqual(inOrder(questions, ['norway', 'music', 'film']).map((x) => x.id), ['4', '1', '3', '2'])
 })

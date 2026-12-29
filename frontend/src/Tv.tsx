@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react'
+import { Art } from './Art'
+import { AnswerClock } from './AnswerClock'
 import { Icon, Blocks, KindLabel } from './kind'
+import { UsedSquare } from './BoardPlay'
+import { Cover } from './Cover'
+import { DrawTeams } from './Draw'
+import { JokerShow } from './Joker'
 import { QuestionView } from './Round'
 import type { Scene, SceneTeam } from './scene'
+import type { SquareChange } from './board'
 import { TeamsBar } from './ScoreBar'
-import { Sofa } from './Sofa'
-import { useLanguage, useTexts } from './texts'
+import { Floating, ScoreMoment } from './ScoreMoment'
+import { SoloContext, useLanguage, useTexts } from './texts'
 import { useScene } from './tvLink'
-import { WheelDisc } from './Wheel'
+import { WheelDisc, WheelText } from './Wheel'
 
 /** The window on the TV. It has nothing to press, except the click a browser needs to fill the screen. */
 export function Tv() {
@@ -38,7 +45,7 @@ export function Tv() {
   }
   return (
     <div className={full ? 'tv full' : 'tv'} onClick={full ? undefined : fill}>
-      <SceneView scene={scene} />
+      <SoloContext value={!!scene?.solo}><SceneView scene={scene} /></SoloContext>
       {!full && <button className="tv-hint dark">{t.tv.clickToFill}</button>}
     </div>
   )
@@ -46,8 +53,10 @@ export function Tv() {
 
 function SceneView({ scene }: { scene: Scene | null }) {
   const t = useTexts()
-  if (!scene) return <TextScene scene={{ kind: 'text', colour: 'closest', title: t.appName, text: t.tv.waiting, sofa: true }} />
+  if (!scene) return <Cover cover={{ colour: 'closest', art: 'sofa', title: t.appName, text: t.tv.waiting }} />
   switch (scene.kind) {
+    case 'cover':
+      return <Cover cover={scene} />
     case 'text':
       return <TextScene scene={scene} />
     case 'question':
@@ -65,22 +74,26 @@ function SceneView({ scene }: { scene: Scene | null }) {
               picked={scene.picked}
               aloud={scene.aloud}
               song={scene.song}
-              below={scene.song && scene.song.left !== null && <p role="status">{scene.song.left > 0 ? t.listen : t.timeUp}</p>}
+              below={scene.song && scene.song.left !== null && <p role="status">{scene.song.left > 0 ? t.listen : t.songOver}</p>}
             />
             <div className="stage-bottom">
               <div>
                 {!scene.aloud && <KindLabel question={scene.question} />}
                 {scene.bonus && <p className={`bonus on${scene.bonus.length > 70 ? ' long' : ''}`}>{scene.bonus}</p>}
+                {scene.note && <p className="turn-now">{scene.note}</p>}
+                {scene.change && <ScoreMoment change={scene.change} />}
               </div>
+              {scene.time && <AnswerClock clock={scene.time} />}
             </div>
           </div>
-          {scene.teams && <SceneTeams teams={scene.teams} answered={scene.revealed} />}
+          {scene.teams && <SceneTeams teams={scene.teams} answered={scene.revealed} change={scene.change} />}
         </main>
       )
     case 'standings':
       return (
         <main className="stage result kind-closest">
           <div className="result-text">
+            <Art name="podium" />
             <h1>{scene.title}</h1>
             {scene.text && <p>{scene.text}</p>}
           </div>
@@ -103,23 +116,42 @@ function SceneView({ scene }: { scene: Scene | null }) {
       return (
         <main className="stage result kind-closest">
           <div className="result-text">
-            <h1 className="medium">{scene.title}</h1>
-            {scene.text && <p>{scene.text}</p>}
+            <WheelText {...scene} />
           </div>
           <WheelDisc segments={scene.segments} landed={scene.landed} />
+        </main>
+      )
+    case 'draw':
+      return (
+        <main className="stage between kind-choice">
+          <div className="round">
+            <h1 key={scene.title} className="huge pop">{scene.title}</h1>
+            <DrawTeams teams={scene.teams} starter={scene.starter} settled={scene.settled} />
+          </div>
+        </main>
+      )
+    case 'joker':
+      return (
+        <main className="stage between joker">
+          <div className="round">
+            <h1 className="huge">{scene.title}</h1>
+            <p className="final-category">{scene.category}</p>
+            <p>{scene.text}</p>
+          </div>
+          <JokerShow />
         </main>
       )
     case 'board': {
       const { categories, rows, teams } = scene
       return (
         <main className="stage scored board kind-choice">
-          <div className="stage-top"><span>{scene.title}</span><span>{scene.side}</span></div>
+          <div className="stage-top"><span>{scene.title}</span><span key={scene.side} className={teams.some((team) => team.on) ? 'turn-now' : ''}>{scene.side}</span></div>
           <div className="round">
             <div className={rows.length > 4 || categories.length > 4 ? 'board-grid tight' : 'board-grid'} style={{ gridTemplateColumns: `repeat(${categories.length}, minmax(0, 1fr))`, gridTemplateRows: `auto repeat(${rows.length}, minmax(0, 1fr))` }}>
               {categories.map((category) => <h2 key={category}>{category}</h2>)}
               {rows.flatMap((row, i) => row.map((square, column) => (
                 <div key={`${i} ${column}`} className={!square ? '' : square.winner === null ? 'square' : 'square used'}>
-                  {square && (square.winner === null ? square.value : <span className="team-name">{square.winner || '–'}</span>)}
+                  {square && (square.winner === null ? square.value : <UsedSquare winner={square.winner} points={square.points} />)}
                 </div>
               )))}
             </div>
@@ -132,17 +164,6 @@ function SceneView({ scene }: { scene: Scene | null }) {
 }
 
 function TextScene({ scene }: { scene: Extract<Scene, { kind: 'text' }> }) {
-  if (scene.sofa) {
-    return (
-      <main className={`stage end kind-${scene.colour}`}>
-        <div>
-          <h1>{scene.title}</h1>
-          <p>{scene.text}</p>
-        </div>
-        <Sofa />
-      </main>
-    )
-  }
   return (
     <main className={`stage between kind-${scene.colour}`}>
       <div className="round">
@@ -160,7 +181,7 @@ function TextScene({ scene }: { scene: Extract<Scene, { kind: 'text' }> }) {
 }
 
 /** Before the answer, a team that stands out is the one whose turn it is. Afterwards, it is one that was right. */
-function SceneTeams({ teams, answered }: { teams: SceneTeam[]; answered: boolean }) {
+function SceneTeams({ teams, answered, change }: { teams: SceneTeam[]; answered: boolean; change?: SquareChange | null }) {
   const t = useTexts()
   const language = useLanguage()
   return (
@@ -173,6 +194,7 @@ function SceneTeams({ teams, answered }: { teams: SceneTeam[]; answered: boolean
               {team.guess !== null && <span className="guessed">{team.guess.toLocaleString(language, { useGrouping: false, maximumFractionDigits: 10 })}</span>}
               <strong>{team.text}</strong>
               {answered && team.on && <Icon name="check" />}
+              {change?.id === team.id && <Floating change={change} />}
             </div>
           </div>
         ))}

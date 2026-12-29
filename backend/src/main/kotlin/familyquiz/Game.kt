@@ -1,5 +1,7 @@
 package familyquiz
 
+import com.fasterxml.jackson.annotation.JsonAlias
+import com.fasterxml.jackson.annotation.JsonFormat
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
@@ -15,7 +17,7 @@ data class Game(
     @field:Size(max = 10) val teams: List<@Valid Team> = emptyList(),
     /** One entry for each point given, so a point can be taken back on the right question. */
     @field:Size(max = 2000) val points: List<Point> = emptyList(),
-    /** One total for each team and category, from the answer sheets. */
+    /** A total written for a team and category. It counts instead of [sheetMarks], so nothing is counted twice. */
     @field:Size(max = 500) val roundPoints: List<RoundPoints> = emptyList(),
     /** What each team guessed in closest wins. The browser finds the closest when the answer is shown. */
     @field:Size(max = 1000) val guesses: List<Guess> = emptyList(),
@@ -30,8 +32,14 @@ data class Game(
     @field:Size(max = 200) val usedSpareIds: List<String> = emptyList(),
     /** The opened squares of the Jeopardy board, oldest first. */
     @field:Size(max = 100) val boardTurns: List<BoardTurn> = emptyList(),
+    /** The team drawn to choose the first square. The browser draws, and null means it has not been done. */
+    @field:Size(max = 64) val boardStarter: String? = null,
     /** The screen the quiz has come to, so it can go on from there. */
     @field:Min(0) val position: Int = 0,
+    /** The teams that were right on each question on the answer sheets. */
+    @field:Size(max = 2000) val sheetMarks: List<SheetMark> = emptyList(),
+    /** Everyone plays alone, so each of the [teams] is one person. */
+    val solo: Boolean = false,
 )
 
 /**
@@ -44,12 +52,16 @@ enum class Scoring { SHEETS, SHEETS_AT_END, LIVE }
 /** A team, or one person playing alone. */
 data class Team(
     @field:NotBlank @field:Size(max = 64) val id: String,
-    @field:NotBlank @field:Size(max = 30) val name: String,
+    @field:NotBlank @field:Size(max = 40) val name: String,
     /** Points the quizmaster added or took away outside the questions. */
     val adjustment: Int = 0,
+    /** The guests on the team, if the quizmaster has said who they are. */
+    @field:Size(max = 60) val members: List<@NotBlank @Size(max = 40) String> = emptyList(),
 )
 
 data class Point(val teamId: String, val questionId: String, val bonus: Boolean = false)
+
+data class SheetMark(val teamId: String, val category: String, val questionId: String, val bonus: Boolean = false)
 
 data class RoundPoints(val teamId: String, val category: String, val points: Int)
 
@@ -73,8 +85,14 @@ data class Twists(
     /** At most one after each category. A category without one goes on as usual. */
     @field:Size(max = 100) val interludes: List<Interlude> = emptyList(),
     @field:Size(min = 1) val wheelFields: List<WheelField> = WheelField.entries,
-    /** What a team must do for the points on [WheelField.DARE]. The browser has a suggestion if it is empty. */
-    @field:Size(max = 80) val dare: String = "",
+    /**
+     * What a team can be asked to do for the points on [WheelField.DARE]. One is drawn. The browser has suggestions if
+     * it is empty. It used to be a single text called dare.
+     */
+    @field:Size(max = 20)
+    @field:JsonAlias("dare")
+    @field:JsonFormat(with = [JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY])
+    val dares: List<@Size(max = 100) String> = emptyList(),
     /** The last question is a final where each team bets some of its points. */
     val allIn: Boolean = false,
 )
@@ -87,7 +105,10 @@ enum class InterludeKind { WHEEL, BOARD }
 
 enum class WheelField { PLUS_TWO, STEAL_ONE, SWAP, MINUS_ONE, DARE }
 
-/** What came out of the wheel. [changes] are the points each team got or lost, so that it can be undone. */
+/**
+ * What came out of the wheel. [changes] are the points each team got or lost, so that it can be undone. Empty when a dare
+ * failed.
+ */
 data class Spin(val afterCategory: String, val teamId: String, val field: WheelField, val changes: List<PointChange>)
 
 data class PointChange(val teamId: String, val points: Int)

@@ -5579,6 +5579,4749 @@
         ],
         "note": null
       }
+    },
+    {
+      "id": "nb-sport-01",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "football"
+      ],
+      "text": "Hvor mange spillere har et fotballag på banen når kampen starter?",
+      "options": [
+        {
+          "id": "a",
+          "text": "9"
+        },
+        {
+          "id": "b",
+          "text": "11"
+        },
+        {
+          "id": "c",
+          "text": "10"
+        },
+        {
+          "id": "d",
+          "text": "12"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Ti utespillere og en keeper.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Association_football"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-02",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "football"
+      ],
+      "text": "Hvilken farge har kortet dommeren viser når en fotballspiller blir utvist?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Gult"
+        },
+        {
+          "id": "b",
+          "text": "Rødt"
+        },
+        {
+          "id": "c",
+          "text": "Blått"
+        },
+        {
+          "id": "d",
+          "text": "Svart"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Gult kort er en advarsel. To gule kort i samme kamp gir rødt.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Association_football"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-03",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "olympics"
+      ],
+      "text": "Hvor mange ringer er det i det olympiske flagget?",
+      "options": [
+        {
+          "id": "a",
+          "text": "4"
+        },
+        {
+          "id": "b",
+          "text": "5"
+        },
+        {
+          "id": "c",
+          "text": "6"
+        },
+        {
+          "id": "d",
+          "text": "7"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Ringene er blå, gul, svart, grønn og rød. Fem ringer står for fem verdensdeler.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Olympic_symbols"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-04",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "skiing"
+      ],
+      "text": "Hva må en skiskytter gjøre for hver bom på sprinten?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Skyte en gang til"
+        },
+        {
+          "id": "b",
+          "text": "Gå en strafferunde"
+        },
+        {
+          "id": "c",
+          "text": "Starte på nytt"
+        },
+        {
+          "id": "d",
+          "text": "Bære en ekstra sekk"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Strafferunden er 150 meter lang.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Biathlon"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-05",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "cycling"
+      ],
+      "text": "Hvilken farge har ledertrøya i sykkelrittet Tour de France?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Grønn"
+        },
+        {
+          "id": "b",
+          "text": "Gul"
+        },
+        {
+          "id": "c",
+          "text": "Rosa"
+        },
+        {
+          "id": "d",
+          "text": "Hvit"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Den grønne trøya er for sprinterne, og den prikkete er for de beste klatrerne.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Tour_de_France"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-06",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "bowling"
+      ],
+      "text": "Hva kalles det når alle kjeglene i bowling faller på første kast?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Spare"
+        },
+        {
+          "id": "b",
+          "text": "Strike"
+        },
+        {
+          "id": "c",
+          "text": "Split"
+        },
+        {
+          "id": "d",
+          "text": "Bullseye"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "På poengtavla blir en strike merket med en X.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Strike_(bowling)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-07",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "ice hockey"
+      ],
+      "text": "I hvilken idrett kjemper lagene om Stanley Cup?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Basketball"
+        },
+        {
+          "id": "b",
+          "text": "Ishockey"
+        },
+        {
+          "id": "c",
+          "text": "Baseball"
+        },
+        {
+          "id": "d",
+          "text": "Tennis"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Den går til vinneren av sluttspillet i den nordamerikanske ligaen NHL.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Stanley_Cup"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-08",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "tennis"
+      ],
+      "text": "Hvilken Grand Slam-turnering i tennis spilles på gress?",
+      "options": [
+        {
+          "id": "a",
+          "text": "US Open"
+        },
+        {
+          "id": "b",
+          "text": "Wimbledon"
+        },
+        {
+          "id": "c",
+          "text": "Australian Open"
+        },
+        {
+          "id": "d",
+          "text": "French Open"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "French Open går på grus, og de to andre går på hardcourt.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Grand_Slam_(tennis)"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-09",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "athletics",
+        "60s"
+      ],
+      "text": "I hvilken øvelse fant Dick Fosbury opp en helt ny teknikk?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Stavsprang"
+        },
+        {
+          "id": "b",
+          "text": "Høydehopp"
+        },
+        {
+          "id": "c",
+          "text": "Kulestøt"
+        },
+        {
+          "id": "d",
+          "text": "Lengdehopp"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Han hoppet baklengs over lista og vant OL-gull i 1968. Teknikken heter Fosbury-flopp.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Fosbury_flop"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-10",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "martial arts"
+      ],
+      "text": "Hvilket land kommer kampsporten taekwondo fra?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Japan"
+        },
+        {
+          "id": "b",
+          "text": "Korea"
+        },
+        {
+          "id": "c",
+          "text": "Kina"
+        },
+        {
+          "id": "d",
+          "text": "Thailand"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "I 2018 ble taekwondo offisielt nasjonal kampsport i Sør-Korea.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Taekwondo"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-11",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "HARD",
+      "audience": "ADULTS",
+      "tags": [
+        "football",
+        "history"
+      ],
+      "text": "Hvilket land vant det aller første fotball-VM i 1930?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Brasil"
+        },
+        {
+          "id": "b",
+          "text": "Uruguay"
+        },
+        {
+          "id": "c",
+          "text": "Italia"
+        },
+        {
+          "id": "d",
+          "text": "Argentina"
+        }
+      ],
+      "correctOptionId": "b",
+      "number": null,
+      "explanation": "Uruguay var også vertsland, og slo Argentina 4–2 i finalen.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/1930_FIFA_World_Cup"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-12",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "golf"
+      ],
+      "text": "En golfball flyr lenger fordi den har små groper.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Gropene gir mindre luftmotstand og mer løft enn på en helt glatt ball.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Golf_ball"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-13",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "olympics",
+        "history"
+      ],
+      "text": "Tautrekking har vært en egen gren i OL.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Den var med i sommerlekene fra 1900 til 1920.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Tug_of_war"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-14",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "volleyball"
+      ],
+      "text": "Et volleyballag har sju spillere på banen samtidig.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "false",
+      "number": null,
+      "explanation": "I vanlig innendørs volleyball er det seks på hvert lag.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Volleyball"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-15",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "swimming"
+      ],
+      "text": "I vannpolo kan utespillerne hvile seg ved å stå på bunnen.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "false",
+      "number": null,
+      "explanation": "Bassenget er dypt, og spillerne får ikke røre bunnen.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Water_polo"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-16",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "athletics"
+      ],
+      "text": "Nøyaktig hvor mange kilometer er et maratonløp?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 42.195,
+        "unit": "kilometer"
+      },
+      "explanation": "Lengden er den samme som i OL i London i 1908, og ble fast i 1921.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Marathon"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-17",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "skiing",
+        "olympics"
+      ],
+      "text": "Hvor mange OL-medaljer vant Marit Bjørgen i løpet av karrieren?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 15,
+        "unit": "medaljer"
+      },
+      "explanation": "Åtte av dem var gull.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Marit_Bj%C3%B8rgen"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-18",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "basketball"
+      ],
+      "text": "Hvor mange centimeter over gulvet henger ringen på en basketballkurv?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 305,
+        "unit": "centimeter"
+      },
+      "explanation": "Det er ti fot. Den aller første kurven var en ferskenkurv.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Basketball"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-19",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "table tennis"
+      ],
+      "text": "Hvor mange gram veier en bordtennisball?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 2.7,
+        "unit": "gram"
+      },
+      "explanation": "Reglene sier 2,7 gram og 40 millimeter i diameter.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Table_tennis"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-20",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "curling"
+      ],
+      "text": "Hva heter vintersporten der spillerne feier isen med koster foran en stein?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Curling",
+        "accepted": []
+      },
+      "explanation": "Sporten kommer fra Skottland.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Curling"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-21",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "athletics",
+        "olympics"
+      ],
+      "text": "Hvem vant 100 meter for menn i både OL i 2008, 2012 og 2016?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Usain Bolt",
+        "accepted": [
+          "Bolt"
+        ]
+      },
+      "explanation": "Han løp for Jamaica i Beijing, London og Rio.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Usain_Bolt"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-22",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "olympics",
+        "history"
+      ],
+      "text": "I hvilken by ble de første moderne olympiske leker holdt i 1896?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Athen",
+        "accepted": []
+      },
+      "explanation": "Hovedarenaen var Panathinaikos-stadion.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/1896_Summer_Olympics"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-sport-23",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "sport",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "skiing",
+        "olympics",
+        "2000s"
+      ],
+      "text": "Hvilken norsk skiskytter vant fire gull i OL i Salt Lake City i 2002?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Ole Einar Bjørndalen",
+        "accepted": [
+          "Bjørndalen"
+        ]
+      },
+      "explanation": "Han vant alt han kunne: normaldistansen, sprinten, jaktstarten og stafetten.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Ole_Einar_Bj%C3%B8rndalen"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-01",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "europe"
+      ],
+      "text": "Hvilket land har form som en støvel?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Spania"
+        },
+        {
+          "id": "b",
+          "text": "Hellas"
+        },
+        {
+          "id": "c",
+          "text": "Italia"
+        },
+        {
+          "id": "d",
+          "text": "Frankrike"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Støvelen er den lange halvøya som stikker ut i Middelhavet.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Geography_of_Italy"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-02",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "oceans"
+      ],
+      "text": "Hvilket hav ligger mellom Europa og Amerika?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Stillehavet"
+        },
+        {
+          "id": "b",
+          "text": "Indiahavet"
+        },
+        {
+          "id": "c",
+          "text": "Atlanterhavet"
+        },
+        {
+          "id": "d",
+          "text": "Middelhavet"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Atlanterhavet har form omtrent som bokstaven S.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Atlantic_Ocean"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-03",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "africa",
+        "deserts"
+      ],
+      "text": "I hvilken verdensdel ligger ørkenen Sahara?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Asia"
+        },
+        {
+          "id": "b",
+          "text": "Sør-Amerika"
+        },
+        {
+          "id": "c",
+          "text": "Afrika"
+        },
+        {
+          "id": "d",
+          "text": "Australia"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Sahara er den største varme ørkenen i verden.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Sahara"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-04",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "flags"
+      ],
+      "text": "Hvilket land har et rødt lønneblad i flagget?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Sveits"
+        },
+        {
+          "id": "b",
+          "text": "Japan"
+        },
+        {
+          "id": "c",
+          "text": "Canada"
+        },
+        {
+          "id": "d",
+          "text": "USA"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Flagget ble tatt i bruk i 1965.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Flag_of_Canada"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-05",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "rivers",
+        "europe"
+      ],
+      "text": "Hva heter elva som renner gjennom London?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Seinen"
+        },
+        {
+          "id": "b",
+          "text": "Donau"
+        },
+        {
+          "id": "c",
+          "text": "Themsen"
+        },
+        {
+          "id": "d",
+          "text": "Rhinen"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Themsen er 346 kilometer lang.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/River_Thames"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-06",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "capitals"
+      ],
+      "text": "Hva er hovedstaden i Australia?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Sydney"
+        },
+        {
+          "id": "b",
+          "text": "Melbourne"
+        },
+        {
+          "id": "c",
+          "text": "Canberra"
+        },
+        {
+          "id": "d",
+          "text": "Perth"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Den ble bygget som et kompromiss mellom Sydney og Melbourne.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Canberra"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-07",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "cities"
+      ],
+      "text": "Hvilken storby ligger i både Europa og Asia?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Moskva"
+        },
+        {
+          "id": "b",
+          "text": "Kairo"
+        },
+        {
+          "id": "c",
+          "text": "Istanbul"
+        },
+        {
+          "id": "d",
+          "text": "Dubai"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Stredet Bosporos deler byen i to.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Istanbul"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-08",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "mountains",
+        "africa"
+      ],
+      "text": "Hva heter det høyeste fjellet i Afrika?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mount Kenya"
+        },
+        {
+          "id": "b",
+          "text": "Table Mountain"
+        },
+        {
+          "id": "c",
+          "text": "Kilimanjaro"
+        },
+        {
+          "id": "d",
+          "text": "Aconcagua"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Det ligger i Tanzania og er 5895 meter høyt.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Mount_Kilimanjaro"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-09",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "flags",
+        "asia"
+      ],
+      "text": "Hvilket land har det eneste nasjonalflagget som ikke er firkantet?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bhutan"
+        },
+        {
+          "id": "b",
+          "text": "Sri Lanka"
+        },
+        {
+          "id": "c",
+          "text": "Nepal"
+        },
+        {
+          "id": "d",
+          "text": "Mongolia"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Flagget til Nepal ser ut som to vimpler over hverandre.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Flag_of_Nepal"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-10",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "lakes"
+      ],
+      "text": "Hva heter den dypeste innsjøen i verden?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Victoriasjøen"
+        },
+        {
+          "id": "b",
+          "text": "Lake Superior"
+        },
+        {
+          "id": "c",
+          "text": "Bajkalsjøen"
+        },
+        {
+          "id": "d",
+          "text": "Genfersjøen"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Den ligger i Russland og er 1642 meter dyp på det dypeste.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Lake_Baikal"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-11",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "HARD",
+      "audience": "ADULTS",
+      "tags": [
+        "africa"
+      ],
+      "text": "Hvilket land ligger helt omringet av Sør-Afrika?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Botswana"
+        },
+        {
+          "id": "b",
+          "text": "Namibia"
+        },
+        {
+          "id": "c",
+          "text": "Lesotho"
+        },
+        {
+          "id": "d",
+          "text": "Zimbabwe"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Lesotho er et av tre land i verden som ligger inne i et eneste annet land.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Lesotho"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-12",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "HARD",
+      "audience": "ADULTS",
+      "tags": [
+        "usa"
+      ],
+      "text": "Hvilken amerikansk delstat grenser til bare én annen delstat?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Florida"
+        },
+        {
+          "id": "b",
+          "text": "Washington"
+        },
+        {
+          "id": "c",
+          "text": "Maine"
+        },
+        {
+          "id": "d",
+          "text": "Michigan"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Den eneste naboen er New Hampshire.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Maine"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-13",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "europe"
+      ],
+      "text": "Vatikanstaten er det minste landet i verden.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Den er bare 0,49 kvadratkilometer stor og ligger midt i Roma.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Vatican_City"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-14",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "continents"
+      ],
+      "text": "Afrika er den største verdensdelen.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "false",
+      "number": null,
+      "explanation": "Asia er størst, med omtrent 30 prosent av landjorda.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Asia"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-15",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "europe",
+        "trains"
+      ],
+      "text": "Det finnes ingen jernbane på Island.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Det har bare vært to små smalsporede baner der, og de er borte nå.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Rail_transport_in_Iceland"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-16",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "capitals"
+      ],
+      "text": "Toronto er hovedstaden i Canada.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "false",
+      "number": null,
+      "explanation": "Hovedstaden er Ottawa.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Ottawa"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-17",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "mountains"
+      ],
+      "text": "Hvor mange meter høyt er Mount Everest?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 8849,
+        "unit": "meter"
+      },
+      "explanation": "Kina og Nepal ble i 2020 enige om 8848,86 meter.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Mount_Everest"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-18",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "europe"
+      ],
+      "text": "Hvor mange land grenser Tyskland til på land?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 9,
+        "unit": "land"
+      },
+      "explanation": "Danmark, Polen, Tsjekkia, Østerrike, Sveits, Frankrike, Luxembourg, Belgia og Nederland.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Geography_of_Germany"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-19",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "time zones"
+      ],
+      "text": "Hvor mange tidssoner er det i Russland?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 11,
+        "unit": "tidssoner"
+      },
+      "explanation": "Når det er morgen lengst vest, er det kveld lengst øst.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Time_in_Russia"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-20",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "history",
+        "asia"
+      ],
+      "text": "Hvor mange kilometer lang er Den kinesiske mur, når alle delene fra alle tider er regnet med?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 21196,
+        "unit": "kilometer"
+      },
+      "explanation": "Det kom fram i en kinesisk måling fra 2012.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Great_Wall_of_China"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-21",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "capitals",
+        "europe"
+      ],
+      "text": "Hva heter hovedstaden i Danmark?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "København",
+        "accepted": []
+      },
+      "explanation": "Der sitter også statuen av Den lille havfrue.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Copenhagen"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-22",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "cities"
+      ],
+      "text": "I hvilket land ligger byene São Paulo og Rio de Janeiro?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Brasil",
+        "accepted": []
+      },
+      "explanation": "Hovedstaden heter Brasília, og språket er portugisisk.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Brazil"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-23",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "capitals",
+        "europe"
+      ],
+      "text": "Hvilken hovedstad i et selvstendig land ligger lengst nord i verden?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Reykjavik",
+        "accepted": [
+          "Reykjavík"
+        ]
+      },
+      "explanation": "Den ligger på Island, og navnet kommer av ordene for røyk og bukt.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Reykjav%C3%ADk"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-geography-24",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "geography",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "oceans"
+      ],
+      "text": "Hva heter stredet mellom Spania og Marokko?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Gibraltarstredet",
+        "accepted": [
+          "Gibraltar"
+        ]
+      },
+      "explanation": "Det er bare 14 kilometer bredt på det smaleste.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Strait_of_Gibraltar"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-01",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "egypt"
+      ],
+      "text": "Hva bygde de gamle egypterne som graver til faraoene?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Slott"
+        },
+        {
+          "id": "b",
+          "text": "Kirker"
+        },
+        {
+          "id": "c",
+          "text": "Pyramider"
+        },
+        {
+          "id": "d",
+          "text": "Fyrtårn"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "De fleste pyramidene ble bygget som graver.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Egyptian_pyramids"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-02",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "rome"
+      ],
+      "text": "Hva heter den store arenaen i Roma der gladiatorene kjempet?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Akropolis"
+        },
+        {
+          "id": "b",
+          "text": "Pantheon"
+        },
+        {
+          "id": "c",
+          "text": "Colosseum"
+        },
+        {
+          "id": "d",
+          "text": "Triumfbuen"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Forskere tror det var plass til minst 50 000 tilskuere.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Colosseum"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-03",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "vikings"
+      ],
+      "text": "Hva heter tegnene som vikingene skrev med?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Hieroglyfer"
+        },
+        {
+          "id": "b",
+          "text": "Noter"
+        },
+        {
+          "id": "c",
+          "text": "Runer"
+        },
+        {
+          "id": "d",
+          "text": "Morsetegn"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Alfabetet deres hadde bare 16 tegn.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Runes"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-04",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "usa"
+      ],
+      "text": "Hvilket land ga Frihetsgudinnen til USA?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Storbritannia"
+        },
+        {
+          "id": "b",
+          "text": "Italia"
+        },
+        {
+          "id": "c",
+          "text": "Frankrike"
+        },
+        {
+          "id": "d",
+          "text": "Spania"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Gustave Eiffel, som også står bak Eiffeltårnet, laget metallskjelettet inni.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Statue_of_Liberty"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-05",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "rome",
+        "volcanoes"
+      ],
+      "text": "Hvilken by ble begravd da vulkanen Vesuv fikk utbrudd i år 79?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Troja"
+        },
+        {
+          "id": "b",
+          "text": "Roma"
+        },
+        {
+          "id": "c",
+          "text": "Pompeii"
+        },
+        {
+          "id": "d",
+          "text": "Kartago"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Byen lå under fire til seks meter med aske og pimpstein.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Pompeii"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-06",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "middle ages"
+      ],
+      "text": "Hva het den unge franske kvinnen som ledet soldater mot engelskmennene, og ble brent på bålet i 1431?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Marie Antoinette"
+        },
+        {
+          "id": "b",
+          "text": "Marie Curie"
+        },
+        {
+          "id": "c",
+          "text": "Jeanne d’Arc"
+        },
+        {
+          "id": "d",
+          "text": "Katarina den store"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Hun var omtrent 19 år da hun døde.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Joan_of_Arc"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-07",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "war",
+        "40s"
+      ],
+      "text": "Hvem var statsminister i Storbritannia da krigen i Europa tok slutt i mai 1945?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Neville Chamberlain"
+        },
+        {
+          "id": "b",
+          "text": "Margaret Thatcher"
+        },
+        {
+          "id": "c",
+          "text": "Winston Churchill"
+        },
+        {
+          "id": "d",
+          "text": "Tony Blair"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Han feiret 8. mai sammen med kongefamilien på slottsbalkongen.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Victory_in_Europe_Day"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-08",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "middle ages",
+        "medicine"
+      ],
+      "text": "Hvilken sykdom var svartedauden?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Kopper"
+        },
+        {
+          "id": "b",
+          "text": "Kolera"
+        },
+        {
+          "id": "c",
+          "text": "Pest"
+        },
+        {
+          "id": "d",
+          "text": "Malaria"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Den kom til Norge med et skip i 1349.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Black_Death"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-09",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "HARD",
+      "audience": "ADULTS",
+      "tags": [
+        "middle ages"
+      ],
+      "text": "Hvem vant slaget ved Hastings i 1066?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Harald Hardråde"
+        },
+        {
+          "id": "b",
+          "text": "Rikard Løvehjerte"
+        },
+        {
+          "id": "c",
+          "text": "Vilhelm Erobreren"
+        },
+        {
+          "id": "d",
+          "text": "Knut den store"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Den engelske kongen Harald Godwinson falt i slaget.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Battle_of_Hastings"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-10",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "HARD",
+      "audience": "ADULTS",
+      "tags": [
+        "exploration"
+      ],
+      "text": "Hvem fullførte den første seilasen rundt jorda, etter at Magellan ble drept underveis?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vasco da Gama"
+        },
+        {
+          "id": "b",
+          "text": "James Cook"
+        },
+        {
+          "id": "c",
+          "text": "Juan Sebastián Elcano"
+        },
+        {
+          "id": "d",
+          "text": "Francis Drake"
+        }
+      ],
+      "correctOptionId": "c",
+      "number": null,
+      "explanation": "Magellan døde i kamp på Filippinene i 1521.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Magellan_expedition"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-11",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "vikings"
+      ],
+      "text": "Vikingene brukte hjelmer med horn når de kjempet.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "false",
+      "number": null,
+      "explanation": "Ingen vikinghjelmer med horn er funnet. Ideen ble kjent på 1800-tallet, blant annet gjennom operaer.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Horned_helmet"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-12",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "middle ages",
+        "war"
+      ],
+      "text": "Hundreårskrigen varte i nøyaktig hundre år.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "false",
+      "number": null,
+      "explanation": "Den varte i 116 år, fra 1337 til 1453, men med mange pauser.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Hundred_Years%27_War"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-13",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "politics"
+      ],
+      "text": "Norske kvinner fikk stemmerett ved stortingsvalg på lik linje med menn i 1913.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Norge var et av de første landene i verden.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Women%27s_suffrage"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-14",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "france"
+      ],
+      "text": "Napoleon ble født på en øy i Middelhavet.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Han ble født i Ajaccio på Korsika i 1769.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Napoleon"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-15",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "exploration"
+      ],
+      "text": "Hvilket år kom Christofer Columbus fram til Amerika for første gang?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1492,
+        "unit": ""
+      },
+      "explanation": "Han gikk i land på en øy i Bahamas 12. oktober.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Christopher_Columbus"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-16",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "norway"
+      ],
+      "text": "Hvilket år ble unionen mellom Norge og Sverige oppløst?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1905,
+        "unit": ""
+      },
+      "explanation": "Samme år ble prins Carl av Danmark valgt til konge, og tok navnet Haakon 7.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Dissolution_of_the_union_between_Norway_and_Sweden"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-17",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "france"
+      ],
+      "text": "Hvilket år begynte den franske revolusjonen?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1789,
+        "unit": ""
+      },
+      "explanation": "Bastillen ble stormet 14. juli samme år.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/French_Revolution"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-18",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "royals"
+      ],
+      "text": "Hvor mange hele år var Victoria dronning av Storbritannia?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 63,
+        "unit": "år"
+      },
+      "explanation": "Hun regjerte fra 1837 til 1901.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Queen_Victoria"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-19",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "80s"
+      ],
+      "text": "I hvilken by falt en kjent mur i november 1989?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Berlin",
+        "accepted": []
+      },
+      "explanation": "Muren hadde stått siden 1961.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Berlin_Wall"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-20",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "egypt",
+        "rome"
+      ],
+      "text": "Hvilken egyptisk dronning var kjæreste med både Julius Cæsar og Marcus Antonius?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Kleopatra",
+        "accepted": [
+          "Cleopatra"
+        ]
+      },
+      "explanation": "Hun fikk en sønn med Cæsar og tre barn med Antonius.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Cleopatra"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-21",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "usa",
+        "politics"
+      ],
+      "text": "Hvem var den første presidenten i USA?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "George Washington",
+        "accepted": [
+          "Washington"
+        ]
+      },
+      "explanation": "Han var president fra 1789 til 1797.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/George_Washington"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-22",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "norway",
+        "vikings"
+      ],
+      "text": "Hvilken norsk konge falt i slaget på Stiklestad i 1030?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Olav Haraldsson",
+        "accepted": [
+          "Olav den hellige",
+          "Olav Digre",
+          "Olav 2."
+        ]
+      },
+      "explanation": "Etterpå ble han kjent som Olav den hellige.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Battle_of_Stiklestad"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-history-23",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "history",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "russia",
+        "royals"
+      ],
+      "text": "Hva het den siste tsaren i Russland?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Nikolai 2.",
+        "accepted": [
+          "Nikolai",
+          "Nikolaj 2.",
+          "Nikolai Romanov"
+        ]
+      },
+      "explanation": "Han måtte gå av under revolusjonen i 1917.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Nicholas_II"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-01",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [],
+      "text": "Hva lages pommes frites av?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Poteter"
+        },
+        {
+          "id": "b",
+          "text": "Gulrøtter"
+        },
+        {
+          "id": "c",
+          "text": "Mais"
+        },
+        {
+          "id": "d",
+          "text": "Ris"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Potetene skjæres i strimler og stekes i olje.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/French_fries"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-02",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "japan"
+      ],
+      "text": "Hvilket land kommer sushi fra?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Japan"
+        },
+        {
+          "id": "b",
+          "text": "Italia"
+        },
+        {
+          "id": "c",
+          "text": "Mexico"
+        },
+        {
+          "id": "d",
+          "text": "India"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Det viktigste i sushi er egentlig risen, som er smakt til med eddik.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Sushi"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-03",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "norwegian food"
+      ],
+      "text": "Hva er smalahove laget av?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Et sauehode"
+        },
+        {
+          "id": "b",
+          "text": "En hel torsk"
+        },
+        {
+          "id": "c",
+          "text": "En kålrot"
+        },
+        {
+          "id": "d",
+          "text": "Et reinsdyrhjerte"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Hodet blir saltet og tørket, og kokt i omtrent tre timer.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Smalahove"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-04",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "mexico"
+      ],
+      "text": "Hvilken frukt er det mest av i guacamole?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Avokado"
+        },
+        {
+          "id": "b",
+          "text": "Lime"
+        },
+        {
+          "id": "c",
+          "text": "Agurk"
+        },
+        {
+          "id": "d",
+          "text": "Kiwi"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Navnet kommer fra aztekernes språk og betyr avokadosaus.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Guacamole"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-05",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "middle east"
+      ],
+      "text": "Hva er hovedingrediensen i hummus?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Kikerter"
+        },
+        {
+          "id": "b",
+          "text": "Linser"
+        },
+        {
+          "id": "c",
+          "text": "Aubergine"
+        },
+        {
+          "id": "d",
+          "text": "Mandler"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Hummus er rett og slett det arabiske ordet for kikerter.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Hummus"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-06",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "spices",
+        "plants"
+      ],
+      "text": "Hvilket krydder kommer fra en krokus?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Safran"
+        },
+        {
+          "id": "b",
+          "text": "Kanel"
+        },
+        {
+          "id": "c",
+          "text": "Karri"
+        },
+        {
+          "id": "d",
+          "text": "Kardemomme"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Et kilo av den beste safranen kan koste over 5000 dollar.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Saffron"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-07",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "asia"
+      ],
+      "text": "Hva lages tofu av?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Soyabønner"
+        },
+        {
+          "id": "b",
+          "text": "Ris"
+        },
+        {
+          "id": "c",
+          "text": "Kokosnøtt"
+        },
+        {
+          "id": "d",
+          "text": "Hvetemel"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Soyamelk stivner og presses til blokker, nesten som når man lager ost.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Tofu"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-08",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "cheese"
+      ],
+      "text": "Hvilket land kommer osten halloumi fra?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Kypros"
+        },
+        {
+          "id": "b",
+          "text": "Tyrkia"
+        },
+        {
+          "id": "c",
+          "text": "Hellas"
+        },
+        {
+          "id": "d",
+          "text": "Libanon"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "I EU er navnet beskyttet, så bare ost derfra kan hete halloumi.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Halloumi"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-09",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "HARD",
+      "audience": "ADULTS",
+      "tags": [
+        "drinks",
+        "plants"
+      ],
+      "text": "Hvilken plante lages tequila av?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Blå agave"
+        },
+        {
+          "id": "b",
+          "text": "Sukkerrør"
+        },
+        {
+          "id": "c",
+          "text": "Aloe vera"
+        },
+        {
+          "id": "d",
+          "text": "Mais"
+        }
+      ],
+      "correctOptionId": "a",
+      "number": null,
+      "explanation": "Drikken har navn etter byen Tequila i Mexico.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Tequila"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-10",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "fruit"
+      ],
+      "text": "Rosiner er tørkede druer.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "De kan spises som de er, eller brukes i baking og matlaging.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Raisin"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-11",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "plants"
+      ],
+      "text": "Peanøtter vokser under bakken.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "De er i slekt med erter og bønner, og er ikke ekte nøtter.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Peanut"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-12",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "fruit",
+        "plants"
+      ],
+      "text": "Bananer vokser på trær.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "false",
+      "number": null,
+      "explanation": "Bananplanten er en kjempestor urt. Det som ser ut som en stamme, er lagt sammen av blader.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Banana"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-13",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "chocolate"
+      ],
+      "text": "Det er kakaosmør i hvit sjokolade.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Den mangler kakaopulveret, og derfor er den ikke brun.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/White_chocolate"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-14",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "vegetables"
+      ],
+      "text": "Hvor mange prosent av en agurk er vann?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 95,
+        "unit": "prosent"
+      },
+      "explanation": "Resten er blant annet litt karbohydrater og fiber.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Cucumber"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-15",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "norwegian food",
+        "chocolate"
+      ],
+      "text": "Hvilket år kom Kvikk Lunsj i butikkene?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1937,
+        "unit": ""
+      },
+      "explanation": "Det var Freia som lanserte tursjokoladen.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Kvikk_Lunsj"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-16",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "norwegian food",
+        "80s"
+      ],
+      "text": "Hvilket år kom Pizza Grandiosa på markedet?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1980,
+        "unit": ""
+      },
+      "explanation": "Den lages på Stranda på Sunnmøre.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Grandiosa"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-17",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "drinks",
+        "history"
+      ],
+      "text": "Hvilket år ble Coca-Cola solgt for første gang?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 1886,
+        "unit": ""
+      },
+      "explanation": "Det var på et apotek i Atlanta.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Coca-Cola"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-18",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "animals"
+      ],
+      "text": "Hva lager biene av nektar fra blomster?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Honning",
+        "accepted": []
+      },
+      "explanation": "Biene tørker nektaren til den blir tykk, og lukker den inne med voks.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Honey"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-19",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "vegetables"
+      ],
+      "text": "Hvilken grønnsak får mange til å gråte når de skjærer den?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Løk",
+        "accepted": [
+          "Kepaløk"
+        ]
+      },
+      "explanation": "Når løken blir skåret, slipper den ut en gass som svir i øynene.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Onion"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-20",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "cheese"
+      ],
+      "text": "Hvilket land kommer fetaost fra?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Hellas",
+        "accepted": []
+      },
+      "explanation": "Ekte feta lages av sauemelk, eller sauemelk med litt geitemelk.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Feta"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-21",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "norwegian food"
+      ],
+      "text": "Hvilken matrett er Norges nasjonalrett?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Fårikål",
+        "accepted": []
+      },
+      "explanation": "Lytterne til Nitimen kåret den på 1970-tallet, og den ble bekreftet i 2014.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/F%C3%A5rik%C3%A5l"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-22",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "japan",
+        "spices"
+      ],
+      "text": "Hva heter den sterke, grønne pastaen som man får til rå fisk på japanske restauranter?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Wasabi",
+        "accepted": []
+      },
+      "explanation": "Ofte er det egentlig pepperrot og sennep som er farget grønn.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Sushi"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-food-23",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "food",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "spices",
+        "plants"
+      ],
+      "text": "Hvilken smak til kaker og is kommer fra fruktene til en orkidé?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Vanilje",
+        "accepted": []
+      },
+      "explanation": "De lange, tynne fruktene kalles vaniljestenger.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Vanilla"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-01",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [],
+      "text": "Hva kalles ungen til en sau?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Kje"
+        },
+        {
+          "id": "b",
+          "text": "Føll"
+        },
+        {
+          "id": "c",
+          "text": "Kalv"
+        },
+        {
+          "id": "d",
+          "text": "Lam"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Sauen er mora, og væren er faren.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Sheep"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-02",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "africa"
+      ],
+      "text": "Hvilket dyr er det høyeste i verden?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Elefanten"
+        },
+        {
+          "id": "b",
+          "text": "Kamelen"
+        },
+        {
+          "id": "c",
+          "text": "Strutsen"
+        },
+        {
+          "id": "d",
+          "text": "Sjiraffen"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "En voksen sjiraff kan bli over fem meter høy.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Giraffe"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-03",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [],
+      "text": "Hva spiser en kjempepanda nesten hele tida?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Fisk"
+        },
+        {
+          "id": "b",
+          "text": "Bær"
+        },
+        {
+          "id": "c",
+          "text": "Honning"
+        },
+        {
+          "id": "d",
+          "text": "Bambus"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Omtrent 99 prosent av maten er bambus, selv om pandaen er en bjørn.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Giant_panda"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-04",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [],
+      "text": "Hvilket pattedyr kan virkelig fly?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Flygeekornet"
+        },
+        {
+          "id": "b",
+          "text": "Pingvinen"
+        },
+        {
+          "id": "c",
+          "text": "Sommerfuglen"
+        },
+        {
+          "id": "d",
+          "text": "Flaggermusa"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Flygeekorn kan bare sveve fra tre til tre.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Bat"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-05",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "oceans"
+      ],
+      "text": "Hvilken dyrefamilie hører spekkhoggeren til?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Haier"
+        },
+        {
+          "id": "b",
+          "text": "Seler"
+        },
+        {
+          "id": "c",
+          "text": "Hvalrosser"
+        },
+        {
+          "id": "d",
+          "text": "Delfiner"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Den er den største av alle delfinene.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Orca"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-06",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "oceans"
+      ],
+      "text": "Hvor mange hjerter har en blekksprut med åtte armer?",
+      "options": [
+        {
+          "id": "a",
+          "text": "1"
+        },
+        {
+          "id": "b",
+          "text": "2"
+        },
+        {
+          "id": "c",
+          "text": "8"
+        },
+        {
+          "id": "d",
+          "text": "3"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "To pumper blod til gjellene, og ett til resten av kroppen. Blodet er blått.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Octopus"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-07",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "arctic"
+      ],
+      "text": "Hvilken farge har huden til isbjørnen under pelsen?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Hvit"
+        },
+        {
+          "id": "b",
+          "text": "Rosa"
+        },
+        {
+          "id": "c",
+          "text": "Brun"
+        },
+        {
+          "id": "d",
+          "text": "Svart"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Den mørke huden tar godt opp varme.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Polar_bear"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-08",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "australia"
+      ],
+      "text": "Hvilket av disse pattedyrene legger egg?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Pinnsvinet"
+        },
+        {
+          "id": "b",
+          "text": "Kenguruen"
+        },
+        {
+          "id": "c",
+          "text": "Oteren"
+        },
+        {
+          "id": "d",
+          "text": "Nebbdyret"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Det lever i Australia og har nebb som en and.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Platypus"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-09",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "nature",
+        "plants"
+      ],
+      "text": "Hvilket nåletre mister alle nålene om høsten?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Furu"
+        },
+        {
+          "id": "b",
+          "text": "Gran"
+        },
+        {
+          "id": "c",
+          "text": "Einer"
+        },
+        {
+          "id": "d",
+          "text": "Lerk"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Neste vår får lerka nye nåler.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Larch"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-10",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "HARD",
+      "audience": "ADULTS",
+      "tags": [
+        "birds"
+      ],
+      "text": "Hvilken fugl har det største vingespennet av alle som lever i dag?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Havørna"
+        },
+        {
+          "id": "b",
+          "text": "Kondoren"
+        },
+        {
+          "id": "c",
+          "text": "Pelikanen"
+        },
+        {
+          "id": "d",
+          "text": "Vandrealbatrossen"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Vingene kan måle over tre meter fra spiss til spiss.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Wandering_albatross"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-11",
+      "type": "MULTIPLE_CHOICE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "HARD",
+      "audience": "ADULTS",
+      "tags": [
+        "reptiles"
+      ],
+      "text": "Hva heter den største øgla som lever i dag?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Grønn iguan"
+        },
+        {
+          "id": "b",
+          "text": "Gilaøgla"
+        },
+        {
+          "id": "c",
+          "text": "Kameleonen"
+        },
+        {
+          "id": "d",
+          "text": "Komodovaranen"
+        }
+      ],
+      "correctOptionId": "d",
+      "number": null,
+      "explanation": "Den kan bli tre meter lang og lever på noen få øyer i Indonesia.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Komodo_dragon"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-12",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "insects"
+      ],
+      "text": "Edderkopper er insekter.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "false",
+      "number": null,
+      "explanation": "De er edderkoppdyr. Insekter har seks bein, og edderkopper har flere.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Spider"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-13",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "norway"
+      ],
+      "text": "Elgoksen mister geviret hver vinter, og får et nytt året etter.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Det gamle faller av mellom desember og mars, og det nye er ferdig i august.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://snl.no/elg"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-14",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "fish"
+      ],
+      "text": "En gullfisk husker bare i tre sekunder.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "false",
+      "number": null,
+      "explanation": "Forsøk viser at den kan huske i flere måneder.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Goldfish"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-15",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "deserts"
+      ],
+      "text": "Kameler har vann i puklene.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "false",
+      "number": null,
+      "explanation": "Puklene er fulle av fett, som kamelen lever av når det er lite mat.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Camel"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-16",
+      "type": "TRUE_FALSE",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "nature",
+        "plants"
+      ],
+      "text": "Bambus er en slags gress.",
+      "options": [
+        {
+          "id": "true",
+          "text": "Sant"
+        },
+        {
+          "id": "false",
+          "text": "Usant"
+        }
+      ],
+      "correctOptionId": "true",
+      "number": null,
+      "explanation": "Noen arter kan vokse over 90 centimeter på ett døgn.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Bamboo"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-17",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "africa"
+      ],
+      "text": "Hvor mange nakkevirvler har en sjiraff?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 7,
+        "unit": "nakkevirvler"
+      },
+      "explanation": "Sju, akkurat som mennesker og nesten alle andre pattedyr. De er bare mye lengre.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Cervical_vertebrae"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-18",
+      "type": "CLOSEST_NUMBER",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "pets"
+      ],
+      "text": "Hvor mange tenner har en voksen hund?",
+      "options": [],
+      "correctOptionId": null,
+      "number": {
+        "value": 42,
+        "unit": "tenner"
+      },
+      "explanation": "En valp har bare 28.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Dentition"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-19",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "EASY",
+      "audience": "KIDS",
+      "tags": [
+        "norway"
+      ],
+      "text": "Hva heter det største ville pattedyret på land i Norge?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Elg",
+        "accepted": [
+          "Elgen"
+        ]
+      },
+      "explanation": "Mange kaller den skogens konge.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://snl.no/elg"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-20",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "EASY",
+      "audience": "FAMILY",
+      "tags": [
+        "africa"
+      ],
+      "text": "Hvilket dyr løper fortest av alle på land?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Gepard",
+        "accepted": [
+          "Geparden"
+        ]
+      },
+      "explanation": "Den er et kattedyr, og klarer toppfarten bare i korte spurter.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/Cheetah"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-21",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "MEDIUM",
+      "audience": "FAMILY",
+      "tags": [
+        "birds",
+        "norway"
+      ],
+      "text": "Hvilken fugl er Norges nasjonalfugl?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Fossekall",
+        "accepted": [
+          "Fossekallen"
+        ]
+      },
+      "explanation": "Den dykker etter mat i elver og bekker.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://en.wikipedia.org/wiki/White-throated_dipper"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "nb-animals-22",
+      "type": "WRITTEN",
+      "language": "nb",
+      "translationOf": null,
+      "category": "animals",
+      "difficulty": "HARD",
+      "audience": "FAMILY",
+      "tags": [
+        "birds"
+      ],
+      "text": "Hva kalles en hann blant endene?",
+      "options": [],
+      "correctOptionId": null,
+      "number": null,
+      "written": {
+        "text": "Andrik",
+        "accepted": [
+          "Andrikk"
+        ]
+      },
+      "explanation": "Stokkandhannen kjennes på det grønne hodet.",
+      "music": null,
+      "validUntil": null,
+      "source": "BUNDLED",
+      "createdAt": "2026-12-28T00:00:00Z",
+      "personal": false,
+      "audit": {
+        "status": "VERIFIED",
+        "checkedAt": "2026-12-28T00:00:00Z",
+        "sources": [
+          "https://ordbokene.no/eng/bm/1721"
+        ],
+        "note": null
+      }
     }
   ]
 }

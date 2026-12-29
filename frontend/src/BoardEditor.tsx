@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { api, type Quiz } from './api'
+import { ALLOWED_OBSTACLES, api, type AllowedObstacle, type Board, type Obstacle, type Quiz } from './api'
 import { Choice, MultiChoice } from './Choice'
 import { Summary } from './Editor'
 import { kindOf } from './kind'
 import { Listen } from './Listen'
 import { Songs } from './Songs'
-import { AiStatus, Progress, Replaced, Status, useReplaced } from './Status'
-import { categoryName, useTexts } from './texts'
+import { AiStatus, ProblemText, Progress, Replaced, Status, useReplaced } from './Status'
+import { categoryFrom, categoryName, useTexts } from './texts'
 import { useTask, type TaskStatus } from './useTask'
 
 const POLL_MS = 2000
@@ -52,6 +52,12 @@ export function BoardEditor({ id }: { id: string }) {
     }, at)
   const squares = board?.columns.flatMap((c) => c.squares) ?? []
   const missing = squares.filter((s) => !s.question).length
+  const alike = squares.flatMap((s) => (s.resembles && s.question ? [s.question.question.id] : []))
+  const swapAlike = async () => {
+    let latest = quiz
+    for (const questionId of alike) latest = await api.swapOnBoard(id, questionId)
+    return latest
+  }
   const songs = squares.flatMap((s) => (s.question?.question.music ? [s.question] : []))
 
   return (
@@ -80,21 +86,44 @@ export function BoardEditor({ id }: { id: string }) {
             have={squares.length - missing}
             want={squares.length}
           />
+          <div className="board-turns">
+            <Choice
+              label={t.board.turns}
+              value={board.winnerChooses ? 'WINNER' : 'TURNS'}
+              options={(['TURNS', 'WINNER'] as const).map((value) => ({ value, text: t.board.turnOption[value] }))}
+              onChange={(value) => change('turns', () => api.setBoardTurns(id, value === 'WINNER'))}
+            />
+            <p className="soft board-help">{t.board.turnHelp[board.winnerChooses ? 'WINNER' : 'TURNS']}</p>
+            <Status {...statusAt('turns')} />
+          </div>
           {!filling && missing > 0 && (
             <div className="notice">
-              {quiz.fillingBoard?.problem && <p className="error" role="alert">{t.problem[quiz.fillingBoard.problem]}</p>}
-              <p>{t.board.missing(missing)}</p>
+              {quiz.fillingBoard?.problem && <ProblemText problem={quiz.fillingBoard.problem} />}
+              <p>{t.board.missing(missing)}{quiz.fillingBoard?.problem && ` ${t.board.withoutAi}`}</p>
               <div className="row">
                 <button disabled={locked} onClick={() => change('fill', () => api.fillBoardWithAi(id), t.working)}>{t.fillWithAi}</button>
+                <button disabled={locked} onClick={() => change('fill', () => api.fillBoardFromStore(id), t.working)}>{t.fillFromStore}</button>
               </div>
               <Status {...statusAt('fill')} />
             </div>
           )}
+          {!filling && (missing > 0 || board.held.length > 0) && (
+            <Held key={board.allowed.join()} board={board} disabled={locked || swapping} status={statusAt('held')} onAllow={(obstacles) => change('held', () => api.allowOnBoard(id, obstacles), t.working)} />
+          )}
+          {!filling && alike.length > 0 && (
+            <div className="notice">
+              <p>{t.board.alike(alike.length)}</p>
+              <div className="row">
+                <button disabled={locked || swapping} onClick={() => change('alike', swapAlike, t.swapping)}>{t.board.swapAlike(alike.length)}</button>
+              </div>
+            </div>
+          )}
+          <Status {...statusAt('alike')} />
           {board.columns.map(({ category, squares }) => (
             <section key={category} className="board-column">
               <h2>{categoryName(t, category)}</h2>
               <ol className="questions">
-                {squares.map(({ question: item, bet }, row) => (
+                {squares.map(({ question: item, bet, resembles }, row) => (
                   <li key={item?.question.id ?? row}>
                     <div className={`position kind-${item ? kindOf(item.question) : 'closest'}`} title={t.board.worth(row + 1)}>{row + 1}</div>
                     {item ? (
@@ -104,7 +133,7 @@ export function BoardEditor({ id }: { id: string }) {
                           <Listen question={item.question} player={item.player} spotifyTrackId={item.spotifyTrackId} clipSeconds={quiz.brief.clipSeconds} />
                           <label className="pill" title={t.board.betSquareHelp}>
                             <input type="checkbox" checked={bet} disabled={isLocked(item.question.id)} onChange={() => change(item.question.id, () => api.setBet(id, item.question.id, !bet))} />
-                            {t.board.betSquare}
+                            {bet ? t.board.betSquare : t.board.makeBetSquare}
                           </label>
                           <button disabled={isLocked(item.question.id)} onClick={() => change(`swap-${item.question.id}`, () => api.swapOnBoard(id, item.question.id), t.swapping)}>{t.swap}</button>
                           <button
@@ -117,8 +146,10 @@ export function BoardEditor({ id }: { id: string }) {
                           </button>
                         </div>
                         <div className="question-status">
+                          {resembles && <p className="heard">{t.board.resembles(resembles)}</p>}
                           {!quiz.swapping[item.question.id]?.running && <Replaced old={replaced[item.question.id]} />}
                           <AiStatus job={quiz.swapping[item.question.id]} text={t.swapping} />
+                          {quiz.swapping[item.question.id]?.problem && <p>{t.board.swapWithoutAi}</p>}
                           <Status {...statusAt(`swap-${item.question.id}`)} done={false} />
                           <Status {...statusAt(item.question.id)} />
                         </div>
@@ -145,6 +176,46 @@ export function BoardEditor({ id }: { id: string }) {
   )
 }
 
+/** What is stored about the categories that lack questions, why it is not used, and what may be used anyway. */
+function Held({ board, disabled, status, onAllow }: { board: Board; disabled: boolean; status: TaskStatus; onAllow: (obstacles: Obstacle[]) => void }) {
+  const t = useTexts()
+  const [allowed, setAllowed] = useState<AllowedObstacle[]>(ALLOWED_OBSTACLES.filter((o) => board.allowed.includes(o)))
+  const lacking = board.columns.filter(({ category, squares }) => squares.some((s) => !s.question) || board.held.some((h) => h.category === category))
+  const count = (held: Board['held']) => held.reduce((sum, h) => sum + h.count, 0)
+  const options = ALLOWED_OBSTACLES.filter((o) => board.allowed.includes(o) || board.held.some((h) => h.obstacles.includes(o)))
+  const more = count(board.held.filter((h) => h.obstacles.every((o) => (allowed as Obstacle[]).includes(o))))
+  return (
+    <div className="notice">
+      {lacking.map(({ category }) => {
+        const stored = board.held.filter((h) => h.category === category)
+        const held = stored.filter((h) => h.obstacles.length > 0)
+        const ready = count(stored) - count(held)
+        const countOf = (reason: Obstacle) => count(held.filter((h) => h.obstacles.includes(reason)))
+        const reasons = [...new Set(held.flatMap((h) => h.obstacles))].sort((a, b) => countOf(b) - countOf(a))
+        return (
+          <div key={category}>
+            <p><strong>{held.length > 0 ? t.board.held(categoryName(t, category), count(held)) : ready > 0 ? categoryName(t, category) : t.board.noneStored(categoryName(t, category))}</strong></p>
+            <ul className="held">
+              {ready > 0 && <li>{t.board.ready(ready)}</li>}
+              {reasons.map((reason) => <li key={reason}>{countOf(reason)} {t.board.obstacle[reason]}</li>)}
+            </ul>
+          </div>
+        )
+      })}
+      {options.length > 0 && (
+        <>
+          <MultiChoice label={t.board.allow} values={allowed} options={options.map((value) => ({ value, text: t.board.allowOption[value] }))} onChange={setAllowed} />
+          <div className="row">
+            <button className="primary" disabled={disabled || more === 0} onClick={() => onAllow(allowed)}>{t.board.useHeld(more)}</button>
+            {options.includes('HEARD') && <a href="#/evenings">{t.board.emptyHistory}</a>}
+          </div>
+        </>
+      )}
+      <Status {...status} />
+    </div>
+  )
+}
+
 function BoardForm({ quiz, busy, status, onMake, onCancel }: {
   quiz: Quiz
   busy: boolean
@@ -168,7 +239,7 @@ function BoardForm({ quiz, busy, status, onMake, onCancel }: {
   }, [])
 
   function add() {
-    const name = added.trim().toLowerCase()
+    const name = categoryFrom(t, added)
     if (!name || name === 'family') return
     setKnown([...new Set([...known, name])])
     setCategories([...new Set([...categories, name])])

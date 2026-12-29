@@ -27,6 +27,12 @@ class EveningStore(@Value("\${quiz.data-dir}") dataDir: Path) {
     private val log = LoggerFactory.getLogger(javaClass)
     private val file = JsonFile(Files.createDirectories(dataDir).resolve("evenings.json"), "evenings", Evening::class.java)
 
+    /** Guests from evenings that are forgotten, so the quizmaster does not have to write the names again. */
+    private val namesFile = JsonFile(dataDir.resolve("guests.json"), "guests", String::class.java)
+
+    @Volatile
+    private var otherNames: List<String> = if (namesFile.exists()) namesFile.read() else emptyList()
+
     @Volatile
     private var evenings: List<Evening> = if (file.exists()) file.read() else emptyList()
 
@@ -44,6 +50,18 @@ class EveningStore(@Value("\${quiz.data-dir}") dataDir: Path) {
 
     @Synchronized
     fun delete(id: String) = write(evenings.filter { it.id != id })
+
+    /** Every guest there has been, also on evenings that are forgotten. */
+    fun names(): List<String> = (evenings.flatMap { it.guests } + otherNames).distinct()
+
+    /** Forgets every evening, but not the names. */
+    @Synchronized
+    fun clear() {
+        val names = names()
+        namesFile.write(names)
+        otherNames = names
+        write(emptyList())
+    }
 
     /** Those of the [guests] who have heard each question, by its id. */
     fun heardBy(guests: List<String>, exceptId: String? = null): Map<String, List<String>> {

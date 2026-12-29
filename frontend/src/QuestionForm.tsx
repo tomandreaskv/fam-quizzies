@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, QUESTION_TYPES, type Brief, type FamilyTemplate, type OwnQuestion, type Question } from './api'
 import { Choice } from './Choice'
 import { Status } from './Status'
-import { useTexts } from './texts'
+import { categoryName, useTexts } from './texts'
 import { useTask } from './useTask'
 
 const BLANK = '___'
@@ -10,7 +10,7 @@ const TEMPLATES_AT_ONCE = 6
 const MAX_ACCEPTED = 20
 
 interface Props {
-  /** Left out for a new question about the family. */
+  /** Left out for a new question. */
   question?: Question
   brief: Brief
   busy: boolean
@@ -22,6 +22,7 @@ function start(q?: Question) {
   const wrong = q?.type === 'MULTIPLE_CHOICE' ? q.options.filter((o) => o.id !== q.correctOptionId).map((o) => o.text) : []
   return {
     type: q?.type ?? ('MULTIPLE_CHOICE' as const),
+    category: q?.category ?? 'family',
     text: q?.text ?? '',
     correct: q?.number ? String(q.number.value) : q?.written ? q.written.text : (q?.options.find((o) => o.id === q.correctOptionId)?.text ?? ''),
     isTrue: q?.type !== 'TRUE_FALSE' || q.correctOptionId === 'true',
@@ -75,7 +76,7 @@ export function QuestionForm({ question, brief, busy, onSave, onCancel }: Props)
     const sameSong = question?.music?.title === title && question.music.artist === artist
     onSave({
       type: form.type,
-      category: question?.category ?? 'family',
+      category: form.category,
       text: form.text,
       correctAnswer: form.type === 'TRUE_FALSE' ? String(form.isTrue) : correct,
       wrongAnswers: form.type === 'MULTIPLE_CHOICE' ? wrong : [],
@@ -97,7 +98,15 @@ export function QuestionForm({ question, brief, busy, onSave, onCancel }: Props)
       {question ? (
         <p className="soft">{question.personal ? t.familyPrivacy : t.editCopy}</p>
       ) : (
-        <Templates brief={brief} onPick={pick} />
+        <>
+          <Templates brief={brief} onPick={pick} />
+          <Choice
+            label={t.categoryOf}
+            value={form.category}
+            options={['family', ...brief.categories.filter((c) => c !== 'family')].map((value) => ({ value, text: categoryName(t, value) }))}
+            onChange={(category) => change({ category })}
+          />
+        </>
       )}
       <Choice
         label={t.types}

@@ -5,7 +5,7 @@ import { CommentBox, useComments } from './Comments'
 import { Listen } from './Listen'
 import { kindOf } from './kind'
 import { QuestionForm } from './QuestionForm'
-import { Progress, Status } from './Status'
+import { ProblemText, Progress, Status } from './Status'
 import { useTexts } from './texts'
 import { useTask } from './useTask'
 
@@ -68,7 +68,7 @@ export function Review({ id }: { id: string }) {
       </section>
       <section className="page">
         <Progress job={quiz.revising} text={t.revising} done={t.revised(items.filter((i) => i.note.proposal).length)} />
-        {!revising && quiz.revising?.problem && <p className="error" role="alert">{t.problem[quiz.revising.problem]}</p>}
+        {!revising && quiz.revising?.problem && <ProblemText problem={quiz.revising.problem} />}
         <ol className="reviews">
           {items.map(({ question: q, player, spotifyTrackId, note, position }) => (
             <li key={q.id}>

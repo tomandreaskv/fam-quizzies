@@ -10,8 +10,30 @@ export function Status({ busy, problem, done = false }: { busy: string | null; p
     <>
       {busy && <Working>{busy}</Working>}
       {done && <Done>{t.done}</Done>}
-      {problem && <p className="error" role="alert">{t.problem[problem]}</p>}
+      {problem && <ProblemText problem={problem} />}
     </>
+  )
+}
+
+/** Where the quizmaster can do something about it. */
+const PROBLEM_LINKS: Partial<Record<Problem, { text: 'buyCredit' | 'includedCredit' | 'spendLimit' | 'keys'; href: string }[]>> = {
+  CREDIT_USED_UP: [
+    { text: 'buyCredit', href: 'https://platform.claude.com/spending/billing' },
+    { text: 'includedCredit', href: 'https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers' },
+  ],
+  SPEND_LIMIT: [{ text: 'spendLimit', href: 'https://platform.claude.com/spending/spend-limits' }],
+  KEY_REJECTED: [{ text: 'keys', href: 'https://platform.claude.com/settings/keys' }],
+}
+
+export function ProblemText({ problem }: { problem: Problem }) {
+  const t = useTexts()
+  return (
+    <div className="problem" role="alert">
+      <p className="error">{t.problem[problem]}</p>
+      {PROBLEM_LINKS[problem]?.map(({ text, href }) => (
+        <a key={href} href={href} target="_blank" rel="noreferrer">{t.problemLink[text]}</a>
+      ))}
+    </div>
   )
 }
 

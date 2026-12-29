@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
+import { AnswerTimeControls } from './AnswerClock'
 import { answerText } from './answer'
 import type { Player, Question } from './api'
 import { Icon, KindLabel } from './kind'
 import { forGuests, type SceneSong, type Surroundings } from './scene'
 import { songProblem, useTexts } from './texts'
 import { OnTv } from './tvLink'
+import { useAnswerTime } from './useAnswerTime'
 import { useClip } from './useClip'
 import { useKept } from './useKept'
 
@@ -12,6 +14,8 @@ interface RoundProps {
   question: Question
   player: Player | null
   clipSeconds: number
+  /** How long the teams have to write the answer, or 0 for no countdown. */
+  answerSeconds?: number
   /**
    * For a quiz with answer sheets. First the question is asked without a way to see the answer, and later the answer
    * is shown at once.
@@ -28,11 +32,17 @@ interface RoundProps {
   next: ReactNode
 }
 
-export function Round({ question: q, player, clipSeconds, sheet, aloud = false, onReveal, tv, extra, previous, next }: RoundProps) {
+export function Round({ question: q, player, clipSeconds, answerSeconds = 0, sheet, aloud = false, onReveal, tv, extra, previous, next }: RoundProps) {
   const t = useTexts()
   const [revealed, setRevealed] = useKept(`revealed-${sheet}-${q.id}`, sheet === 'answer')
   const [picked, setPicked] = useKept<string | null>(`picked-${sheet}-${q.id}`, null)
   const clip = useClip(q, player, clipSeconds)
+  const time = useAnswerTime({
+    name: q.id,
+    seconds: answerSeconds,
+    asking: !revealed && !aloud,
+    song: q.music && { running: clip.starting || clip.running, ended: clip.left === 0 },
+  })
   const reveal = () => {
     setRevealed(true)
     onReveal?.()
@@ -42,13 +52,13 @@ export function Round({ question: q, player, clipSeconds, sheet, aloud = false, 
     clip.problem ? songProblem(t, clip.problem)
     : clip.starting ? t.startingSong
     : clip.running ? t.listen
-    : clip.left === 0 ? (player ? t.timeUp : t.stopPhone)
+    : clip.left === 0 ? (player ? t.songOver : t.stopPhone)
     : player ? t.readyFile : t.readyPhone
 
   return (
     <div className="round">
       <OnTv
-        scene={{ kind: 'question', ...tv, question: forGuests(q, revealed), revealed, picked, aloud, song: q.music && { left: clip.left, total: clipSeconds } }}
+        scene={{ kind: 'question', ...tv, question: forGuests(q, revealed), revealed, picked, aloud, song: q.music && { left: clip.left, total: clipSeconds }, time: time?.clock ?? null }}
         question={q}
       />
       <QuestionView
@@ -69,6 +79,7 @@ export function Round({ question: q, player, clipSeconds, sheet, aloud = false, 
         }
       />
       {player === 'FILE' && q.music && <audio ref={clip.audio} src={`/api/questions/${q.id}/audio`} preload="metadata" />}
+      {time && <AnswerTimeControls time={time} />}
       <div className="stage-bottom">
         <div>
           {!aloud && <KindLabel question={q} />}
@@ -146,10 +157,11 @@ function Options({ question: q, revealed, picked, onPick }: OptionsProps) {
         const right = revealed && o.id === q.correctOptionId
         return (
           <button key={o.id} className={right ? 'right' : revealed ? 'faded' : ''} disabled={revealed || !onPick} onClick={() => onPick?.(o.id)}>
-            {isTruth ? <Icon name={o.id === 'true' ? 'check' : 'cross'} /> : <span className="letter">{'ABCD'[i]}</span>}
+            {/* With the answer shown, a check mark only means right, and "false" can be right. */}
+            {!isTruth ? <span className="letter">{'ABCD'[i]}</span> : !revealed && <Icon name={o.id === 'true' ? 'check' : 'cross'} />}
             <span className="option-text">{o.text}</span>
             {right && <span className="visually-hidden">{t.correct}</span>}
-            {right && !isTruth && <Icon name="check" />}
+            {right && <Icon name="check" />}
             {revealed && !right && o.id === picked && <span className="chosen">{t.chosen}</span>}
           </button>
         )
@@ -175,11 +187,11 @@ function Closest({ question: q, revealed }: { question: Question; revealed: bool
           ))}
           {revealed ? (
             <>
-              <path d="M1074 0h144v84l-72 58-72-58z" fill="#C9341E" />
+              <path d="M1074 0h144v84l-72 58-72-58z" fill="#BE2E19" />
               <path d="M1114 48l22 22 42-44" fill="none" stroke="#FFFFFF" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />
             </>
           ) : (
-            [[234, '#2340D9'], [654, '#006D77'], [1074, '#C9341E'], [1410, '#1B1730']].map(([x, colour]) => (
+            [[234, '#2340D9'], [654, '#006D77'], [1074, '#BE2E19'], [1410, '#1B1730']].map(([x, colour]) => (
               <g key={x} transform={`translate(${x} 0)`}>
                 <path d="M0 0h144v84l-72 58-72-58z" fill={String(colour)} />
                 <text x="72" y="72" textAnchor="middle" fontSize="76" fontWeight="800" fill="#FFFFFF">?</text>
@@ -210,7 +222,7 @@ function Written({ question: q, revealed, aloud }: { question: Question; reveale
             <path d="M0 0l56-30v60z" fill="#F3D9B1" />
             <path d="M0 0l20-11v22z" fill="#1B1730" />
             <path d="M56-30h190v60H56z" fill="#FFC629" />
-            <path d="M246-30h34a10 10 0 0 1 10 10v40a10 10 0 0 1-10 10h-34z" fill="#C9341E" />
+            <path d="M246-30h34a10 10 0 0 1 10 10v40a10 10 0 0 1-10 10h-34z" fill="#BE2E19" />
           </g>
         </svg>
       )}
@@ -229,7 +241,7 @@ function Disc({ left, total }: { left: number | null; total: number }) {
       {[150, 175, 200, 225, 250].map((r) => <circle key={r} cx="300" cy="300" r={r} fill="none" stroke="#3B3458" strokeWidth="3" />)}
       <path d="M300 300L395 70A249 249 0 0 1 500 152Z" fill="#4A426C" opacity=".6" />
       <circle
-        cx="300" cy="300" r="286" fill="none" stroke="#C9341E" strokeWidth="20" transform="rotate(-90 300 300)"
+        cx="300" cy="300" r="286" fill="none" stroke="#BE2E19" strokeWidth="20" transform="rotate(-90 300 300)"
         strokeDasharray={RING} strokeDashoffset={RING * (1 - seconds / total)}
       />
       <circle cx="300" cy="300" r="122" fill="#FFC629" />
