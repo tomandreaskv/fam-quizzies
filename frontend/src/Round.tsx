@@ -3,6 +3,8 @@ import { AnswerTimeControls } from './AnswerClock'
 import { answerText } from './answer'
 import type { Player, Question } from './api'
 import { Icon, KindLabel } from './kind'
+import { questionParts } from './questionParts'
+import { QuestionText } from './QuestionText'
 import { forGuests, type SceneSong, type Surroundings } from './scene'
 import { songProblem, useTexts } from './texts'
 import { OnTv } from './tvLink'
@@ -108,7 +110,7 @@ interface QuestionViewProps {
 
 /** The question itself, which looks the same in the TV window as where the quizmaster is. */
 export function QuestionView({ question: q, revealed, picked, aloud, song, onPick, below }: QuestionViewProps) {
-  const heading = <h1 className={revealed ? 'small' : textSize(q.text)}>{q.text}</h1>
+  const heading = <h1 className={revealed ? 'small' : textSize(q)}><QuestionText question={q} /></h1>
   const answer = (
     <>
       {q.type === 'CLOSEST_NUMBER' ? (
@@ -134,9 +136,11 @@ export function QuestionView({ question: q, revealed, picked, aloud, song, onPic
   )
 }
 
-/** Short texts fill the screen, and long ones still fit. */
-function textSize(text: string) {
-  return text.length <= 45 ? 'huge' : text.length <= 60 ? 'large' : 'medium'
+/** Short questions fill the screen, and long ones still fit. What is told around the question takes some of the room. */
+function textSize(q: Question) {
+  const { asked } = questionParts(q)
+  const alone = asked === q.text.trim()
+  return asked.length <= 45 && alone ? 'huge' : asked.length <= 60 ? 'large' : 'medium'
 }
 
 interface OptionsProps {
