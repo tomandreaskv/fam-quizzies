@@ -7,6 +7,7 @@ import { GuestPicker } from './GuestPicker'
 import { Blocks, Icon, kindName, kindOf } from './kind'
 import { Listen } from './Listen'
 import { QuestionForm } from './QuestionForm'
+import { QuestionText } from './QuestionText'
 import { Reorder } from './Reorder'
 import { categoriesBeforeBreak, inOrder, isByCategory, roundsOf } from './rounds'
 import { AnswerTimeChoice } from './AnswerTimeChoice'
@@ -314,7 +315,7 @@ export function Summary({ question: q, heardBy = [] }: { question: Question; hea
   const others = q.options.filter((o) => o.id !== q.correctOptionId).map((o) => o.text)
   return (
     <div className="summary">
-      <h2>{q.text}</h2>
+      <h2><QuestionText question={q} /></h2>
       {heardBy.length > 0 && <p className="heard">{t.guests.heardBy(heardBy.join(', '))}</p>}
       <p className="soft">
         {kindName(t, q)}. {t.answer}: <strong>{answerText(q)}</strong>.

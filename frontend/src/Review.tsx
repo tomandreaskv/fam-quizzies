@@ -6,6 +6,7 @@ import { Listen } from './Listen'
 import { kindOf } from './kind'
 import { QuestionForm } from './QuestionForm'
 import { ProblemText, Progress, Status } from './Status'
+import { QuestionText } from './QuestionText'
 import { useTexts } from './texts'
 import { useTask } from './useTask'
 
@@ -123,7 +124,7 @@ function Version({ title, question: q }: { title: string; question: Question }) 
   return (
     <div className="version">
       <p className="soft">{title}</p>
-      <h2>{q.text}</h2>
+      <h2><QuestionText question={q} /></h2>
       <p>{t.answer}: <strong>{answerText(q)}</strong></p>
       {q.type === 'MULTIPLE_CHOICE' && <p>{t.otherAnswers}: {others.join(', ')}</p>}
       {q.written && <p>{alsoAccepted(t, q)}</p>}
