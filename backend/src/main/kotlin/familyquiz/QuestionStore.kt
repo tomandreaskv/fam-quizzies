@@ -50,14 +50,16 @@ class QuestionStore(
         // An own category that has since become built-in, such as "geografi", is one with it from now on.
         if (questionFile.exists()) questionFile.read().map { it.copy(category = Themes.canonical(it.category)) }.forEach(::insert)
         val removed = removed().map { it.id }.toSet()
-        questionFile.parse(ClassPathResource("bundled-questions.json").contentAsByteArray)
-            .filter { find(it.id) == null && it.id !in removed }.forEach(::insert)
+        bundled().filter { find(it.id) == null && it.id !in removed }.forEach(::insert)
         if (privateFile.exists()) privateFile.read().forEach(::insert)
         if (historyFile.exists()) historyFile.read().forEach(::insert)
         if (hiddenFile.exists()) hiddenCategories += hiddenFile.read().filter { Themes.canonical(it) !in DEFAULT_CATEGORIES }
         if (keptPairsFile.exists()) keptPairs += keptPairsFile.read()
         log.info("The in-memory database has {} questions", db.sql("select count(*) from question").query(Int::class.java).single())
     }
+
+    /** As they come with the app, whatever has been done with them since. */
+    fun bundled(): List<Question> = questionFile.parse(ClassPathResource("bundled-questions.json").contentAsByteArray)
 
     fun find(id: String): Question? =
         db.sql("select body from question where id = :id").param("id", id).query(::toQuestion).optional().orElse(null)

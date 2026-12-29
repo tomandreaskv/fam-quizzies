@@ -72,6 +72,20 @@ made quizzes for others. It starts with your own cost for a new question.
 The app saves the tokens and searches of each answer from the AI. The first time it starts with this version, it reads
 what you used before from the log, which goes two weeks back. The prices are in `AiCost.kt`, so update them if they change.
 
+#### Comparing checkers
+
+The check costs the most. To see if a cheaper checker is good enough, stop the app and run this in `backend`:
+
+```sh
+./gradlew bootRun --args='--quiz.compare-checkers=true'
+```
+
+Three checkers get the same twelve questions: Opus 5.6 as today, Opus 5.6 that thinks less, and Sonnet 5.6. Eight of the
+questions are right and should pass. Four have a mistake and should be stopped. The report shows what each checker cost and
+got wrong, and is saved in `backend/data/checker-comparison.txt`. It uses real credit, and starts no more checks once it has
+cost 5 dollars. No quiz or question is changed. To use another checker afterwards, change `QUIZ_AI_CHECKER_MODEL` or
+`QUIZ_AI_CHECKER_EFFORT` in `backend/.env`.
+
 ## Stored questions first
 
 The AI writes only the questions that are not already stored. While you fill in a new quiz, you see how many you have.

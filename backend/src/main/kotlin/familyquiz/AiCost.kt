@@ -15,7 +15,7 @@ object AiCost {
     // Inherited, because questions are checked on several threads at once.
     private val current = InheritableThreadLocal<Job>()
 
-    private class Job(val quizId: String, val onCost: (Double) -> Unit)
+    private class Job(val quizId: String?, val onCost: (Double) -> Unit)
 
     data class Use(
         val input: Long = 0, val cacheWrite: Long = 0, val cacheRead: Long = 0, val output: Long = 0, val searches: Long = 0,
@@ -31,8 +31,8 @@ object AiCost {
             use.searches * SEARCH
     }
 
-    /** Gives [onCost] the cost of each answer from the AI during the work, which is for one quiz. */
-    fun <T> track(quizId: String, onCost: (Double) -> Unit, work: () -> T): T {
+    /** Gives [onCost] the cost of each answer from the AI during the work, which is for one quiz, or for none. */
+    fun <T> track(quizId: String?, onCost: (Double) -> Unit, work: () -> T): T {
         current.set(Job(quizId, onCost))
         return try {
             work()
