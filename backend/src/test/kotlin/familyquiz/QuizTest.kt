@@ -82,9 +82,14 @@ class QuizTest {
     @Test
     fun `categories without stored questions can be filled from others, and an edited question still counts`() {
         val quiz = app.fromStore(brief(listOf("lofoten", "norway"), count = 12))
-        assertThat(app.categoriesOf(quiz)).isEqualTo(mapOf("norway" to 6))
-        val filled = app.maker.fillFromAnyCategory(quiz.id)!!
-        assertThat(app.categoriesOf(filled)).isEqualTo(mapOf("norway" to 12))
+        assertThat(app.categoriesOf(quiz)).isEqualTo(mapOf("norway" to 12))
+        assertThat(app.maker.borrowed(quiz)).isEqualTo(QuizMaker.Borrowed(listOf(QuizMaker.Borrowed.Short("lofoten", 0, 6)), listOf("norway")))
+        assertThat(app.maker.borrowed(app.fromStore(brief(listOf("music", "norway"), count = 6)))).isNull()
+
+        // The other categories are used only when the quizmaster asks for it.
+        val few = app.fromStore(brief(listOf("lofoten"), count = 5))
+        assertThat(few.questionIds).isEmpty()
+        assertThat(app.maker.borrowed(few)).isNull()
 
         val big = app.maker.fillFromAnyCategory(app.fromStore(brief(listOf("lofoten"), count = 25)).id)!!
         assertThat(big.questionIds).hasSize(25).doesNotHaveDuplicates()
@@ -237,7 +242,9 @@ class QuizTest {
     fun `a theme gets stored questions from other categories, and keeps its own name in the quiz`() {
         val quiz = app.fromStore(brief(listOf("Romfart", "Norge", "ABBA"), count = 9))
         assertThat(quiz.brief.categories).containsExactly("romfart", "norway", "abba")
-        assertThat(app.categoriesOf(quiz)).isEqualTo(mapOf("romfart" to 3, "norway" to 3, "abba" to 2))
+        // There are only two about ABBA, so one of the others gives one more.
+        assertThat(app.categoriesOf(quiz)).containsEntry("abba", 2).containsOnlyKeys("romfart", "norway", "abba")
+        assertThat(quiz.questionIds).hasSize(9)
         assertThat(app.maker.stock(quiz.brief).categories.map { it.stored }).containsExactly(3, 3, 2)
 
         val space = quiz.questionIds.first { quiz.themes[it] == "romfart" }
@@ -251,6 +258,38 @@ class QuizTest {
 
         val board = app.boards.make(quiz.id, listOf("dyr", "film"), rows = 3, bets = 0)!!.board!!
         assertThat(board.columns[0].squares.mapNotNull { it.questionId }).isNotEmpty()
+        assertThat(ai.prompts).isEmpty()
+    }
+
+    @Test
+    fun `the AI sees what each stored question is about and who it suits, so it can choose by the description`() {
+        ai.picks = { prompt ->
+            Regex("^(\\d+)\\. \\[music; .*tags: [^]]*70s", RegexOption.MULTILINE).findAll(prompt)
+                .map { QuestionWriter.Pick(it.groupValues[1].toInt(), "music") }.toList()
+        }
+        val quiz = app.withAi(brief(listOf("music"), count = 2).copy(occasion = "They love music from the 70s."))
+
+        assertThat(app.questions.findUsable(quiz.questionIds)).hasSize(2).allMatch { "70s" in it.tags }
+        assertThat(ai.prompts.single()).contains(
+            "They love music from the 70s.",
+            "[music; EASY; FAMILY; tags: pop, 70s, eurovision] Med hvilken annen sang vant denne gruppa Eurovision i 1974? (song: Dancing Queen by ABBA)",
+        )
+    }
+
+    @Test
+    fun `without AI the stored questions that match the description come first, and nothing else changes`() {
+        val brief = brief(listOf("music", "geography"), count = 10).copy(occasion = "Norsk familie. De eldste liker musikk fra 70-tallet, men ikke Queen.")
+        repeat(5) {
+            val quiz = app.fromStore(brief)
+            assertThat(app.categoriesOf(quiz)).isEqualTo(mapOf("music" to 5, "geography" to 5))
+            val music = app.questions.findUsable(quiz.questionIds).filter { it.category == "music" }
+            assertThat(music.map { it.music!!.artist }).doesNotContain("Queen")
+            val seventies = app.questions.candidates(brief, emptyList()).filter { "70s" in it.tags && it.music?.artist != "Queen" }
+            assertThat(music).containsAll(seventies.take(5))
+        }
+        // Without a match it is as random as before.
+        val plain = brief.copy(occasion = "Vi er sju stykker hjemme hos oss.")
+        assertThat(List(8) { app.fromStore(plain).questionIds.toSet() }.distinct().size).isGreaterThan(1)
         assertThat(ai.prompts).isEmpty()
     }
 
@@ -855,7 +894,7 @@ class QuizTest {
         ): Reply<T> = synchronized(this) {
             prompts += prompt
             val value: Any = when (answerType) {
-                QuestionWriter.Selection::class.java -> QuestionWriter.Selection(picks(prompt))
+                QuestionWriter.Selection::class.java -> QuestionWriter.Selection(emptyList(), picks(prompt))
                 QuestionWriter.Drafts::class.java -> {
                     if (written > 0 && failAfterChecks < Int.MAX_VALUE) throw AiUnavailableException(AiProblem.BUSY)
                     QuestionWriter.Drafts(

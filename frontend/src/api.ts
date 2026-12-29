@@ -177,6 +177,8 @@ export interface Quiz {
   brief: Brief
   /** `player` is how the quiz can play the song by itself, if it can. */
   questions: QuizQuestion[]
+  /** Set when a category had too few questions, and others were used to reach the number. */
+  borrowed: { short: { category: string; have: number; wanted: number }[]; from: string[] } | null
   filling: AiJob | null
   /** The AI at work on a new question, by the id of the one it replaces. */
   swapping: Record<string, AiJob>

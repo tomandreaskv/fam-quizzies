@@ -154,6 +154,14 @@ export function Editor({ id }: { id: string }) {
             <Status {...statusAt('fill')} done={statusAt('fill').done && !nothingStored} />
           </div>
         )}
+        {!filling && quiz.borrowed && (
+          <p className="notice" role="status">
+            {t.borrowed(
+              quiz.borrowed.short.map((s) => t.borrowedCount(categoryName(t, s.category).toLowerCase(), s.have, s.wanted)).join(', '),
+              quiz.borrowed.from.map((c) => categoryName(t, c).toLowerCase()).join(', '),
+            )}
+          </p>
+        )}
         <div className="notice">
           <GuestPicker label={t.guests.title} guests={brief.guests} disabled={locked} onChange={(guests) => change('guests', () => api.setGuests(id, guests))} />
           {quiz.questions.some((q) => q.heardBy.length > 0) && <p role="status">{t.guests.heardCount(quiz.questions.filter((q) => q.heardBy.length > 0).length)}</p>}

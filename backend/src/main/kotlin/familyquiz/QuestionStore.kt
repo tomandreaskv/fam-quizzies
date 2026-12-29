@@ -89,22 +89,31 @@ class QuestionStore(
             .take(limit)
 
     /**
-     * Verified questions that suit the brief, in random order. Each one has the category it would get in the quiz, and
-     * those that are stored under that category come first. A question that fits several of the categories is there once
+     * Verified questions that suit the brief. Those that match the description of the evening and the [answers] come
+     * first, and those that match equally well are in random order. Each one has the category it would get in the quiz, and
+     * those that are stored under that category come before others that match as well. A question that fits several of the categories is there once
      * for each. Whether played ones are included depends on the brief, and those the guests know best come last.
      */
-    fun candidates(brief: Brief, excludedIds: Collection<String>): List<Question> =
+    fun candidates(brief: Brief, excludedIds: Collection<String>, answers: List<Answer> = emptyList()): List<Question> =
         usable(brief, excludedIds)
             .filter { fits(it, brief) }
             .flatMap { u -> themesOf(u.question, brief).map { theme -> u to u.question.copy(category = theme) } }
-            .sortedWith(compareBy({ (u, _) -> u.familiarity }, { (u, q) -> u.question.category != q.category }))
-            .map { (_, q) -> q }
+            .sortedBy { (u, q) -> u.question.category != q.category }
+            .bestFirst(brief, answers)
             .also { log.debug("Found {} stored questions that fit in the in-memory database", it.size) }
 
     /** Like [candidates], but those that do not seem to be about any of the categories. They keep their own. */
-    fun others(brief: Brief, excludedIds: Collection<String>): List<Question> =
-        usable(brief, excludedIds).filter { fits(it, brief) }.sortedBy { it.familiarity }.map { it.question }
-            .filter { themesOf(it, brief).isEmpty() && it.category !in hiddenCategories }
+    fun others(brief: Brief, excludedIds: Collection<String>, answers: List<Answer> = emptyList()): List<Question> =
+        usable(brief, excludedIds).filter { fits(it, brief) }
+            .filter { themesOf(it.question, brief).isEmpty() && it.question.category !in hiddenCategories }
+            .map { it to it.question }
+            .bestFirst(brief, answers)
+
+    /** Those the guests know best still come last, whatever the quizmaster has written. */
+    private fun List<Pair<Usable, Question>>.bestFirst(brief: Brief, answers: List<Answer>): List<Question> {
+        val wishes = Wishes.of(brief.occasion, answers)
+        return groupBy({ (u, _) -> u.familiarity }, { (_, q) -> q }).toSortedMap().values.flatMap(wishes::sort)
+    }
 
     /**
      * Every stored question about the category, in random order, with what stops it from being used on a board. It has
