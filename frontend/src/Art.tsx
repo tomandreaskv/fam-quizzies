@@ -4,18 +4,23 @@ import { Sofa } from './Sofa'
 
 const INK = '#1B1730'
 const GREEN = '#2E9E5B'
+/** Not the background of anything, so it shows everywhere. */
+const AQUA = '#2F9AA3'
 const EDGE = { stroke: INK, strokeWidth: 10, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
 const [BLUE, RED, YELLOW, PINK, TEAL, WHITE] = ['#2340D9', '#BE2E19', '#FFC629', '#FF9EC4', '#006D77', '#FFFFFF']
 
-export type ArtName = 'sofa' | 'record' | 'planet' | 'film' | 'mountains' | 'lofoten' | 'sport' | 'globe' | 'ship' | 'burger' | 'fox' | 'house' | 'cards' | 'sheets' | 'tally' | 'podium'
+export type ArtName = 'sofa' | 'record' | 'planet' | 'film' | 'mountains' | 'lofoten' | 'sport' | 'globe' | 'ship' | 'burger' | 'fox' | 'year' | 'house' | 'cards' | 'sheets' | 'tally' | 'podium'
 
 const ART_OF: Record<string, ArtName> = {
   music: 'record', science: 'planet', film: 'film', norway: 'mountains', family: 'house',
   sport: 'sport', geography: 'globe', history: 'ship', food: 'burger', animals: 'fox',
 }
 
-/** The drawing for a category. The quizmaster's own categories share one, except Lofoten. */
-export const artOf = (category: string): ArtName => ART_OF[category] ?? (isLofoten(category) ? 'lofoten' : 'cards')
+/** «Året som har gått», «Året som gikk», «The year that was» or just «2026». */
+const isYear = (category: string) => /året (som|vi)|årets|the year|^20\d\d$/i.test(category.trim())
+
+/** The drawing for a category. The quizmaster's own categories share one, except Lofoten and the year that has passed. */
+export const artOf = (category: string): ArtName => ART_OF[category] ?? (isLofoten(category) ? 'lofoten' : isYear(category) ? 'year' : 'cards')
 
 /**
  * Flat drawings in the colours of the quiz, for the screens without a question. A drawing can get any background, so
@@ -46,6 +51,20 @@ const gull = (transform: string) => (
     <circle cx="-9" cy="18" r="3.5" fill={INK} /><circle cx="9" cy="18" r="3.5" fill={INK} />
   </g>
 )
+
+/** Eight rays around a middle. */
+const firework = (x: number, y: number, r: number, colour: string) => {
+  const rays = Array.from({ length: 8 }, (_, i) => {
+    const [cos, sin] = [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)].map((v) => v * r)
+    return `M${(x + cos * 0.42).toFixed(1)} ${(y + sin * 0.42).toFixed(1)}L${(x + cos).toFixed(1)} ${(y + sin).toFixed(1)}`
+  }).join('')
+  return (
+    <g className="twinkle" key={x}>
+      <path d={rays} stroke={INK} strokeWidth="34" strokeLinecap="round" />
+      <path d={rays} stroke={colour} strokeWidth="16" strokeLinecap="round" />
+    </g>
+  )
+}
 
 const fish = (transform: string, colour: string) => (
   <g transform={transform}>
@@ -165,7 +184,7 @@ const ART: Record<Exclude<ArtName, 'sofa'>, ReactNode> = {
     <>
       <path d="M20 470h560v70a30 30 0 0 1-30 30H50a30 30 0 0 1-30-30z" fill={GREEN} {...EDGE} />
       <path d="M60 520h480" stroke={WHITE} strokeWidth="12" strokeLinecap="round" />
-      <path d="M392 30h54l44 150-36 24zM548 30h-54l-44 150 36 24z" fill={BLUE} {...EDGE} />
+      <path d="M392 30h54l44 150-36 24zM548 30h-54l-44 150 36 24z" fill={AQUA} {...EDGE} />
       <circle cx="470" cy="262" r="82" fill={YELLOW} {...EDGE} />
       <path d="M452 236l26-18v88" fill="none" stroke={INK} strokeWidth="16" strokeLinejoin="round" strokeLinecap="round" />
       <g className="bouncing">
@@ -237,6 +256,19 @@ const ART: Record<Exclude<ArtName, 'sofa'>, ReactNode> = {
       </g>
     </>
   ),
+  year: (
+    <>
+      {firework(106, 106, 98, PINK)}
+      {firework(494, 98, 86, YELLOW)}
+      <g className="rocking">
+        <rect x="110" y="240" width="380" height="326" rx="34" fill={WHITE} {...EDGE} />
+        <path d="M110 330v-56a34 34 0 0 1 34-34h312a34 34 0 0 1 34 34v56z" fill={RED} {...EDGE} />
+        <path d="M206 212v52M394 212v52" stroke={INK} strokeWidth="40" strokeLinecap="round" />
+        <path d="M206 212v52M394 212v52" stroke={WHITE} strokeWidth="18" strokeLinecap="round" />
+        <text x="300" y="516" fontSize="184" fontWeight="800" textAnchor="middle" fill={INK}>31</text>
+      </g>
+    </>
+  ),
   house: (
     <>
       <path d="M420 90h60v130h-60z" fill={INK} />
@@ -253,7 +285,7 @@ const ART: Record<Exclude<ArtName, 'sofa'>, ReactNode> = {
   cards: (
     <>
       <rect x="70" y="150" width="270" height="370" rx="30" fill={PINK} stroke={INK} strokeWidth="10" transform="rotate(-14 205 335)" />
-      <rect x="260" y="150" width="270" height="370" rx="30" fill={BLUE} stroke={INK} strokeWidth="10" transform="rotate(12 395 335)" />
+      <rect x="260" y="150" width="270" height="370" rx="30" fill={AQUA} stroke={INK} strokeWidth="10" transform="rotate(12 395 335)" />
       <g className="floating-up">
         <rect x="160" y="100" width="280" height="390" rx="30" fill={WHITE} stroke={INK} strokeWidth="10" />
         <path d="M236 236c0-40 30-66 66-66s66 24 66 60c0 48-62 50-62 100" fill="none" stroke={RED} strokeWidth="36" strokeLinecap="round" />
