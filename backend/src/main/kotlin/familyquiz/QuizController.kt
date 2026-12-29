@@ -47,6 +47,7 @@ class QuizController(
     private val spotify: SpotifyPlayer,
     private val clock: Clock,
     private val evenings: EveningStore,
+    private val aiUsage: AiUsage,
 ) {
     data class QuizSummary(val id: String, val title: String, val questions: List<Outline>)
 
@@ -262,6 +263,13 @@ class QuizController(
         return questions.all().map { (q, played) ->
             StoredQuestion(q, played?.timesPlayed ?: 0, played?.lastPlayedAt, used.filter { (_, ids) -> q.id in ids }.map { (title, _) -> title })
         }
+    }
+
+    /** What the AI has cost, so the quizmaster can see what a quiz is worth. */
+    @GetMapping("/ai-costs")
+    fun aiCosts(): AiUsage.Report = aiUsage.report(quizzes.all()) { quiz ->
+        val asked = questions.findUsable(quiz.questionIds + quiz.board?.questionIds.orEmpty())
+        asked.size to asked.count(quiz::isNew)
     }
 
     @GetMapping("/duplicates")

@@ -786,3 +786,16 @@ p.turn-now { background: var(--ink); color: #ffc629; font-size: calc(38 * var(--
   .blocks.with-icons div { height: 32px; border-radius: 6px; box-shadow: 0 0 0 2px var(--ink); }
   .blocks.with-icons .icon { display: none; }
 }
+
+/* What the AI has cost */
+.costs > * + * { margin-top: 48px; }
+.costs table { width: 100%; border-collapse: collapse; }
+.costs caption, .calculator h2 { margin-bottom: 12px; text-align: left; font-size: 28px; font-weight: 700; }
+.costs tr { border-bottom: 2px solid var(--line); }
+.costs th, .costs td { padding: 14px 0; text-align: left; font-weight: 500; }
+.costs th .soft { display: block; }
+.costs td { padding-left: 20px; text-align: right; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cost-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px 40px; margin-block: 0; }
+.cost-figures dd { margin: 0; font-size: 36px; font-weight: 800; }
+.cost-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px 40px; align-items: end; margin-block: 28px; }
+.calculator > .soft { margin-top: 24px; }

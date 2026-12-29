@@ -20,6 +20,7 @@ import com.anthropic.models.beta.messages.StructuredMessageCreateParams
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
+import java.time.Instant
 import kotlin.jvm.optionals.getOrNull
 
 typealias Effort = BetaOutputConfig.Effort
@@ -70,7 +71,7 @@ private val PASSING =
 
 /** Sends one prompt to Claude and returns the answer as a typed value. */
 @Component
-class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
+class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "", private val ledger: AiUsage? = null) {
     /** [foundPages] holds the URL and title of every page the web search returned, whatever the model says it used. */
     data class Reply<T>(val value: T, val foundPages: Map<String, String>)
 
@@ -156,6 +157,7 @@ class ClaudeGateway(@Value("\${ANTHROPIC_API_KEY:}") apiKey: String = "") {
             )
             total += use
             val cost = AiCost.of(response.model().toString(), use)
+            ledger?.add(AiCall(Instant.now(), AiCost.quizId(), task, response.model().toString(), use, cost))
             if (cost == null) log.warn("The price of {} is not known, so its cost is not counted", response.model()) else AiCost.add(cost)
             log.debug("Part {} of {} is here, stop reason {}", part + 1, task, response.stopReason().getOrNull())
             when (val stop = response.stopReason().getOrNull()) {

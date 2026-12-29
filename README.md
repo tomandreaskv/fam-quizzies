@@ -39,7 +39,7 @@ the Anthropic account. Each new question uses up to three web searches, which co
 
 Claude Sonnet 5.6 writes the questions, because it costs half as much for each token, and Claude Opus 5.6 checks the
 answers. Change `QUIZ_AI_MODEL` and `QUIZ_AI_CHECKER_MODEL` in `backend/.env` to use other models, and restart. The editor
-shows roughly what the AI has cost for each quiz. The [Claude Console](https://platform.claude.com/spending/billing) has the real amount.
+shows roughly what the AI has cost for each quiz, and [What the AI has cost](#what-the-ai-has-cost) has the statistics. The [Claude Console](https://platform.claude.com/spending/billing) has the real amount.
 
 ### In a container
 
@@ -62,6 +62,15 @@ that the quiz starts without internet if you leave out `--build`.
 
 While you work on the frontend, keep the backend running and use `npm run dev`. Run the tests with `./gradlew test`
 in `backend` and `npm test` in `frontend`.
+
+### What the AI has cost
+
+"Se hva AI-en har kostet" on the front page shows the cost in all, for each quiz and for each new question, and how much
+goes to writing and to checking. Deleted quizzes are still counted. Below is a calculator for what the AI would cost if you
+made quizzes for others. It starts with your own cost for a new question.
+
+The app saves the tokens and searches of each answer from the AI. The first time it starts with this version, it reads
+what you used before from the log, which goes two weeks back. The prices are in `AiCost.kt`, so update them if they change.
 
 ## Stored questions first
 
@@ -248,6 +257,7 @@ Git ignores the whole folder.
 | `play-history.json` | When each question was played |
 | `evenings.json` | Each evening a quiz was played, with the names of the guests and the questions they heard |
 | `guests.json` | Names of guests from before you emptied the history |
+| `ai-usage.json` | The model, tokens, searches and cost of each answer from the AI, but nothing it was asked or answered |
 | `family-templates.json` | Templates the AI has added |
 | `spotify-tracks.json` | For each song, the Spotify link and where it starts, found by the AI or chosen by you |
 | `removed-questions.json` | Questions you removed because another asks the same. To get one back, move it to `questions.json` while the quiz is stopped |

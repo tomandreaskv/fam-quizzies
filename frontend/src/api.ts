@@ -57,6 +57,21 @@ export interface StoredQuestion {
   usedIn: string[]
 }
 
+export const AI_WORK = ['WRITING', 'CHECKING', 'SONGS', 'OTHER'] as const
+export type AiWork = (typeof AI_WORK)[number]
+
+/** What the AI has cost, in US dollars. */
+export interface AiCosts {
+  total: number
+  /** Newest first, and only those where the AI was used. */
+  quizzes: { id: string; title: string; questions: number; newFromAi: number; dollars: number }[]
+  deleted: number
+  deletedCount: number
+  work: Partial<Record<AiWork, number>>
+  /** Answers from a model with an unknown price, which are not counted. */
+  withoutPrice: number
+}
+
 /** Two stored questions that ask nearly the same, with the names of the quizzes that use them. */
 export interface SamePair {
   first: { question: Question; usedIn: string[] }
@@ -345,6 +360,7 @@ export const api = {
   hideCategory: (name: string) => call<void>('DELETE', `/categories?name=${encodeURIComponent(name)}`),
   stock: (brief: Brief) => call<Stock>('POST', '/stock', brief),
   questions: () => call<StoredQuestion[]>('GET', '/questions'),
+  aiCosts: () => call<AiCosts>('GET', '/ai-costs'),
   duplicates: () => call<SamePair[]>('GET', '/duplicates'),
   removeDuplicate: (id: string, keepId: string) => call<void>('DELETE', `/duplicates/${id}?keep=${keepId}`),
   keepBoth: (id: string, otherId: string) => call<void>('POST', `/duplicates/${id}/keep-both?other=${otherId}`),
