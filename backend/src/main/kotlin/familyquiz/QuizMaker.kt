@@ -88,7 +88,7 @@ class QuizMaker(
             val start = System.nanoTime()
             log.info("{} started in the background for quiz {}", name, id)
             val problem = try {
-                AiCost.track({ dollars -> quizzes.update(id) { it.copy(aiCost = it.aiCost + dollars) } }) {
+                AiCost.track(id, { dollars -> quizzes.update(id) { it.copy(aiCost = it.aiCost + dollars) } }) {
                     job { step -> jobs[key] = AiJob(running = true, step = step) }
                 }
                 log.info("{} finished for quiz {} in {} ms", name, id, millisSince(start))

@@ -33,6 +33,7 @@ export function Home() {
           <a className="button primary big" href="#/new">{t.newQuiz}</a>
           <p><a href="#/questions">{t.bank.link}</a></p>
           <p><a href="#/evenings">{t.guests.evenings}</a></p>
+          <p><a href="#/costs">{t.costs.link}</a></p>
           {same > 0 && <p><a href="#/duplicates">{t.same.link(same)}</a></p>}
         </div>
         <Sofa />

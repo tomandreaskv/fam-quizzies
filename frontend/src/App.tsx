@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import type { Language } from './api'
 import { BoardEditor } from './BoardEditor'
+import { Costs } from './Costs'
 import { Create } from './Create'
 import { Duplicates } from './Duplicates'
 import { Evenings } from './Evenings'
@@ -82,6 +83,7 @@ export function App() {
       {screen === 'new' ? <Create />
         : screen === 'duplicates' ? <Duplicates />
         : screen === 'questions' ? <Questions />
+        : screen === 'costs' ? <Costs />
         : screen === 'evenings' ? <Evenings />
         : screen === 'quiz' && action === 'family' ? <FamilyQuestion key={id} id={id} />
         : screen === 'quiz' && action === 'review' ? <Review key={id} id={id} />

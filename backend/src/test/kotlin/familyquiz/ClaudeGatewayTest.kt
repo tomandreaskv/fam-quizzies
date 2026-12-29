@@ -47,11 +47,13 @@ class ClaudeGatewayTest {
         assertThat(AiCost.of("another-model", use)).isNull()
 
         val costs = CopyOnWriteArrayList<Double>()
-        AiCost.track({ costs += it }) {
+        AiCost.track("quiz", { costs += it }) {
+            assertThat(AiCost.quizId()).isEqualTo("quiz")
             Executors.newVirtualThreadPerTaskExecutor().use { threads -> repeat(3) { threads.submit { AiCost.add(1.0) } } }
         }
         AiCost.add(1.0)
         assertThat(costs).hasSize(3)
+        assertThat(AiCost.quizId()).isNull()
     }
 
     private fun body(type: String, message: String): JsonValue =

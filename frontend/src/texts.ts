@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { AllowedObstacle, Audience, Difficulty, Language, Obstacle, Problem, QuestionType, Reuse, Scoring, TiebreakMode, WheelField, InterludeKind } from './api'
+import type { AiWork, AllowedObstacle, Audience, Difficulty, Language, Obstacle, Problem, QuestionType, Reuse, Scoring, TiebreakMode, WheelField, InterludeKind } from './api'
 import type { BankState } from './bank'
 import type { SheetKind } from './rounds'
 import { SOLO_TEXTS } from './soloTexts.ts'
@@ -21,6 +21,29 @@ const nb = {
   homeIntro: 'Lag quizen i ro og mak, og hent den fram når gjestene har kommet.',
   noQuizzes: 'Du har ingen quizer ennå. Lag den første, så ligger den klar her når gjestene kommer.',
   newQuiz: 'Lag ny quiz',
+  costs: {
+    link: 'Se hva AI-en har kostet',
+    title: 'Hva AI-en har kostet',
+    intro: 'Regnet ut fra det AI-en faktisk har brukt og prislisten. Regningen i Claude Console er fasiten.',
+    none: 'AI-en har ikke kostet noe ennå. Tallene kommer når den har laget en quiz.',
+    total: 'Til sammen',
+    perQuiz: 'I snitt per quiz',
+    perQuestion: 'Per nytt spørsmål',
+    withoutPrice: (n: number) => `${n} svar fra AI-en er ikke med, fordi appen ikke kjenner prisen på modellen.`,
+    quizzes: 'Quizene',
+    newOf: (fresh: number, all: number) => `${fresh} av ${all} spørsmål er nye fra AI-en`,
+    deleted: (n: number) => (n === 1 ? '1 slettet quiz' : `${n} slettede quizer`),
+    spentOn: 'Hva pengene går til',
+    work: { WRITING: 'Skrive spørsmål', CHECKING: 'Sjekke svarene', SONGS: 'Finne sanger', OTHER: 'Annet' } satisfies Record<AiWork, string>,
+    calculator: 'Hvis du skulle solgt det',
+    calculatorHelp: 'Endre tallene og se hva AI-en ville kostet i en tjeneste for andre. Alt er i dollar.',
+    plan: { quizzes: 'Quizer i måneden', newQuestions: 'Nye spørsmål per quiz', questionCost: 'AI-kostnad per nytt spørsmål', price: 'Pris kunden betaler per quiz' },
+    costPerQuiz: 'AI per quiz',
+    costPerMonth: 'AI i måneden',
+    leftPerMonth: 'Igjen i måneden',
+    missing: 'Fyll ut alle tallene for å se resultatet.',
+    notIncluded: 'Server, betalingsgebyr, moms og musikkrettigheter kommer i tillegg.',
+  },
   bank: {
     link: 'Se alle spørsmålene',
     title: 'Alle spørsmålene',
@@ -704,6 +727,29 @@ const en: Texts = {
   homeIntro: 'Make the quiz in your own time, and bring it out when the guests have arrived.',
   noQuizzes: 'You have no quizzes yet. Make the first one, and it will be ready here when your guests arrive.',
   newQuiz: 'Make a new quiz',
+  costs: {
+    link: 'See what the AI has cost',
+    title: 'What the AI has cost',
+    intro: 'Worked out from what the AI has really used and the price list. The bill in the Claude Console has the final amount.',
+    none: 'The AI has not cost anything yet. The numbers come when it has made a quiz.',
+    total: 'In all',
+    perQuiz: 'Average per quiz',
+    perQuestion: 'Per new question',
+    withoutPrice: (n) => `${n} ${n === 1 ? 'answer' : 'answers'} from the AI ${n === 1 ? 'is' : 'are'} left out, because the app does not know the price of the model.`,
+    quizzes: 'The quizzes',
+    newOf: (fresh, all) => `${fresh} of ${all} questions are new from the AI`,
+    deleted: (n) => (n === 1 ? '1 deleted quiz' : `${n} deleted quizzes`),
+    spentOn: 'What the money goes to',
+    work: { WRITING: 'Writing questions', CHECKING: 'Checking the answers', SONGS: 'Finding songs', OTHER: 'Other' },
+    calculator: 'If you were to sell it',
+    calculatorHelp: 'Change the numbers to see what the AI would cost in a service for others. Everything is in US dollars.',
+    plan: { quizzes: 'Quizzes a month', newQuestions: 'New questions per quiz', questionCost: 'AI cost per new question', price: 'Price the customer pays per quiz' },
+    costPerQuiz: 'AI per quiz',
+    costPerMonth: 'AI a month',
+    leftPerMonth: 'Left a month',
+    missing: 'Fill in all the numbers to see the result.',
+    notIncluded: 'Servers, payment fees, VAT and music rights come in addition.',
+  },
   bank: {
     link: 'See all the questions',
     title: 'All the questions',
