@@ -22,6 +22,8 @@ class QuestionChecker(
     private val clock: Clock,
     private val sourceRules: SourceRules,
     @Value("\${quiz.ai-checker-model}") private val model: String,
+    /** How much it thinks: low, medium, high, xhigh or max. */
+    @Value("\${quiz.ai-checker-effort}") private val effort: String = "high",
 ) {
     data class RatedSource(
         @field:JsonPropertyDescription("Exact URL of a search result that confirms the answer") val url: String,
@@ -100,7 +102,7 @@ class QuestionChecker(
             |${batch.withIndex().joinToString("\n\n") { (i, q) -> describe(i + 1, q) }}
         """.trimMargin()
         val reply = claude.ask(
-            model, prompt, Findings::class.java, Effort.HIGH, maxSearches = batch.size * SEARCHES_PER_QUESTION,
+            model, prompt, Findings::class.java, Effort.of(effort.trim().lowercase()), maxSearches = batch.size * SEARCHES_PER_QUESTION,
         )
         return batch.mapIndexedNotNull { i, q ->
             val finding = reply.value.findings.find { it.questionNumber == i + 1 }
