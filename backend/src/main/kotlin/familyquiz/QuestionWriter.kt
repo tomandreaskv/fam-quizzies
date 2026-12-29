@@ -108,10 +108,11 @@ class QuestionWriter(
             |against what the quizmaster has said, or clearly does not suit these people. Choose at most:
             |${needed.asList()}
             |
-            |The brackets show the category each one is stored under. You may use it for another of the requested
-            |categories, but only if the question is clearly about that.
+            |The brackets show the category each one is stored under, how difficult it is, who it was written for and some
+            |tags, such as the decade of a song. Use them to find what suits these people. You may use a question for
+            |another of the requested categories, but only if it is clearly about that.
             |
-            |${offered.withIndex().joinToString("\n") { (i, q) -> "${i + 1}. [${q.category}] ${summary(q)}" }}
+            |${offered.withIndex().joinToString("\n") { (i, q) -> "${i + 1}. ${offer(q)}" }}
         """.trimMargin()
         return claude.ask(model, prompt, Selection::class.java, Effort.LOW).value.picks.distinctBy { it.number }
             .mapNotNull { pick ->
@@ -303,6 +304,13 @@ class QuestionWriter(
             |Categories: ${brief.categories.joinToString()}
             |Difficulty: ${brief.difficulty ?: "a mix of EASY, MEDIUM and HARD"}$details
         """.trimMargin()
+    }
+
+    /** What the AI needs to know to choose the question. The rest is left out, because everything sent costs money. */
+    private fun offer(q: Question): String {
+        val about = listOf(q.category, q.difficulty.name, q.audience.name) +
+            listOfNotNull(q.tags.joinToString().ifEmpty { null }?.let { "tags: $it" })
+        return "[${about.joinToString("; ")}] ${q.text}" + q.music?.let { " (song: ${it.title} by ${it.artist})" }.orEmpty()
     }
 
     private fun summary(q: Question) = q.text + q.music?.let { " (song: ${it.title})" }.orEmpty()

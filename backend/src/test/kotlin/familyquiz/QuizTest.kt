@@ -255,6 +255,21 @@ class QuizTest {
     }
 
     @Test
+    fun `the AI sees what each stored question is about and who it suits, so it can choose by the description`() {
+        ai.picks = { prompt ->
+            Regex("^(\\d+)\\. \\[music; .*tags: [^]]*70s", RegexOption.MULTILINE).findAll(prompt)
+                .map { QuestionWriter.Pick(it.groupValues[1].toInt(), "music") }.toList()
+        }
+        val quiz = app.withAi(brief(listOf("music"), count = 2).copy(occasion = "They love music from the 70s."))
+
+        assertThat(app.questions.findUsable(quiz.questionIds)).hasSize(2).allMatch { "70s" in it.tags }
+        assertThat(ai.prompts.single()).contains(
+            "They love music from the 70s.",
+            "[music; EASY; FAMILY; tags: pop, 70s, eurovision] Med hvilken annen sang vant denne gruppa Eurovision i 1974? (song: Dancing Queen by ABBA)",
+        )
+    }
+
+    @Test
     fun `the AI finds stored questions about a theme before it writes new ones`() {
         ai.picks = { prompt ->
             val fitting = Regex("^(\\d+)\\. .*(?:Nemo|Shrek|Simba)", RegexOption.MULTILINE).findAll(prompt)
