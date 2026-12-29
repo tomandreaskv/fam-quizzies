@@ -297,6 +297,22 @@ class QuizTest {
     }
 
     @Test
+    fun `the list of stored questions has everything, and how often each was played`() {
+        val quiz = app.fromStore(brief(listOf("music"), count = 2))
+        val (played, wrong) = quiz.questionIds
+        app.questions.markPlayed(listOf(played))
+        app.questions.markPlayed(listOf(played))
+        app.questions.update(wrong) { it.copy(audit = it.audit.copy(status = Audit.Status.REJECTED)) }
+        app.maker.addPersonal(quiz.id) { ownQuestion("Uncle Ola has a boat.") }
+
+        val all = app.questions.all()
+        assertThat(all.single { (q, _) -> q.id == played }.second?.timesPlayed).isEqualTo(2)
+        assertThat(all.mapNotNull { (_, history) -> history }).hasSize(1)
+        assertThat(all.map { (q, _) -> q.id }).contains(wrong)
+        assertThat(all.count { (q, _) -> q.personal }).isEqualTo(1)
+    }
+
+    @Test
     fun `a pair that the quizmaster wants to keep is not shown again`() {
         app.questions.update("nb-norway-02") { it.copy(text = "Hva heter den største innsjøen i Norge?", options = optionsOf(listOf("Mjøsa")), correctOptionId = "a") }
         assertThat(app.questions.samePairs()).hasSize(1)

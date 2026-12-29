@@ -275,6 +275,13 @@ class QuestionStore(
         if (ids.isEmpty()) null
         else history("where question_id in (:ids)", mapOf("ids" to ids)).maxOfOrNull { it.lastPlayedAt }
 
+    /** Every stored question, also personal and rejected ones, oldest first, with how often it has been played. */
+    @Synchronized
+    fun all(): List<Pair<Question, Played?>> {
+        val played = history().associateBy { it.questionId }
+        return db.sql("select body from question order by seq").query(::toQuestion).list().map { it to played[it.id] }
+    }
+
     /** Pairs that ask nearly the same. Leaves out rejected questions, and pairs where the quizmaster wants both. */
     fun samePairs(): List<Pair<Question, Question>> =
         shared().filter { it.audit.status != Audit.Status.REJECTED }.groupBy { it.language }.values.flatMap { all ->

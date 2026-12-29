@@ -78,6 +78,9 @@ The AI writes only the questions that are not already stored. While you fill in 
 - Without guests, questions played in the last 30 days are left out, unless you choose "Også nylig spilte".
 - Choose "Minst halvparten nye" for a mix, or "Lag bare nye" to get only new questions.
 
+"Se alle spørsmålene" on the front page lists everything that is stored, with answers. Search it, or choose a category, what has
+never been played, or what should be checked again. The list only shows questions in the language you use the app in.
+
 A new question that asks nearly the same as a stored one, also in other words, is dropped before the check, which is the
 part that costs the most. The comparison is done without AI, so it misses questions that are worded in a completely
 different way. If some of the questions you have already look alike, the front page links to a list where you choose which

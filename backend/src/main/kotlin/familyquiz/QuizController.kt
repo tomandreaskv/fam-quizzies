@@ -81,6 +81,9 @@ class QuizController(
         val aiCost: Double,
     )
 
+    /** A stored question, how often it has been played, and the names of the quizzes that use it. */
+    data class StoredQuestion(val question: Question, val timesPlayed: Int, val lastPlayedAt: Instant?, val usedIn: List<String>)
+
     /** Two stored questions that ask nearly the same. */
     data class SamePair(val first: PairSide, val second: PairSide)
 
@@ -251,6 +254,15 @@ class QuizController(
     @PostMapping("/stock")
     fun stock(@RequestBody brief: Brief) =
         if (brief.types.isEmpty()) QuizMaker.Stock(emptyList(), 0) else maker.stock(brief.copy(count = brief.count.coerceIn(0, 30)))
+
+    /** Everything that is stored, also what the quizmaster wrote about the family. It stays on this computer. */
+    @GetMapping("/questions")
+    fun stored(): List<StoredQuestion> {
+        val used = quizzes.all().map { it.brief.title to it.usedIds() }
+        return questions.all().map { (q, played) ->
+            StoredQuestion(q, played?.timesPlayed ?: 0, played?.lastPlayedAt, used.filter { (_, ids) -> q.id in ids }.map { (title, _) -> title })
+        }
+    }
 
     @GetMapping("/duplicates")
     fun duplicates(): List<SamePair> {
